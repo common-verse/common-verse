@@ -123,9 +123,7 @@ with respect to image services.
 The importer searches for poetry readings, selects a repeatable sample, and
 accepts only photos with an author, source page, and CC BY or CC BY-SA license.
 It saves source title, photographer, license, source link, license link, and a
-resizing/cropping notice in each media credit. Workshop pages display these
-credits and a translated notice identifying the photo as an illustration of a
-different event. Localized alternative text describes its illustrative purpose.
+resizing/cropping notice in each media credit. Credits remain stored in CMS media metadata. Localized alternative text describes its illustrative purpose.
 
 The command upgrades only seed artwork on bulk demo workshops, keeps intentionally
 image-free fixtures, and preserves editor-chosen images and draft/published status.
@@ -153,3 +151,12 @@ A mismatched lockfile fails startup. After an intentional dependency change, run
 accessible to your user. Fresh-copy startup, repeat startup, PostgreSQL rollback,
 and browser tests have passed on macOS. Startup unit tests also pass on Linux;
 full Linux and Windows startup remain unverified.
+
+### Generated profile portraits
+
+Public poet cards and profile pages use DiceBear Open Peeps with the Bold Pop
+preset. A missing portrait is generated locally from the person’s ID; the same ID
+produces the same illustration across locales and pages. Uploaded editorial
+portraits take precedence. Earlier imported demo portrait photos are replaced in
+the public UI by illustrations; their media records remain intact. No external
+avatar API calls, browser JavaScript, or portrait-photo seed step is needed.

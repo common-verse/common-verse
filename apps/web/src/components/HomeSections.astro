@@ -1,4 +1,8 @@
 ---
+import PersonPortrait from './PersonPortrait.svelte'
+import { authorDisplayName } from '../lib/editorial'
+import { Heading } from '$lib/components/ui/heading'
+import { Link } from '$lib/components/ui/link'
 import { localizedPath, type Locale } from '@poetry/i18n'
 import type { Author, HomepageSection, Poem, Workshop } from '@poetry/types'
 import { contentDirection, mediaObject, safeHref, upcomingEvents } from '../lib/homepage'
@@ -24,7 +28,7 @@ const dateFormat = new Intl.DateTimeFormat(locale, { dateStyle: 'long', timeStyl
   return <section id={id} class:list={['home-section', `section-${section.blockType}`]} aria-labelledby={headingId}>
     {section.blockType === 'introduction' && <div class:list={['introduction-layout', { 'has-image': mediaObject(section.image) }]}>
       <div>
-        <h2 id={headingId}>{section.heading || m.home_about_heading({}, o)}</h2>
+        <Heading level={2} id={headingId}>{section.heading || m.home_about_heading({}, o)}</Heading>
         <p class="section-prose">{section.description || m.home_about_description({}, o)}</p>
         {section.linkLabel && safeHref(section.linkUrl, locale) && <a class="text-link" href={safeHref(section.linkUrl, locale)}>{section.linkLabel}</a>}
       </div>
@@ -32,29 +36,28 @@ const dateFormat = new Intl.DateTimeFormat(locale, { dateStyle: 'long', timeStyl
     </div>}
     {section.blockType === 'poets' && <>
       <div class="section-heading"><div>
-        <h2 id={headingId}>{section.heading || m.home_poets_heading({}, o)}</h2>
+        <Heading level={2} id={headingId}>{section.heading || m.home_poets_heading({}, o)}</Heading>
         <p>{section.description || m.home_poets_description({}, o)}</p>
       </div><a class="text-link" href={localizedPath(locale, 'poets')}>{m.home_all_poets({}, o)}</a></div>
       {poets.length ? <ul class="poet-grid">{poets.map((author) => {
         const poem = poems.find((entry) => typeof entry.author === 'object' && String(entry.author?.id) === String(author.id))
         const translation = poem?.translations?.find((entry) => entry.language === locale)
         return <li><article>
-          <EditorialImage image={author.portrait} {locale} />
-          {!mediaObject(author.portrait) && <div class="poet-monogram" aria-hidden="true">{author.name.trim().charAt(0)}</div>}
-          <h3><a href={localizedPath(locale, `poets/${author.id}`)}>{author.name}</a></h3>
+          <PersonPortrait userId={author.id} image={author.portrait} />
+          <Heading level={3}><Link variant="heading" href={localizedPath(locale, `poets/${author.id}`)}>{authorDisplayName(author.name)}</Link></Heading>
           {poem && <p class="poet-excerpt" lang={translation ? locale : poem.originalLanguage === 'other' ? 'und' : poem.originalLanguage} dir={contentDirection(translation ? locale : poem.originalLanguage)}>{(translation?.text ?? poem.originalText).split('\n').slice(0, 2).join('\n')}</p>}
         </article></li>
       })}</ul> : <p class="empty-message">{m.home_no_poets({}, o)}</p>}
     </>}
     {section.blockType === 'events' && <>
       <div class="section-heading"><div>
-        <h2 id={headingId}>{section.heading || m.home_events_heading({}, o)}</h2>
+        <Heading level={2} id={headingId}>{section.heading || m.home_events_heading({}, o)}</Heading>
         <p>{section.description || m.home_events_description({}, o)}</p>
       </div><a class="text-link" href={localizedPath(locale, 'workshops')}>{m.home_all_events({}, o)}</a></div>
       {upcoming.length ? <ul class="event-list">{upcoming.map((event) => <li><article>
         <div class="event-date"><time datetime={event.startDate}>{dateFormat.format(new Date(event.startDate))}</time></div>
         <div class="event-copy"><p class="event-kind">{event.kind === 'event' ? m.home_event({}, o) : m.workshop_label({}, o)}</p>
-          <h3><a href={localizedPath(locale, `workshops/${event.slug}`)}>{event.title}</a></h3>
+          <Heading level={3}><Link variant="heading" href={localizedPath(locale, `workshops/${event.slug}`)}>{event.title}</Link></Heading>
           {event.location && <p>{event.location}</p>}
           {event.description && <p>{event.description}</p>}
         </div>
@@ -62,12 +65,12 @@ const dateFormat = new Intl.DateTimeFormat(locale, { dateStyle: 'long', timeStyl
       </article></li>)}</ul> : <p class="empty-message">{m.home_no_events({}, o)}</p>}
     </>}
     {section.blockType === 'participation' && <>
-      <h2 id={headingId}>{section.heading || m.home_participation_heading({}, o)}</h2>
+      <Heading level={2} id={headingId}>{section.heading || m.home_participation_heading({}, o)}</Heading>
       {section.description && <p class="section-prose">{section.description}</p>}
-      <ul class="participation-grid">{links.map((link) => <li><h3><a href={safeHref(link.url, locale)}>{link.title}</a></h3><p>{link.description}</p></li>)}</ul>
+      <ul class="participation-grid">{links.map((link) => <li><Heading level={3}><a href={safeHref(link.url, locale)}>{link.title}</a></Heading><p>{link.description}</p></li>)}</ul>
     </>}
     {section.blockType === 'newsletter' && <div class="newsletter-layout">
-      <div><h2 id={headingId}>{section.heading || m.home_newsletter_heading({}, o)}</h2><p>{section.description || m.home_newsletter_description({}, o)}</p></div>
+      <div><Heading level={2} id={headingId}>{section.heading || m.home_newsletter_heading({}, o)}</Heading><p>{section.description || m.home_newsletter_description({}, o)}</p></div>
       <a class="newsletter-link" href={safeHref(section.linkUrl, locale) ?? 'https://thepoetryproject.de/newsletter'}>{section.linkLabel || m.home_newsletter_action({}, o)}</a>
     </div>}
   </section>
