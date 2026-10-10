@@ -1,7 +1,60 @@
+import { plainTextToRichText } from "../../../../apps/cms/src/utilities/plainTextToRichText";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { getActivePoets, getRecentPoems, getUpcomingWorkshops } from "./cms";
+import {
+  getArticles,
+  getArticle,
+  getActiveAuthors,
+  getFixedPage,
+  getRecentPoems,
+  getUpcomingEvents,
+} from "./cms";
 
 afterEach(() => vi.unstubAllGlobals());
+
+it.each([null, { title: "Partial", content: plainTextToRichText(" ") }])(
+  "falls back to English for a missing or incomplete fixed-page translation",
+  async (missing) => {
+    const fetch = vi
+      .fn()
+      .mockResolvedValueOnce(Response.json(missing))
+      .mockResolvedValueOnce(
+        Response.json({
+          title: "Privacy",
+          content: plainTextToRichText("English privacy"),
+          description: "English description",
+        }),
+      );
+    vi.stubGlobal("fetch", fetch);
+    expect(await getFixedPage("privacy", "fa")).toEqual({
+      title: "Privacy",
+      content: plainTextToRichText("English privacy"),
+      description: "English description",
+      contentLocale: "en",
+    });
+    expect(new URL(fetch.mock.calls[1][0]).searchParams.get("locale")).toBe(
+      "en",
+    );
+  },
+);
+
+it("keeps complete translations and never replaces request failures with fallback content", async () => {
+  const fetch = vi
+    .fn()
+    .mockResolvedValueOnce(
+      Response.json({ title: "العنوان", content: plainTextToRichText("النص") }),
+    );
+  vi.stubGlobal("fetch", fetch);
+  expect(await getFixedPage("about", "ar")).toMatchObject({
+    contentLocale: "ar",
+  });
+  expect(fetch).toHaveBeenCalledTimes(1);
+  fetch.mockResolvedValueOnce(new Response(null, { status: 503 }));
+  await expect(getFixedPage("about", "ar")).rejects.toThrow("503");
+  fetch
+    .mockResolvedValueOnce(new Response(null, { status: 404 }))
+    .mockResolvedValueOnce(Response.json(null));
+  expect(await getFixedPage("about", "fa")).toBeNull();
+});
 
 describe("automatic homepage queries", () => {
   it("queries latest published poems and nearest localized events at the database", async () => {
@@ -15,7 +68,7 @@ describe("automatic homepage queries", () => {
     expect(poems.searchParams.get("where[_status][equals]")).toBe("published");
     expect(poems.searchParams.get("limit")).toBe("4");
     expect(poems.searchParams.get("fallback-locale")).toBe("none");
-    await getUpcomingWorkshops("ar");
+    await getUpcomingEvents("ar");
     const events = new URL(fetch.mock.calls[1][0]);
     expect(events.searchParams.get("sort")).toBe("startDate");
     expect(events.searchParams.get("where[title][exists]")).toBe("true");
@@ -23,7 +76,7 @@ describe("automatic homepage queries", () => {
       events.searchParams.get("where[or][1][endDate][greater_than_equal]"),
     ).toBeTruthy();
   });
-  it("skips inactive profiles and continues past the first page until four active poets", async () => {
+  it("skips inactive profiles and continues past the first page until four active authors", async () => {
     const pages: string[] = [];
     vi.stubGlobal(
       "fetch",
@@ -47,7 +100,7 @@ describe("automatic homepage queries", () => {
         });
       }),
     );
-    const result = await getActivePoets("en");
+    const result = await getActiveAuthors("en");
     expect(pages).toEqual(["1", "2"]);
     expect(result.authors.map((author) => author.id)).toEqual([3, 4, 5, 6]);
     expect(result.poems).toHaveLength(4);
@@ -58,6 +111,44 @@ describe("automatic homepage queries", () => {
       vi.fn().mockResolvedValue(new Response(null, { status: 503 })),
     );
     await expect(getRecentPoems("en")).rejects.toThrow("503");
-    await expect(getActivePoets("en")).rejects.toThrow("503");
+    await expect(getActiveAuthors("en")).rejects.toThrow("503");
+  });
+});
+
+it("requests published article content without language fallback and omits incomplete translations", async () => {
+  const complete = {
+    id: 1,
+    slug: "news",
+    title: "News",
+    content: plainTextToRichText("Article text"),
+  };
+  const fetch = vi
+    .fn()
+    .mockResolvedValueOnce(
+      Response.json({
+        docs: [
+          complete,
+          { ...complete, title: null },
+          { ...complete, content: null },
+        ],
+      }),
+    )
+    .mockResolvedValueOnce(
+      Response.json({ docs: [{ ...complete, content: null }] }),
+    )
+    .mockResolvedValueOnce(Response.json({ docs: [complete] }));
+  vi.stubGlobal("fetch", fetch);
+  expect(await getArticles("ar")).toEqual([complete]);
+  const archiveURL = new URL(fetch.mock.calls[0][0]);
+  expect(archiveURL.pathname).toBe("/api/articles");
+  expect(archiveURL.searchParams.get("fallback-locale")).toBe("none");
+  expect(archiveURL.searchParams.get("sort")).toBe("-publishedAt,-createdAt");
+  expect(await getArticle("news", "ar")).toBeNull();
+  expect(await getArticle("news", "en", "secret")).toEqual(complete);
+  expect(new URL(fetch.mock.calls[2][0]).pathname).toBe(
+    "/api/articles/preview",
+  );
+  expect(fetch.mock.calls[2][1]).toEqual({
+    headers: { "x-preview-secret": "secret" },
   });
 });

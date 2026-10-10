@@ -3,6 +3,7 @@ import { fileURLToPath } from "node:url";
 import "./env";
 import { postgresAdapter } from "@payloadcms/db-postgres";
 import { lexicalEditor } from "@payloadcms/richtext-lexical";
+import { label } from "@poetry/cms-ui";
 import { mcpPlugin } from "@payloadcms/plugin-mcp";
 import { ar } from "@payloadcms/translations/languages/ar";
 import { de } from "@payloadcms/translations/languages/de";
@@ -13,14 +14,15 @@ import { buildConfig } from "payload";
 import sharp from "sharp";
 
 import { administrator } from "./collections/access";
-import { label } from "@poetry/cms-ui";
+import { Articles } from "./collections/Articles";
 import { Authors } from "./collections/Authors";
 import { Media } from "./collections/Media";
 import { Pages } from "./collections/Pages";
 import { Poems } from "./collections/Poems";
 import { Users } from "./collections/Users";
-import { Workshops } from "./collections/Workshops";
+import { Events } from "./collections/Events";
 import { contentFields } from "./components/contentFields";
+import { FixedPages } from "./globals/FixedPages";
 import { Homepage } from "./globals/Homepage";
 
 const filename = fileURLToPath(import.meta.url);
@@ -29,10 +31,11 @@ const dirname = path.dirname(filename);
 export default buildConfig({
   admin: {
     user: Users.slug,
+    components: { Nav: "./components/Nav#Nav" },
     importMap: { baseDir: path.resolve(dirname) },
     meta: { titleSuffix: " · The Poetry Project" },
   },
-  collections: [Users, Media, Pages, Authors, Workshops, Poems].map(
+  collections: [Articles, Events, Poems, Authors, Media, Users, Pages].map(
     (collection) => ({
       ...collection,
       fields: contentFields(collection.fields),
@@ -50,22 +53,20 @@ export default buildConfig({
       },
     }),
   ),
-  globals: [
-    {
-      ...Homepage,
-      fields: contentFields(Homepage.fields),
-      admin: {
-        ...Homepage.admin,
-        components: {
-          elements: {
-            beforeDocumentControls: [
-              "./components/CollectionLabels#CollectionLabels",
-            ],
-          },
+  globals: [Homepage, ...FixedPages].map((global) => ({
+    ...global,
+    fields: contentFields(global.fields),
+    admin: {
+      ...global.admin,
+      components: {
+        elements: {
+          beforeDocumentControls: [
+            "./components/CollectionLabels#CollectionLabels",
+          ],
         },
       },
     },
-  ],
+  })),
   plugins: [
     mcpPlugin({
       overrideApiKeyCollection: (collection) => ({
@@ -89,15 +90,11 @@ export default buildConfig({
             "Images and their localized accessible alternative text.",
           enabled: { find: true, create: true, update: true, delete: false },
         },
-        pages: {
-          description: "Localized structured pages for the public website.",
-          enabled: { find: true, create: true, update: true, delete: false },
-        },
         authors: {
           description: "Poet and author profiles used by published poetry.",
           enabled: { find: true, create: true, update: true, delete: false },
         },
-        workshops: {
+        events: {
           description: "Localized workshop drafts and published event content.",
           enabled: { find: true, create: true, update: true, delete: false },
         },
