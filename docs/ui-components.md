@@ -32,39 +32,31 @@ URLs: routes still use `localizedPath`, and editorial URLs still use `safeHref`.
 
 ## Svelte composition
 
-```svelte
-<script lang="ts">
-  import { Button } from '$lib/components/ui/button'
-  import { Link } from '$lib/components/ui/link'
-  import { Heading } from '$lib/components/ui/heading'
-  import { Text } from '$lib/components/ui/text'
-  import { Eyebrow } from '$lib/components/ui/eyebrow'
-  import { Badge } from '$lib/components/ui/badge'
-  import * as Card from '$lib/components/ui/card'
-  import { Sun } from 'lucide-svelte'
-</script>
-
-<Button variant="ghost" size="icon" aria-label="Appearance">
-  <Sun aria-hidden="true" />
-</Button>
-
-<Eyebrow>Our programme</Eyebrow>
-<Heading level={1} variant="display">Poetry across borders</Heading>
-<Text variant="lead">A space for reading and writing together.</Text>
-<Link href="/en/poems">Explore poems</Link>
-
-<Card.Root as="article">
-  <Card.Header>
-    <Card.Title level={2}>Writing workshop</Card.Title>
-    <Card.Description>Write together and share your work.</Card.Description>
-    <Card.Action><Badge variant="secondary">Workshop</Badge></Card.Action>
-  </Card.Header>
-  <Card.Content><Text>Workshop details go here.</Text></Card.Content>
-  <Card.Footer><Button href="/en/events">View events</Button></Card.Footer>
-</Card.Root>
-```
+Before composing UI, refer to the existing
+[event detail page](../apps/web/src/pages/[locale]/events/[slug].astro) for Card,
+Button, and typography usage, and
+[HomeFeature.astro](../apps/web/src/components/HomeFeature.astro) for links and badges.
 
 Card also exports `Header`, `Content`, `Footer`, `Action`, `Title` and `Description`.
 `Title` composes Heading (default level 2, subtitle size), and `Description` composes
 Text (default small and muted). Select the appropriate heading level at the call
 site. Card parts share `--card-spacing`, which can be customized on the root.
+
+## Accessibility and RTL
+
+Components must work in LTR and RTL, expose semantic HTML, retain visible focus,
+and respect reduced motion. Prefer logical CSS properties. Preserve native
+controls, keyboard operation, accessible names, useful error text, and WCAG AA
+contrast. Use the existing component primitives for patterns needing managed
+focus or ARIA. Verify affected UI with keyboard input, a narrow viewport, German
+or English, and Arabic or Persian. Use `web-accessibility` for deeper evaluation;
+record checks actually performed rather than claiming accessibility from a scan.
+
+## Profile portraits
+
+Public poet cards and profile pages use DiceBear Open Peeps with the Bold Pop
+preset. A missing portrait is generated locally from the person’s ID; the same ID
+produces the same illustration across locales and pages. Uploaded editorial
+portraits take precedence. Earlier imported demo portrait photos are replaced in
+the public UI by illustrations; their media records remain intact. No external
+avatar API calls, browser JavaScript, or portrait-photo seed step is needed.
