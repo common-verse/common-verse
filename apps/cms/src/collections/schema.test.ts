@@ -97,48 +97,91 @@ describe("editorial schemas", () => {
     });
   });
 
-  it("localizes event prose while keeping one stable slug", () => {
+  it("localizes event prose and uses Payload’s native slug helper", () => {
     expect(field(Events, "title")).toMatchObject({
       localized: true,
       required: true,
     });
     expect(field(Events, "description")).toMatchObject({ localized: true });
-    expect(field(Events, "slug")).toMatchObject({
+    const slugFields = Events.fields.find(
+      (candidate) => candidate.type === "row",
+    )!.fields;
+    const slug = slugFields.find(
+      (candidate) => "name" in candidate && candidate.name === "slug",
+    );
+    expect(slug).toMatchObject({
+      type: "text",
       required: true,
       unique: true,
-      admin: { hidden: true },
+      index: true,
     });
-    expect(field(Events, "slug")).not.toHaveProperty("localized", true);
+    expect(slug).not.toHaveProperty("localized", true);
+    expect(slugFields).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({
+          name: "generateSlug",
+          type: "checkbox",
+          defaultValue: true,
+        }),
+      ]),
+    );
+    expect(Events.hooks).toBeUndefined();
     expect(Events.versions).toMatchObject({ drafts: expect.any(Object) });
-    expect(field(Events, "seo")).toMatchObject({ admin: { hidden: true } });
+    for (const removed of ["kind", "price", "endDate", "seo"])
+      expect(field(Events, removed)).toBeUndefined();
   });
 
-  it("shows title, description, image and date/time while retaining other fields", () => {
+  it("contains only the current event fields", () => {
     const visible = Events.fields.filter(
       (field) =>
         !field.admin || !("hidden" in field.admin) || !field.admin.hidden,
     );
     expect(visible).toEqual([
       field(Events, "title"),
+      Events.fields.find((candidate) => candidate.type === "row"),
       field(Events, "description"),
+      field(Events, "registrationUrl"),
       field(Events, "image"),
       field(Events, "startDate"),
       field(Events, "location"),
+      field(Events, "content"),
     ]);
-    expect(field(Events, "description")).toMatchObject({ type: "textarea" });
+    expect(field(Events, "description")).toMatchObject({
+      type: "text",
+      required: true,
+    });
+    expect(field(Events, "registrationUrl")).toMatchObject({
+      type: "text",
+      required: true,
+    });
     expect(field(Events, "image")).toMatchObject({
       type: "upload",
       relationTo: "media",
+      required: true,
     });
     expect(field(Events, "startDate")).toMatchObject({
       type: "date",
       required: true,
       admin: { date: { pickerAppearance: "dayAndTime" } },
     });
-    expect(field(Events, "content")).toBeDefined();
+    expect(field(Events, "location")).toMatchObject({
+      fields: expect.arrayContaining([
+        expect.objectContaining({
+          name: "coordinates",
+          type: "point",
+          required: true,
+        }),
+      ]),
+    });
+    expect(field(Events, "content")).toMatchObject({
+      type: "richText",
+      localized: true,
+      required: true,
+      editor: expect.anything(),
+    });
     expect(
       Events.fields.find((field) => field.type === "collapsible"),
-    ).toHaveProperty("admin.hidden", true);
+    ).toBeUndefined();
   });
 
   it("models poem translations as optional explicit records", () => {

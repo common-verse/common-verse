@@ -29,10 +29,10 @@ export function eventLocationField(): GroupField {
   return {
     name: "location",
     type: "group",
-    label: false,
-    admin: { hideGutter: true },
+    label: label("location"),
+    admin: { hideGutter: true, className: "event-editor-location" },
     fields: [
-      coordinateField(),
+      coordinateField(true),
       {
         name: "address",
         type: "text",
