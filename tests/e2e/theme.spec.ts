@@ -11,7 +11,7 @@ for (const locale of ["de", "ar"] as const) {
     const name = locale === "de" ? "Darstellung" : "المظهر";
     const dark = locale === "de" ? "Dunkel" : "داكن";
     const light = locale === "de" ? "Hell" : "فاتح";
-    const system = locale === "de" ? "System" : "النظام";
+    const system = locale === "de" ? "Automatisch" : "تلقائي";
     const html = page.locator("html");
     const trigger = page.getByRole("button", { name: new RegExp(`^${name}:`) });
     await expect(trigger).toHaveAccessibleName(`${name}: ${system}`);
@@ -53,8 +53,12 @@ for (const locale of ["de", "ar"] as const) {
           .analyze()
       ).violations,
     ).toEqual([]);
-    // Right-click and Delete return to System.
-    await trigger.click({ button: "right" });
+    // Holding the button returns to System, and its release does not toggle again.
+    await trigger.hover();
+    await page.mouse.down();
+    await expect(page.locator(".theme-toggle")).toHaveAttribute("data-holding");
+    await page.waitForTimeout(700);
+    await page.mouse.up();
     await expect(trigger).toHaveAccessibleName(`${name}: ${system}`);
     await page.emulateMedia({ colorScheme: "dark" });
     await expect(page.locator("body")).toHaveCSS(
@@ -68,16 +72,45 @@ for (const locale of ["de", "ar"] as const) {
     );
     await trigger.press("Enter");
     await expect(html).toHaveAttribute("data-theme", "dark");
-    await trigger.press("Delete");
+    // A hold that starts during the reveal still fills the ring over time.
+    await page.keyboard.down("Enter");
+    const ring = page.locator(".theme-toggle .hold path");
+    const reveal = await page.evaluate(() =>
+      document.documentElement.matches(":active-view-transition"),
+    );
+    if (reveal)
+      expect(
+        await ring.evaluate((path) =>
+          parseFloat(getComputedStyle(path).strokeDashoffset),
+        ),
+      ).toBeGreaterThan(50);
+    await page.waitForTimeout(700);
+    await page.keyboard.up("Enter");
     await expect(html).toHaveAttribute("data-theme", "system");
+    await expect(trigger).toHaveAccessibleName(`${name}: ${system}`);
+    // Screen readers usually cannot hold; they get a reset button outside the Tab order.
+    const reset = page.getByRole("button", {
+      name:
+        locale === "de"
+          ? "Darstellung auf Automatisch zurückstellen"
+          : "إعادة المظهر إلى تلقائي",
+    });
+    await expect(reset).toHaveCount(0);
+    await trigger.press("Enter");
+    await expect(reset).toHaveAttribute("tabindex", "-1");
+    // A screen reader moves focus to the button before activating it.
+    await reset.focus();
+    await reset.evaluate((button: HTMLButtonElement) => button.click());
+    await expect(html).toHaveAttribute("data-theme", "system");
+    await expect(trigger).toBeFocused();
     await page.goto("/en/events/test");
     await expect(
-      page.getByRole("button", { name: "Appearance: System" }),
+      page.getByRole("button", { name: "Appearance: Automatic" }),
     ).toBeVisible();
   });
 }
 
-test("a touch long-press on the theme toggle returns to System", async ({
+test("holding a finger on the theme toggle returns to System", async ({
   browser,
   baseURL,
 }) => {
@@ -105,6 +138,7 @@ test("a touch long-press on the theme toggle returns to System", async ({
     type: "touchStart",
     touchPoints: [point],
   });
+  await expect(page.locator(".theme-toggle")).toHaveAttribute("data-holding");
   await page.waitForTimeout(700);
   await cdp.send("Input.dispatchTouchEvent", {
     type: "touchEnd",
@@ -128,7 +162,17 @@ test("presses during the theme reveal are not lost", async ({ page }) => {
   await page.mouse.click(x, y);
   await expect(html).toHaveAttribute("data-theme", "light");
   await page.mouse.click(x, y);
-  await page.mouse.click(x, y, { button: "right" });
+  await expect(html).toHaveAttribute("data-theme", "dark");
+  // A hold that starts during the reveal returns to System.
+  await page.mouse.down();
+  expect(
+    await page.evaluate(() =>
+      document.documentElement.matches(":active-view-transition"),
+    ),
+  ).toBe(true);
+  await expect(page.locator(".theme-toggle")).toHaveAttribute("data-holding");
+  await page.waitForTimeout(700);
+  await page.mouse.up();
   await expect(html).toHaveAttribute("data-theme", "system");
 });
 

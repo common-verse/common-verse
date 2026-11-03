@@ -1,6 +1,6 @@
 <script lang="ts">
   import { onMount, untrack } from 'svelte'
-  import { getLocaleMetadata, type Locale } from '@poetry/i18n'
+  import type { Locale } from '@poetry/i18n'
   import type { ThemePreference } from '$lib/theme'
   import * as m from '../paraglide/messages.js'
 
@@ -8,19 +8,19 @@
   let theme = $state(untrack(() => preference))
   let prefersDark = $state(false)
   let hydrated = $state(false)
-  let tipOff = $state(false)
+  let holding = $state(false)
   const options = $derived({ locale })
   const names = $derived({ light: m.theme_light({}, options), dark: m.theme_dark({}, options), system: m.theme_system({}, options) })
   const shown = $derived(theme === 'system' ? (prefersDark ? 'dark' : 'light') : theme)
   const next = $derived(shown === 'dark' ? 'light' : 'dark')
-  const tooltip = $derived(
-    `${names[theme]} · ${theme === 'system' ? m.theme_tooltip_toggle({ theme: names[next] }, options) : m.theme_tooltip_reset({ theme: names.system }, options)}`,
-  )
   const description = $derived(
     [m.theme_switch_to({ theme: names[next] }, options), theme === 'system' ? '' : m.theme_reset_hint({ theme: names.system }, options)].join(' ').trim(),
   )
-  let pressTimer: ReturnType<typeof setTimeout> | undefined
-  let longPressed = false
+  let holdTimer: ReturnType<typeof setTimeout> | undefined
+  let held = false
+  let heldKey = false
+  /** A held finger also asks for the context menu on Android; a right-click keeps the browser's menu. */
+  let touched = false
   let button: HTMLButtonElement
   let reveal: ViewTransition | undefined
 
@@ -49,59 +49,102 @@
     const transition = document.startViewTransition({ update: apply, types: ['theme'] })
     // A quick second press skips this transition; that is expected, not an error.
     transition.ready.catch(() => {})
-    if (!reveal) for (const type of ['click', 'contextmenu']) document.addEventListener(type, onPressDuringReveal, true)
+    if (!reveal) for (const type of revealEvents) document.addEventListener(type, onPressDuringReveal, true)
     reveal = transition
     transition.finished.finally(() => {
       if (reveal !== transition) return
       reveal = undefined
-      for (const type of ['click', 'contextmenu']) document.removeEventListener(type, onPressDuringReveal, true)
+      for (const type of revealEvents) document.removeEventListener(type, onPressDuringReveal, true)
     })
   }
   // While the reveal runs, the browser sends pointer events to the root element, not the button.
-  function onPressDuringReveal(event: Event) {
-    const { clientX: x, clientY: y, target } = event as MouseEvent
-    if (button.contains(target as Node)) return
+  const revealEvents = ['pointerdown', 'pointerup', 'pointercancel', 'click'] as const
+  function onPressDuringReveal(event: MouseEvent) {
+    if (button.contains(event.target as Node)) return
+    // A release anywhere ends the hold, as leaving the button would.
+    if (event.type === 'pointerup' || event.type === 'pointercancel') return endPointerHold()
     const { left, right, top, bottom } = button.getBoundingClientRect()
-    if (x < left || x > right || y < top || y > bottom) return
+    if (event.clientX < left || event.clientX > right || event.clientY < top || event.clientY > bottom) return
+    if (event.type === 'pointerdown') return onpointerdown(event as PointerEvent)
     event.preventDefault()
-    if (event.type === 'contextmenu') setTheme('system')
-    else onclick()
+    onclick()
   }
-  function onclick() {
-    if (longPressed) { longPressed = false; return }
+  function toggle() {
     // The change event can lag behind a device switch; read what is shown right now.
     prefersDark = matchMedia('(prefers-color-scheme: dark)').matches
     setTheme(next)
   }
-  function onkeydown(event: KeyboardEvent) {
-    if (event.key === 'Delete' || event.key === 'Backspace') { event.preventDefault(); setTheme('system') }
-    if (event.key === 'Escape') tipOff = true
+
+  // Holding the button for 500 ms returns to System, the same way for mouse, finger and key.
+  function startHold() {
+    held = false
+    if (theme === 'system') return
+    holding = true
+    holdTimer = setTimeout(() => {
+      held = true
+      holding = false
+      navigator.vibrate?.(10)
+      setTheme('system')
+    }, 500)
   }
-  // iOS Safari fires no contextmenu on a long press.
+  // Screen readers mostly click and cannot hold, so they get their own way back.
+  function resetForScreenReader() {
+    setTheme('system')
+    button.focus()
+  }
+  function cancelHold() {
+    clearTimeout(holdTimer)
+    holding = false
+  }
   function onpointerdown(event: PointerEvent) {
-    longPressed = false
-    if (event.pointerType === 'touch') pressTimer = setTimeout(() => { longPressed = true; setTheme('system') }, 500)
+    touched = event.pointerType === 'touch'
+    heldKey = false
+    if (event.button === 0) startHold()
   }
-  const cancelPress = () => clearTimeout(pressTimer)
+  // A reveal moves the pointer's target to the root, which must not end a held key.
+  const endPointerHold = () => heldKey || cancelHold()
+  // The release after a hold also clicks; that click must not toggle again.
+  function onclick() {
+    if (held) held = false
+    else toggle()
+  }
+  // Enter clicks on press and Space on release; both wait for the release here, so a held key can count.
+  const isPress = (event: KeyboardEvent) => event.key === 'Enter' || event.key === ' '
+  function onkeydown(event: KeyboardEvent) {
+    if (!isPress(event)) return
+    event.preventDefault()
+    if (event.repeat) return
+    heldKey = true
+    startHold()
+  }
+  function onkeyup(event: KeyboardEvent) {
+    if (!isPress(event)) return
+    event.preventDefault()
+    cancelHold()
+    if (held) held = false
+    else toggle()
+  }
 </script>
 
-<div class="theme-toggle" data-tip-off={tipOff || undefined}>
+<div class="theme-toggle" data-holding={holding || undefined}>
   <button
     bind:this={button}
+    class="theme-button"
     type="button"
     disabled={!hydrated}
     aria-label={`${m.theme_label({}, options)}: ${names[theme]}`}
     aria-describedby="theme-description"
     {onclick}
     {onkeydown}
-    oncontextmenu={(event) => { event.preventDefault(); setTheme('system') }}
+    {onkeyup}
+    oncontextmenu={(event) => touched && event.preventDefault()}
     {onpointerdown}
-    onpointerup={cancelPress}
-    onpointercancel={cancelPress}
-    onpointerleave={cancelPress}
-    onblur={() => (tipOff = false)}
-    onmouseleave={() => (tipOff = false)}
+    onpointerup={endPointerHold}
+    onpointercancel={endPointerHold}
+    onpointerleave={endPointerHold}
   >
+    <!-- Lucide's squircle, starting at the top centre and running clockwise. -->
+    <svg class="hold" viewBox="2.4 2.4 19.2 19.2" aria-hidden="true" focusable="false"><path d="M12 3c7.2 0 9 1.8 9 9s-1.8 9-9 9-9-1.8-9-9 1.8-9 9-9" pathLength="100" /></svg>
     <svg class="theme-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
       <mask id="theme-icon-mask" maskUnits="userSpaceOnUse" x="-4" y="-4" width="32" height="32">
         <rect x="-4" y="-4" width="32" height="32" fill="#fff" />
@@ -113,7 +156,10 @@
       <path class="rays" d="M19.4 12L21.9 12M17.23 17.23L19 19M12 19.4L12 21.9M6.77 17.23L5 19M4.6 12L2.1 12M6.77 6.77L5 5M12 4.6L12 2.1M17.23 6.77L19 5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" />
     </svg>
   </button>
-  <span class="tip" dir={getLocaleMetadata(locale).direction} aria-hidden="true">{tooltip}</span>
+  {#if theme !== 'system'}
+    <!-- Reached by the screen reader's own cursor; tabindex -1 keeps it out of the Tab order. -->
+    <button type="button" class="sr-only" tabindex="-1" onclick={resetForScreenReader}>{m.theme_reset({ theme: names.system }, options)}</button>
+  {/if}
   <span id="theme-description" hidden>{description}</span>
 </div>
 
@@ -124,7 +170,8 @@
     --spring: linear(0, 0.049, 0.172, 0.334, 0.508, 0.674, 0.819, 0.936, 1.023, 1.082, 1.114, 1.126, 1.122, 1.109, 1.089, 1.067, 1.046, 1.027, 1.011, 0.999, 0.991, 0.986, 0.984, 0.984, 0.986, 0.988, 0.991, 0.994, 0.996, 0.998, 1);
     position: relative;
   }
-  button {
+  .theme-button {
+    position: relative;
     display: inline-grid;
     place-items: center;
     inline-size: 2.75rem;
@@ -139,56 +186,35 @@
     -webkit-touch-callout: none;
     user-select: none;
   }
-  button:hover {
+  .theme-button:hover {
     background: var(--accent);
   }
-  /* Tooltip: hover where hover exists, and keyboard focus; Escape hides it. Physical side: the header is LTR. */
-  .tip {
+  /* A held button fills this ring in 500 ms, then the theme returns to System. */
+  .hold {
     position: absolute;
-    top: calc(100% + 0.5rem);
-    right: 0;
-    z-index: 5;
-    padding: 0.375rem 0.625rem;
-    border-radius: 0.625rem;
-    corner-shape: squircle;
-    background: var(--foreground);
-    color: var(--background);
-    font-size: var(--font-size-sm);
-    font-weight: 600;
-    white-space: nowrap;
-    opacity: 0;
-    visibility: hidden;
-    translate: 0 -2px;
+    inset: -0.25rem;
+    inline-size: calc(100% + 0.5rem);
+    block-size: calc(100% + 0.5rem);
     pointer-events: none;
-    transition:
-      opacity var(--motion-fast) var(--motion-ease),
-      translate var(--motion-fast) var(--motion-ease),
-      visibility var(--motion-fast);
   }
-  /* Bridges the gap so the pointer can move onto the tooltip. */
-  .tip::before {
-    content: '';
-    position: absolute;
-    inset: -0.625rem 0 100% 0;
-  }
-  @media (hover: hover) {
-    .theme-toggle:hover .tip {
-      opacity: 1;
-      visibility: visible;
-      translate: 0 0;
-      pointer-events: auto;
-      transition-delay: 350ms;
-    }
-  }
-  .theme-toggle:has(:focus-visible) .tip {
-    opacity: 1;
-    visibility: visible;
-    translate: 0 0;
-  }
-  .theme-toggle[data-tip-off] .tip {
+  /* 1.1 view-box units are 3px at the 52px size. */
+  .hold path {
+    fill: none;
+    stroke: var(--primary);
+    stroke-width: 1.1;
+    stroke-linecap: round;
+    stroke-dasharray: 100;
+    stroke-dashoffset: 100;
     opacity: 0;
-    visibility: hidden;
-    transition-delay: 0s;
+  }
+  [data-holding] .hold path {
+    opacity: 1;
+    stroke-dashoffset: 0;
+    transition: stroke-dashoffset 500ms linear;
+  }
+  /* The reveal switches transitions off; a hold started meanwhile would show the ring full at once. */
+  :global(:root:active-view-transition-type(theme)) [data-holding] .hold path {
+    transition: stroke-dashoffset 500ms linear !important;
   }
 
   /* One icon: System is a half-filled circle, Light a sun, Dark a moon. */
