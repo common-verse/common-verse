@@ -1,29 +1,25 @@
 import type { Locale } from "@poetry/i18n";
 import type { Product, ShopSettings } from "@poetry/types";
 import { eventFormatLocale } from "./event-date";
-import { contentDirection } from "./homepage";
+import { contentDirection, mediaObject } from "./homepage";
+import * as m from "../paraglide/messages.js";
 
 export const maxQuantity = 10;
 /** Stripe metadata values hold at most 500 characters; the cart snapshot fits seven lines. */
 export const maxCartLines = 7;
-const maxAddressLength = 500;
 
 export const cartCookie = "poetry-cart";
+/** Number of copies, so pages can show the cart button without asking the CMS. */
+export const cartCountCookie = "poetry-cart-count";
 export const checkoutCookie = "poetry-checkout";
 export const orderCookie = "poetry-order";
+
+/** An email address as checkout and the status page accept it (the checkout also limits its length). */
+export const emailPattern = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
 export interface CartAccess {
   id: string;
   secret: string;
-}
-
-export interface CheckoutAccess {
-  paymentIntentID: string;
-  clientSecret: string;
-  email: string;
-  address: ShippingAddress;
-  /** Cart contents the payment was started for; see cartSignature. */
-  cart: string;
 }
 
 export interface CartLine {
@@ -44,6 +40,31 @@ export function formatPrice(cents: number, locale: Locale): string {
   }).format(cents / 100);
 }
 
+/** Keeps a title's own direction inside a translated sentence, where markup like <bdi> cannot go. */
+export const isolate = (text: string) => `\u2068${text}\u2069`;
+
+/** Language, pages and year, for the shop list and the order summary. */
+export function bookMeta(
+  product: Pick<Product, "titleLanguage" | "pages" | "year">,
+  locale: Locale,
+) {
+  const options = { locale };
+  return [
+    product.titleLanguage &&
+      new Intl.DisplayNames([locale], { type: "language" }).of(
+        product.titleLanguage,
+      ),
+    product.pages &&
+      m.shop_book_pages(
+        { count: formatNumber(product.pages, locale) },
+        options,
+      ),
+    product.year && formatNumber(product.year, locale),
+  ]
+    .filter(Boolean)
+    .join(m.shop_list_separator({}, options));
+}
+
 /** Book titles are not translated; declare the edition's own language. */
 export const titleAttributes = ({
   titleLanguage,
@@ -54,6 +75,40 @@ export const titleAttributes = ({
   titleLanguage
     ? { lang: titleLanguage, dir: contentDirection(titleLanguage) }
     : { dir: "auto" };
+
+/** A book in the order summary of checkout, confirmation and status. */
+export interface SummaryLine {
+  id: string;
+  title: string | null;
+  titleLanguage: string | null;
+  quantity: number;
+  unitPrice?: number;
+  total?: number;
+  meta?: string;
+  cover?: string | null;
+}
+
+/** `product` is null when the book was deleted since. */
+export function summaryLine(
+  id: string,
+  product: Product | null,
+  quantity: number,
+  unitPrice: number,
+  locale: Locale,
+  cmsUrl: string,
+): SummaryLine {
+  const media = mediaObject(product?.image);
+  return {
+    id,
+    title: product?.title ?? null,
+    titleLanguage: product?.titleLanguage ?? null,
+    quantity,
+    unitPrice,
+    total: unitPrice * quantity,
+    meta: product ? bookMeta(product, locale) : undefined,
+    cover: media?.url ? new URL(media.url, cmsUrl).href : null,
+  };
+}
 
 /** Shop settings stay empty until an editor saves them; checkout needs a rate. */
 export const shippingRate = (settings: Partial<ShopSettings>) =>
@@ -90,8 +145,123 @@ export const cartSubtotal = (lines: CartLine[]) =>
     0,
   );
 
-export const cartSignature = (lines: CartLine[]) =>
-  lines.map((line) => `${relationID(line.product)}x${line.quantity}`).join(",");
+export const cartCount = (lines: CartLine[]) =>
+  lines.reduce((sum, line) => sum + line.quantity, 0);
+
+export const decodeCartCount = (value: string | undefined) =>
+  /^\d{1,3}$/.test(value ?? "") ? Number(value) : 0;
+
+export interface CartViewLine {
+  id: string;
+  product: string | null;
+  title: string | null;
+  titleLanguage: string | null;
+  slug: string | null;
+  cover: { url: string; width: number; height: number } | null;
+  unitPrice: number;
+  quantity: number;
+  /** Highest quantity that can be ordered: 10, or the stock if lower; 0 when sold out or deleted. */
+  max: number;
+  /** Lower than 10 because of stock. */
+  stockLimited: boolean;
+  available: boolean;
+}
+
+export interface CartView {
+  lines: CartViewLine[];
+  subtotal: number;
+  shipping: number | null;
+  priceNote: string | null;
+  count: number;
+  checkout: "ready" | "payments-unavailable" | "blocked";
+}
+
+/** What the cart page and the drawer show; computed on the server, rendered in both. */
+export function cartView(
+  lines: (CartLine & { id: string })[],
+  settings: Partial<ShopSettings>,
+  paymentsConfigured: boolean,
+  cmsUrl: string,
+): CartView {
+  const shipping = shippingRate(settings);
+  return {
+    lines: lines.map((line) => {
+      const product = lineProduct(line);
+      const media = mediaObject(product?.image);
+      const max =
+        product && isPurchasable(product) ? availableQuantity(product) : 0;
+      return {
+        id: line.id,
+        product: relationID(line.product),
+        title: product?.title ?? null,
+        titleLanguage: product?.titleLanguage ?? null,
+        slug: product?.slug ?? null,
+        cover: media?.url
+          ? {
+              url: new URL(media.url, cmsUrl).href,
+              width: media.width ?? 1,
+              height: media.height ?? 1,
+            }
+          : null,
+        unitPrice: product?.priceInEUR ?? 0,
+        quantity: line.quantity,
+        max,
+        stockLimited: max > 0 && max < maxQuantity,
+        available: isLineAvailable(line),
+      };
+    }),
+    subtotal: cartSubtotal(lines),
+    shipping,
+    priceNote: settings.priceNote ?? null,
+    count: cartCount(lines),
+    checkout:
+      shipping === null || !paymentsConfigured
+        ? "payments-unavailable"
+        : lines.every(isLineAvailable)
+          ? "ready"
+          : "blocked",
+  };
+}
+
+/**
+ * Books, quantities, current prices and shipping of a checkout. The page sends the key it
+ * showed; a different key at payment start means the buyer would pay another amount.
+ */
+export const checkoutKey = (lines: CartLine[], shipping: number | null) =>
+  `${lines
+    .map(
+      (line) =>
+        `${relationID(line.product)}x${line.quantity}@${lineProduct(line)?.priceInEUR ?? 0}`,
+    )
+    .join(",")}+${shipping ?? "none"}`;
+
+/**
+ * Reads a checkout key back: the books, quantities and prices that were paid, and the shipping.
+ * The key comes from a cookie, so it is split, not matched as a whole, and its size is capped.
+ */
+export function parseCheckoutKey(key: string) {
+  const plus = key.lastIndexOf("+");
+  const shipping = key.slice(plus + 1);
+  const parts = key.slice(0, Math.max(plus, 0)).split(",").filter(Boolean);
+  if (
+    key.length > 1000 ||
+    plus < 0 ||
+    parts.length > maxCartLines ||
+    !/^(\d{1,9}|none)$/.test(shipping)
+  )
+    return null;
+  const lines = [];
+  for (const part of parts) {
+    const match = /^([\w-]{1,64})x(\d{1,2})@(\d{1,9})$/.exec(part);
+    if (!match) return null;
+    lines.push({
+      product: match[1]!,
+      quantity: Number(match[2]),
+      unitPrice: Number(match[3]),
+    });
+  }
+  return { lines, shipping: shipping === "none" ? null : Number(shipping) };
+}
 
 export function cookieOptions(secure: boolean, maxAge = 60 * 60 * 24 * 14) {
   return {
@@ -116,31 +286,6 @@ export function decodeCart(value: string | undefined): CartAccess | null {
     : null;
 }
 
-export function decodeCheckout(
-  value: string | undefined,
-): CheckoutAccess | null {
-  try {
-    const data = JSON.parse(value ?? "");
-    return typeof data?.paymentIntentID === "string" &&
-      /^pi_\w+$/.test(data.paymentIntentID) &&
-      typeof data.clientSecret === "string" &&
-      typeof data.cart === "string" &&
-      data.address?.country === "DE" &&
-      typeof data.email === "string" &&
-      isEmail(data.email)
-      ? {
-          paymentIntentID: data.paymentIntentID,
-          clientSecret: data.clientSecret,
-          email: data.email,
-          address: data.address,
-          cart: data.cart,
-        }
-      : null;
-  } catch {
-    return null;
-  }
-}
-
 /** Payload relationships can be populated objects or bare IDs. */
 export const relationID = (
   value: Product | number | string | null | undefined,
@@ -157,65 +302,4 @@ export function parseQuantity(value: FormDataEntryValue | null) {
   if (typeof value !== "string" || !/^\d{1,2}$/.test(value)) return null;
   const quantity = Number(value);
   return quantity >= 1 && quantity <= maxQuantity ? quantity : null;
-}
-
-const isEmail = (value: string) =>
-  value.length <= 254 && /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value);
-
-export const addressFields = [
-  "firstName",
-  "lastName",
-  "company",
-  "addressLine1",
-  "addressLine2",
-  "postalCode",
-  "city",
-] as const;
-export const optionalFields = new Set<string>(["company", "addressLine2"]);
-
-export type CheckoutField =
-  | "email"
-  | "country"
-  | (typeof addressFields)[number];
-export type CheckoutError = "required" | "invalid";
-export interface ShippingAddress
-  extends Partial<Record<(typeof addressFields)[number], string>> {
-  country: "DE";
-}
-
-export type CheckoutResult =
-  | { ok: true; email: string; address: ShippingAddress }
-  | {
-      ok: false;
-      values: Partial<Record<CheckoutField, string>>;
-      errors: Partial<Record<CheckoutField, CheckoutError>>;
-      tooLong: boolean;
-    };
-
-/** Validates the guest checkout form; shipping is limited to Germany. */
-export function parseCheckout(form: FormData): CheckoutResult {
-  const text = (name: CheckoutField) => {
-    const value = form.get(name);
-    return typeof value === "string" ? value.trim() : "";
-  };
-  const values: Partial<Record<CheckoutField, string>> = {};
-  const errors: Partial<Record<CheckoutField, CheckoutError>> = {};
-  const email = text("email");
-  values.email = email;
-  if (!email) errors.email = "required";
-  else if (!isEmail(email)) errors.email = "invalid";
-  const address: ShippingAddress = { country: "DE" };
-  for (const field of addressFields) {
-    const value = text(field);
-    values[field] = value;
-    if (value) address[field] = value;
-    else if (!optionalFields.has(field)) errors[field] = "required";
-  }
-  if (address.postalCode && !/^\d{5}$/.test(address.postalCode))
-    errors.postalCode = "invalid";
-  if (text("country") !== "DE") errors.country = "invalid";
-  const tooLong = JSON.stringify(address).length >= maxAddressLength;
-  if (Object.keys(errors).length || tooLong)
-    return { ok: false, values, errors, tooLong };
-  return { ok: true, email, address };
 }

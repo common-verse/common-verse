@@ -15,6 +15,11 @@ html {
   scroll-behavior: smooth;
   scroll-padding-block-start: 8rem;
 }
+/* Keyboard focus scrolls instantly: a smooth scroll still running drops the next one,
+   leaving a quickly tabbed-to control below the bottom bar or outside the viewport. */
+html:has(:focus-visible) {
+  scroll-behavior: auto;
+}
 body {
   font-size: var(--font-size-base);
   margin: 0;
@@ -173,6 +178,12 @@ html {
 @media (max-width: 51.99rem) {
   body {
     padding-block-end: calc(4.75rem + env(safe-area-inset-bottom, 0px));
+  }
+  /* Focused fields scroll clear of the bottom bar. */
+  html {
+    scroll-padding-block-end: calc(
+      4.75rem + var(--space-xs) + env(safe-area-inset-bottom, 0px)
+    );
   }
   .site-header nav {
     position: fixed;
@@ -969,21 +980,6 @@ footer {
   }
 }
 
-.shop-alert {
-  margin: 0;
-  padding: var(--space-sm);
-  border-inline-start: 3px solid var(--error);
-  background: var(--card);
-  color: var(--error-text);
-}
-.shop-alert[data-tone="success"] {
-  border-color: var(--success);
-  color: var(--foreground);
-}
-.shop-alert a {
-  color: inherit;
-  text-decoration: underline;
-}
 .shop-control {
   min-block-size: 2.75rem;
   padding-inline: var(--space-xs);
@@ -1043,4 +1039,23 @@ footer {
   to {
     opacity: 0;
   }
+}
+
+/* Cart drawer: from 40rem it pushes the page aside below the full-width header. */
+:root {
+  --cart-width: 26rem;
+}
+@media (min-width: 40rem) {
+  /* The content keeps its left edge, in line with the logo; only its width shrinks. */
+  html.cart-pushed main {
+    margin-left: max(0px, (100% - 72rem) / 2);
+    margin-right: var(--cart-width);
+  }
+  html.cart-pushed .site-footer {
+    margin-right: var(--cart-width);
+  }
+}
+/* Shop cards glide to their new columns while the drawer opens or closes. */
+html[data-cart-transition] .book-card {
+  view-transition-name: var(--card-transition);
 }

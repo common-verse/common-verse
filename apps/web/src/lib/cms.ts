@@ -10,17 +10,14 @@ import type {
   Article,
   Event,
   EventsPage,
+  OrderLookup,
   Product,
   ShopSettings,
 } from "@poetry/types";
-import type {
-  CartAccess,
-  CartLine,
-  CheckoutAccess,
-  ShippingAddress,
-} from "./shop";
+import type { CartAccess, CartLine } from "./shop";
+import type { CheckoutAccess, ShippingAddress } from "./checkout";
 
-const cmsUrl = import.meta.env.PUBLIC_CMS_URL ?? "http://localhost:3001";
+export const cmsUrl = import.meta.env.PUBLIC_CMS_URL ?? "http://localhost:3001";
 
 type Collection = "events" | "poems" | "authors" | "articles" | "products";
 
@@ -64,6 +61,7 @@ async function fetchDocument<T>(
   slug: string,
   locale: Locale,
   previewSecret?: string,
+  field: "slug" | "id" = "slug",
 ): Promise<T | null> {
   const preview = Boolean(previewSecret);
   const path = preview ? `/api/${collection}/preview` : `/api/${collection}`;
@@ -72,7 +70,7 @@ async function fetchDocument<T>(
   url.searchParams.set("fallback-locale", "none");
   url.searchParams.set("depth", "2");
   if (preview) url.searchParams.set("slug", slug);
-  else url.searchParams.set("where[slug][equals]", slug);
+  else url.searchParams.set(`where[${field}][equals]`, slug);
   url.searchParams.set("limit", "1");
   const response = await fetch(url, {
     headers: previewSecret ? { "x-preview-secret": previewSecret } : {},
@@ -325,6 +323,10 @@ export const getProducts = (locale: Locale) =>
 export const getProduct = (slug: string, locale: Locale) =>
   fetchDocument<Product>("products", slug, locale);
 
+/** For the no-JavaScript undo row, which knows only the removed product's ID. */
+export const getProductByID = (id: string, locale: Locale) =>
+  fetchDocument<Product>("products", id, locale, undefined, "id");
+
 export async function getShopSettings(
   locale: Locale,
 ): Promise<Partial<ShopSettings>> {
@@ -422,8 +424,11 @@ export async function changeCart(
 }
 
 export type PaymentStart =
-  | { clientSecret: string; paymentIntentID: string }
-  | { error: "OutOfStock" | "failed" };
+  | { clientSecret: string; paymentIntentID: string; orderCode?: string }
+  | {
+      /** in_progress: an earlier payment of this cart is processing, paid, mid-redirect or starting. */
+      error: "OutOfStock" | "in_progress" | "completed" | "failed";
+    };
 
 export async function initiatePayment(
   access: CartAccess,
@@ -441,16 +446,23 @@ export async function initiatePayment(
     return {
       clientSecret: data.clientSecret,
       paymentIntentID: data.paymentIntentID,
+      ...(typeof data.orderCode === "string"
+        ? { orderCode: data.orderCode }
+        : {}),
     };
+  if (response.status === 409 && data?.error === "payment_in_progress")
+    return { error: "in_progress" };
+  if (response.status === 409 && data?.error === "cart_completed")
+    return { error: "completed" };
   return {
     error: data?.cause?.code === "OutOfStock" ? "OutOfStock" : "failed",
   };
 }
 
-/** Returns the order ID, or null while the payment cannot be settled yet. */
+/** Returns the order's code, or null while the payment cannot be settled yet. */
 export async function confirmOrder(
   access: CartAccess,
-  checkout: Pick<CheckoutAccess, "email" | "paymentIntentID">,
+  checkout: Pick<CheckoutAccess, "email" | "paymentIntentID" | "orderCode">,
 ): Promise<string | null> {
   const response = await postJSON("/api/payments/stripe/confirm-order", {
     cartID: access.id,
@@ -459,6 +471,30 @@ export async function confirmOrder(
     paymentIntentID: checkout.paymentIntentID,
   });
   if (!response.ok) return null;
-  const data = (await response.json()) as { orderID?: number | string };
-  return data.orderID === undefined ? null : String(data.orderID);
+  const data = (await response.json()) as { orderCode?: string };
+  // Orders from before codes existed have none; the code from payment start is the same.
+  return typeof data.orderCode === "string"
+    ? data.orderCode
+    : (checkout.orderCode ?? null);
+}
+
+/** A buyer's order by code and email; null when nothing matches. Throws when the CMS fails. */
+export async function lookupOrder(
+  code: string,
+  email: string,
+  secret: string,
+): Promise<OrderLookup | null> {
+  const response = await fetch(new URL("/api/orders/lookup", cmsUrl), {
+    method: "POST",
+    headers: {
+      "content-type": "application/json",
+      "x-order-lookup-secret": secret,
+    },
+    body: JSON.stringify({ code, email }),
+    cache: "no-store",
+  });
+  if (response.status === 404) return null;
+  if (!response.ok)
+    throw new Error(`Order lookup failed with ${response.status}`);
+  return response.json();
 }

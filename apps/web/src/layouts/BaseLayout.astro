@@ -3,10 +3,12 @@ import { getLocaleMetadata, locales, localizedPath, type Locale } from '@poetry/
 import { editorLocale, message } from '@poetry/cms-ui'
 import Header from '../components/Header.astro'
 import EventTransitions from '../components/EventTransitions.astro'
+import ShopTransitions from '../components/ShopTransitions.astro'
 import BrandLogo from '../components/BrandLogo.astro'
 import * as m from '../paraglide/messages.js'
 import '../styles/global.css'
 import { themePreference } from '../lib/theme'
+import type { Notice } from '../lib/notifications'
 
 interface Props {
   locale: Locale
@@ -20,6 +22,10 @@ interface Props {
   structuredData?: Record<string, unknown>
   alternateLocales?: readonly Locale[]
   mainClass?: string
+  /** Page feedback below the header. */
+  notice?: Notice
+  noticeFocus?: boolean
+  noticeCloseHref?: string
 }
 
 const {
@@ -34,6 +40,9 @@ const {
   structuredData,
   alternateLocales = locales,
   mainClass,
+  notice,
+  noticeFocus,
+  noticeCloseHref,
 } = Astro.props
 if (preview) {
   Astro.response.headers.set('Cache-Control', 'no-store')
@@ -76,10 +85,11 @@ const theme = themePreference(Astro.cookies.get('poetry-theme')?.value)
     {structuredData && <script type="application/ld+json" set:html={JSON.stringify(structuredData).replaceAll('<', '\\u003c')} />}
     <title>{title}</title>
     {!preview && (canonicalPath === 'events' || canonicalPath.startsWith('events/')) && <EventTransitions />}
+    {(canonicalPath === 'shop' || canonicalPath.startsWith('shop/')) && <ShopTransitions />}
   </head>
   <body>
     <a class="skip-link" href="#main">{m.skip_to_content({}, { locale })}</a>
-    <Header {locale} themePreference={theme} />
+    <Header {locale} themePreference={theme} {notice} {noticeFocus} {noticeCloseHref} />
     {preview && <p class="preview-banner" role="status" lang={editorLanguage} dir={getLocaleMetadata(editorLanguage).direction}>{message('draft_preview', editorLanguage)}</p>}
     {preview && <div id="payload-live-preview" data-server-url={import.meta.env.PUBLIC_CMS_URL ?? 'http://localhost:3001'} />}
     <main id="main" tabindex="-1" class={mainClass}><slot /></main>
@@ -90,6 +100,7 @@ const theme = themePreference(Astro.cookies.get('poetry-theme')?.value)
         <a href={localizedPath(locale, "privacy")}>{m.home_privacy({}, { locale })}</a>
         <a href={localizedPath(locale, "legal")}>{m.home_legal({}, { locale })}</a>
         <a href={localizedPath(locale, "terms")}>{m.home_terms({}, { locale })}</a>
+        <a href={localizedPath(locale, "order-status")}>{m.home_order_status({}, { locale })}</a>
       </nav>
       <p>© {new Date().getFullYear()} The Poetry Project e.V.</p>
     </footer>

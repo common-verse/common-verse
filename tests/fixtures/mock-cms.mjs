@@ -229,7 +229,7 @@ const localizedProduct = (entry, locale) =>
       };
 
 const carts = new Map();
-const shopLog = { initiate: [], confirm: [] };
+const shopLog = { initiate: [], confirm: [], photon: [] };
 const readJSON = (request) =>
   new Promise((resolve) => {
     let body = "";
@@ -246,6 +246,64 @@ const cartResponse = (cart, depth) => ({
     product: depth ? findProduct(item.product) : item.product,
   })),
 });
+
+// Payment outcomes by buyer email (sepa@ or sepa+anything@, and so on): SEPA keeps processing,
+// a declined card needs another method.
+const emailIs = (email, name) =>
+  new RegExp(`^${name}(\\+[\\w-]+)?@`).test(email ?? "");
+const stripeStatus = (email) =>
+  emailIs(email, "sepa")
+    ? "processing"
+    : emailIs(email, "declined")
+      ? "requires_payment_method"
+      : "succeeded";
+
+const lookupSecret = process.env.MOCK_ORDER_LOOKUP_SECRET ?? "test-lookup";
+const normalizeCode = (value) => {
+  if (typeof value !== "string") return null;
+  const code = value
+    .toUpperCase()
+    .replace(/[\s-]/g, "")
+    .replace(/O/g, "0")
+    .replace(/[IL]/g, "1");
+  return /^[0-9A-HJKMNP-TV-Z]{8}$/.test(code) ? code : null;
+};
+// One order per status for reader@example.org, plus the orders paid or processing in tests.
+const lookupItems = [
+  { title: "Sei neben mir", quantity: 2 },
+  { title: "كلمات عابرة", quantity: 1 },
+];
+const fixedOrder = (code, status) => ({
+  code,
+  status,
+  email: "reader@example.org",
+  createdAt: "2026-10-30T10:00:00.000Z",
+  items: lookupItems,
+  amount: 5400,
+  currency: "eur",
+});
+const lookupOrders = () => [
+  fixedOrder("SEPA0001", "payment_processing"),
+  fixedOrder("PA1D0002", "paid"),
+  fixedOrder("SH1P0003", "shipped"),
+  fixedOrder("CANC0004", "cancelled"),
+  fixedOrder("FA170005", "payment_failed"),
+  ...shopLog.initiate
+    .filter(
+      (entry) =>
+        entry.confirmed ||
+        stripeStatus(entry.body.customerEmail) === "processing",
+    )
+    .map((entry) => ({
+      code: entry.orderCode,
+      status: entry.confirmed ? "paid" : "payment_processing",
+      email: entry.body.customerEmail,
+      createdAt: new Date().toISOString(),
+      items: [{ title: "Sei neben mir", quantity: 1 }],
+      amount: 2400,
+      currency: "eur",
+    })),
+];
 
 async function handleShop(request, response, url) {
   const send = (status, body) => {
@@ -298,30 +356,88 @@ async function handleShop(request, response, url) {
       return send(404, { message: "Cart not found" });
     if (body.customerEmail === "stock@example.org")
       return send(400, { message: {}, cause: { code: "OutOfStock" } });
+    // The CMS refuses a second start while a payment of the cart runs, and a cart with an order.
+    if (body.customerEmail === "busy@example.org")
+      return send(409, { error: "payment_in_progress" });
+    if (cart.purchasedAt || body.customerEmail === "ordered@example.org")
+      return send(409, { error: "cart_completed" });
+    // A single name goes in lastName; firstName may be empty.
+    if (!body.shippingAddress?.lastName?.trim())
+      return send(400, { message: "A last name is required." });
     const paymentIntentID = `pi_test${shopLog.initiate.length}`;
     cart.paymentIntentID = entry.paymentIntentID = paymentIntentID;
+    // Crockford base32 without hyphen, as the CMS stores it.
+    const orderCode = `K7QD${String(shopLog.initiate.length).padStart(4, "0")}`;
+    entry.orderCode = orderCode;
     return send(200, {
       message: "Payment initiated successfully",
       clientSecret: `${paymentIntentID}_secret_test`,
       paymentIntentID,
+      orderCode,
     });
   }
   if (url.pathname === "/api/payments/stripe/confirm-order") {
     shopLog.confirm.push(body);
     const cart = carts.get(String(body.cartID));
+    // Stripe has not settled these payments (see stripeStatus), so the CMS refuses.
     if (
       !cart ||
       cart.secret !== body.secret ||
       cart.paymentIntentID !== body.paymentIntentID ||
-      body.customerEmail === "pending@example.org"
+      stripeStatus(body.customerEmail) !== "succeeded" ||
+      emailIs(body.customerEmail, "pending")
     )
       return send(500, { message: "Error confirming order." });
     cart.purchasedAt = new Date().toISOString();
+    const started = shopLog.initiate.find(
+      (entry) => entry.paymentIntentID === body.paymentIntentID,
+    );
+    started.confirmed = true;
     return send(200, {
       message: "Payment confirmed.",
       orderID: 1001,
       transactionID: 1,
+      orderCode: started.orderCode,
     });
+  }
+  // Stands in for Stripe's PaymentIntent retrieval with a publishable key and client secret.
+  const intentMatch = url.pathname.match(
+    /^\/stripe\/v1\/payment_intents\/(\w+)$/,
+  );
+  if (intentMatch) {
+    const started = shopLog.initiate.find(
+      (entry) => entry.paymentIntentID === intentMatch[1],
+    );
+    if (
+      !started ||
+      url.searchParams.get("client_secret") !==
+        `${started.paymentIntentID}_secret_test` ||
+      request.headers.authorization !== "Bearer pk_test_playwright" ||
+      url.searchParams.get("expand[]") !== "payment_method"
+    )
+      return send(404, { error: { code: "resource_missing" } });
+    const status = stripeStatus(started.body.customerEmail);
+    return send(200, {
+      id: started.paymentIntentID,
+      status,
+      payment_method:
+        status === "processing"
+          ? { type: "sepa_debit", sepa_debit: { last4: "3000" } }
+          : { type: "card", card: { brand: "visa", last4: "4242" } },
+    });
+  }
+  if (url.pathname === "/api/orders/lookup") {
+    response.setHeader("cache-control", "no-store");
+    if (request.headers["x-order-lookup-secret"] !== lookupSecret)
+      return send(401, { error: "Unauthorized" });
+    const code = normalizeCode(body.code);
+    const email =
+      typeof body.email === "string" ? body.email.trim().toLowerCase() : "";
+    const order = code && lookupOrders().find((entry) => entry.code === code);
+    if (!order || order.email !== email)
+      return send(404, { error: "Not found" });
+    const { email: _email, ...visible } = order;
+    return send(200, visible);
   }
   return send(404, { error: "Not found" });
 }
@@ -342,8 +458,51 @@ const server = http.createServer((request, response) => {
     return response.end(JSON.stringify({ ok: true }));
   if (url.pathname === "/shop-log")
     return response.end(JSON.stringify(shopLog));
+  // Stands in for Photon (PLACE_SEARCH_URL), so tests never send addresses to komoot.
+  if (url.pathname === "/photon/api") {
+    shopLog.photon.push({
+      query: Object.fromEntries(
+        [...url.searchParams.keys()].map((key) => [
+          key,
+          url.searchParams.getAll(key).join(","),
+        ]),
+      ),
+      userAgent: request.headers["user-agent"] ?? null,
+    });
+    if (url.searchParams.get("q")?.startsWith("Fehler")) {
+      response.statusCode = 503;
+      return response.end("{}");
+    }
+    return response.end(
+      JSON.stringify({
+        type: "FeatureCollection",
+        features: [
+          {
+            type: "Feature",
+            properties: {
+              type: "house",
+              street: "Hermannstraße",
+              housenumber: "12",
+              postcode: "12049",
+              city: "Berlin",
+              district: "Neukölln",
+            },
+          },
+          {
+            type: "Feature",
+            properties: {
+              type: "street",
+              name: "Hermannstraße",
+              postcode: "20095",
+              city: "Hamburg",
+            },
+          },
+        ],
+      }),
+    );
+  }
   if (
-    /^\/api\/(carts|payments)\//.test(url.pathname) ||
+    /^\/(api\/(carts|payments|orders)|stripe)\//.test(url.pathname) ||
     url.pathname === "/api/carts"
   )
     return handleShop(request, response, url);
@@ -417,7 +576,8 @@ const server = http.createServer((request, response) => {
   }
   if (url.pathname === "/api/products") {
     const slug = url.searchParams.get("where[slug][equals]");
-    const docs = products
+    const id = url.searchParams.get("where[id][equals]");
+    const docs = (id ? [findProduct(id)].filter(Boolean) : products)
       .filter((entry) => !slug || entry.slug === slug)
       .map((entry) => localizedProduct(entry, locale));
     return response.end(JSON.stringify({ docs, totalDocs: docs.length }));
