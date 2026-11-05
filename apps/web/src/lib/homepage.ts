@@ -5,12 +5,7 @@ import {
   localizedPath,
   type Locale,
 } from "@poetry/i18n";
-import type {
-  HomepageSection,
-  MediaReference,
-  LegacyPoem,
-  Event,
-} from "@poetry/types";
+import type { HomepageSection, MediaReference, Event } from "@poetry/types";
 
 export function contentDirection(language: string) {
   return isLocale(language) ? getLocaleMetadata(language).direction : "auto";
@@ -78,16 +73,6 @@ export function upcomingEvents(
     .slice(0, Math.max(1, Math.min(4, limit)));
 }
 
-export function poemExcerpt(poem: LegacyPoem, locale: Locale) {
-  const translation = poem.translations?.find(
-    (entry) => entry.language === locale,
-  );
-  return {
-    original: poem.originalText.split("\n").slice(0, 5).join("\n"),
-    translation,
-  };
-}
-
 /** Explicit manual selections never silently fill empty slots with automatic content. */
 export function sectionItems<
   T extends { id: number | string; _status?: string },
@@ -121,18 +106,12 @@ export function sectionItems<
 export function featuredItem(section: HomepageSection, preview = false) {
   const item = section.item;
   if (!item?.value || typeof item.value !== "object") return null;
-  if (
-    item.relationTo === "poems" &&
-    (preview || item.value._status !== "draft")
-  )
+  if (!preview && item.value._status === "draft") return null;
+  if (item.relationTo === "poems")
     return { kind: "poem" as const, value: item.value };
-  if (item.relationTo === "authors" && item.value.name)
-    return { kind: "poet" as const, value: item.value };
-  if (
-    item.relationTo === "events" &&
-    item.value.title &&
-    (preview || item.value._status !== "draft")
-  )
-    return { kind: "event" as const, value: item.value };
-  return null;
+  if (item.relationTo === "authors")
+    return { kind: "author" as const, value: item.value };
+  return item.value.title
+    ? { kind: "event" as const, value: item.value }
+    : null;
 }
