@@ -1,5 +1,10 @@
 import { berlinDayStart } from "./event-date";
-import { locales, type Locale, type FixedPageKey } from "@poetry/i18n";
+import {
+  locales,
+  slugLocale,
+  type Locale,
+  type FixedPageKey,
+} from "@poetry/i18n";
 import { convertLexicalToPlaintext } from "@payloadcms/richtext-lexical/plaintext";
 import type {
   LegacyAuthor,
@@ -10,6 +15,7 @@ import type {
   Article,
   Event,
   EventsPage,
+  LocalizedSlug,
   OrderLookup,
   Product,
   ShopSettings,
@@ -61,7 +67,7 @@ async function fetchDocument<T>(
   slug: string,
   locale: Locale,
   previewSecret?: string,
-  field: "slug" | "id" = "slug",
+  field: "slug" | "slug.de" | "slug.en" | "id" = "slug",
 ): Promise<T | null> {
   const preview = Boolean(previewSecret);
   const path = preview ? `/api/${collection}/preview` : `/api/${collection}`;
@@ -87,7 +93,14 @@ export const getEvent = (
   slug: string,
   locale: Locale,
   previewSecret?: string,
-) => fetchDocument<Event>("events", slug, locale, previewSecret);
+) =>
+  fetchDocument<Event>(
+    "events",
+    slug,
+    locale,
+    previewSecret,
+    `slug.${slugLocale(locale)}`,
+  );
 
 export const getPoem = (slug: string, locale: Locale, previewSecret?: string) =>
   fetchDocument<LegacyPoem>("poems", slug, locale, previewSecret);
@@ -202,13 +215,13 @@ export async function getEventsPage(
 }
 
 export async function getEventLocales(
-  slug: string,
+  slug: LocalizedSlug,
   previewSecret?: string,
 ): Promise<Locale[]> {
   const localized = await Promise.all(
     locales.map(async (locale) => ({
       locale,
-      event: await getEvent(slug, locale, previewSecret),
+      event: await getEvent(slug[slugLocale(locale)], locale, previewSecret),
     })),
   );
   return localized
