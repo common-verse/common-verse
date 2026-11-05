@@ -100,7 +100,9 @@ test("primary navigation targets render collection indexes", async ({
   ).toBeVisible();
   await page.getByRole("link", { name: "Poems", exact: true }).click();
   await expect(page).toHaveURL(/\/en\/poems$/);
-  await expect(page.getByRole("link", { name: "صبح مشترک" })).toBeVisible();
+  await expect(
+    page.getByRole("link", { name: "A Shared Morning" }),
+  ).toBeVisible();
 });
 
 test("language switcher changes the locale URL and document direction", async ({
@@ -156,21 +158,6 @@ test("draft preview rejects a bad secret and renders an authorized draft", async
     "content",
     "noindex,nofollow",
   );
-});
-
-test("poem keeps the Persian original visible with explicit translations", async ({
-  page,
-}) => {
-  await page.goto("/en/poems/test-poem");
-  await expect(page.locator('.prose[lang="fa"][dir="rtl"]')).toContainText(
-    "صبح از میان پنجره‌های ما",
-  );
-  await expect(
-    page.getByRole("heading", { name: "A Shared Morning" }),
-  ).toBeVisible();
-  await expect(
-    page.getByText("Translated by Prototype translation").first(),
-  ).toBeVisible();
 });
 
 test("Arabic home has no console or page errors", async ({ page }) => {

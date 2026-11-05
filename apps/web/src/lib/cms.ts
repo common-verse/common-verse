@@ -1,5 +1,12 @@
 import { berlinDayStart } from "./event-date";
 import {
+  byYear,
+  displayName,
+  hasVersion,
+  poemTeaser,
+  type AuthorName,
+} from "./poems";
+import {
   locales,
   slugLocale,
   type Locale,
@@ -16,6 +23,8 @@ import type {
   Event,
   EventsPage,
   LocalizedSlug,
+  Author,
+  Poem,
   OrderLookup,
   Product,
   ShopSettings,
@@ -42,9 +51,7 @@ async function fetchCollection<T>(
       ? "-publishedAt,-createdAt"
       : collection === "events"
         ? "startDate"
-        : collection === "authors"
-          ? "-createdAt"
-          : "title",
+        : "title",
   );
   const documents: T[] = [];
   let page = 1;
@@ -68,6 +75,8 @@ async function fetchDocument<T>(
   locale: Locale,
   previewSecret?: string,
   field: "slug" | "slug.de" | "slug.en" | "id" = "slug",
+  /** Public lookups ask for published records rather than rely on CMS access alone. */
+  publishedOnly = false,
 ): Promise<T | null> {
   const preview = Boolean(previewSecret);
   const path = preview ? `/api/${collection}/preview` : `/api/${collection}`;
@@ -77,6 +86,8 @@ async function fetchDocument<T>(
   url.searchParams.set("depth", "2");
   if (preview) url.searchParams.set("slug", slug);
   else url.searchParams.set(`where[${field}][equals]`, slug);
+  if (!preview && publishedOnly)
+    url.searchParams.set("where[_status][equals]", "published");
   url.searchParams.set("limit", "1");
   const response = await fetch(url, {
     headers: previewSecret ? { "x-preview-secret": previewSecret } : {},
@@ -102,17 +113,41 @@ export const getEvent = (
     `slug.${slugLocale(locale)}`,
   );
 
-export const getPoem = (slug: string, locale: Locale, previewSecret?: string) =>
-  fetchDocument<LegacyPoem>("poems", slug, locale, previewSecret);
+/**
+ * The poem served at `slug` in `locale`, with every language it has a version in.
+ * Null when the slug does not serve this locale.
+ */
+export async function getPoem(
+  slug: string,
+  locale: Locale,
+  previewSecret?: string,
+): Promise<{ poem: Poem; versions: Partial<Record<Locale, Poem>> } | null> {
+  const documents = await Promise.all(
+    locales.map((language) =>
+      fetchDocument<Poem>(
+        "poems",
+        slug,
+        language,
+        previewSecret,
+        `slug.${slugLocale(locale)}`,
+        true,
+      ),
+    ),
+  );
+  const poem = documents[locales.indexOf(locale)];
+  if (!poem) return null;
+  return {
+    poem,
+    versions: Object.fromEntries(
+      locales.flatMap((language, index) =>
+        hasVersion(documents[index]) ? [[language, documents[index]]] : [],
+      ),
+    ),
+  };
+}
 
 export const getEvents = (locale: Locale) =>
   fetchCollection<Event>("events", locale);
-
-export const getPoems = (locale: Locale) =>
-  fetchCollection<LegacyPoem>("poems", locale);
-
-export const getAuthors = (locale: Locale) =>
-  fetchCollection<LegacyAuthor>("authors", locale);
 
 /** Query a poet directly so their work is not lost beyond the archive's first page. */
 export async function getAuthorPoems(
@@ -144,6 +179,154 @@ export async function getAuthorPoems(
   return poems;
 }
 
+/** All published records matching the `where[…]` query, across every page. */
+async function fetchPublished<T>(
+  collection: "poems" | "authors",
+  locale: Locale,
+  query: Record<string, string> = {},
+  depth = 1,
+): Promise<T[]> {
+  const url = new URL(`/api/${collection}`, cmsUrl);
+  url.searchParams.set("locale", locale);
+  url.searchParams.set("fallback-locale", "none");
+  url.searchParams.set("depth", String(depth));
+  url.searchParams.set("limit", "100");
+  url.searchParams.set("sort", collection === "poems" ? "-year" : "name");
+  url.searchParams.set("where[_status][equals]", "published");
+  for (const [field, value] of Object.entries(query))
+    url.searchParams.set(field, value);
+  const documents: T[] = [];
+  let page = 1;
+  let hasNextPage: boolean;
+  do {
+    url.searchParams.set("page", String(page));
+    const response = await fetch(url);
+    if (!response.ok)
+      throw new Error(`Payload request failed with ${response.status}`);
+    const data = (await response.json()) as PayloadListResponse<T>;
+    documents.push(...data.docs);
+    hasNextPage = data.hasNextPage;
+    page += 1;
+  } while (hasNextPage);
+  return documents;
+}
+
+/** Published poems in `locale`, optionally of one author; sort them with `byYear`. */
+export const getPublishedPoems = (locale: Locale, author?: number) =>
+  fetchPublished<Poem>(
+    "poems",
+    locale,
+    author ? { "where[author][equals]": String(author) } : {},
+  );
+
+/** Poem counts by author ID, from published poems without loading their text. */
+export async function getPoemCounts(): Promise<Map<number, number>> {
+  const poems = await fetchPublished<Pick<Poem, "author">>(
+    "poems",
+    "de",
+    { "select[author]": "true" },
+    0,
+  );
+  const counts = new Map<number, number>();
+  for (const { author } of poems) {
+    const id = typeof author === "object" ? author.id : author;
+    counts.set(id, (counts.get(id) ?? 0) + 1);
+  }
+  return counts;
+}
+
+export const getPublishedAuthors = (locale: Locale) =>
+  fetchPublished<Author>("authors", locale);
+
+/**
+ * Pairs each poem with its version in `locale`, else its original; poems with
+ * neither are left out. Never another language (no editorial fallback).
+ */
+export async function poemVersions(
+  poems: Poem[],
+  locale: Locale,
+): Promise<{ poem: Poem; language: Locale }[]> {
+  const missing = poems.filter(
+    (poem) => !hasVersion(poem) && poem.originalLanguage !== locale,
+  );
+  const languages = [...new Set(missing.map((poem) => poem.originalLanguage))];
+  const originals = new Map(
+    (
+      await Promise.all(
+        languages.map((language) =>
+          fetchPublished<Poem>(
+            "poems",
+            language,
+            {
+              "where[id][in]": missing
+                .filter((poem) => poem.originalLanguage === language)
+                .map((poem) => poem.id)
+                .join(","),
+            },
+            0,
+          ),
+        ),
+      )
+    )
+      .flat()
+      .map((poem) => [poem.id, poem]),
+  );
+  return poems.flatMap((poem) => {
+    if (hasVersion(poem)) return [{ poem, language: locale }];
+    const original = originals.get(poem.id);
+    return original
+      ? [
+          {
+            poem: { ...original, author: poem.author },
+            language: poem.originalLanguage,
+          },
+        ]
+      : [];
+  });
+}
+
+/** An author's published poems as cards without the name, newest year first. */
+export async function getAuthorPoemTeasers(
+  author: number,
+  locale: Locale,
+  { except, limit }: { except?: number; limit?: number } = {},
+) {
+  const poems = (await getPublishedPoems(locale, author))
+    .filter((poem) => poem.id !== except)
+    .sort(byYear)
+    .slice(0, limit);
+  return (await poemVersions(poems, locale)).map(({ poem, language }) =>
+    poemTeaser(poem, language, locale),
+  );
+}
+
+/** Display names by author ID: the name in `locale`, else the German name. */
+export async function authorNames(
+  authors: Author[],
+  locale: Locale,
+): Promise<Map<number, AuthorName>> {
+  const missing = authors.filter((author) => !author.name?.trim());
+  const german =
+    locale !== "de" && missing.length
+      ? await fetchPublished<Author>(
+          "authors",
+          "de",
+          { "where[id][in]": missing.map((author) => author.id).join(",") },
+          0,
+        )
+      : [];
+  return new Map(
+    authors.map((author) => [
+      author.id,
+      displayName(
+        author.name,
+        german.find((entry) => entry.id === author.id)?.name,
+        locale,
+      ),
+    ]),
+  );
+}
+
 export async function getUpcomingEvents(locale: Locale): Promise<Event[]> {
   const url = new URL("/api/events", cmsUrl);
   url.searchParams.set("locale", locale);
@@ -162,19 +345,15 @@ export async function getUpcomingEvents(locale: Locale): Promise<Event[]> {
   return data.docs;
 }
 
-export async function getAuthor(
-  id: string,
-  locale: Locale,
-): Promise<LegacyAuthor | null> {
-  const url = new URL(`/api/authors/${encodeURIComponent(id)}`, cmsUrl);
-  url.searchParams.set("locale", locale);
-  url.searchParams.set("fallback-locale", "none");
-  const response = await fetch(url);
-  if (response.status === 404) return null;
-  if (!response.ok)
-    throw new Error(`Payload request failed with ${response.status}`);
-  return response.json();
-}
+export const getAuthor = (slug: string, locale: Locale) =>
+  fetchDocument<Author>(
+    "authors",
+    slug,
+    locale,
+    undefined,
+    `slug.${slugLocale(locale)}`,
+    true,
+  );
 
 export async function getHomepage(
   locale: Locale,

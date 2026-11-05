@@ -7,7 +7,6 @@
   "language_label": "Sprache",
   "skip_to_content": "Zum Inhalt springen",
   "poem_original": "Original",
-  "poem_translations": "Übersetzungen",
   "translated_by": "Übersetzt von {name}",
   "registration": "Jetzt anmelden",
   "home_welcome": "Ein Ort der Begegnung durch Poesie",
@@ -205,5 +204,50 @@
   "order_status_payment_failed": "Zahlung fehlgeschlagen",
   "order_status_cancelled_text": "Du musst nichts tun. Falls du schon bezahlt hast, bekommst du das Geld zurück.",
   "order_status_failed_text": "Die Zahlung ist nicht durchgegangen. Schreib uns an {email}.",
-  "shop_payment_iban": "IBAN •••• {last4}"
+  "shop_payment_iban": "IBAN •••• {last4}",
+  "poems_intro": "Junge Menschen schreiben über Ankunft, Erinnerung und Alltag – im Original und in Übersetzung.",
+  "poems_count": [
+    {
+      "declarations": ["input count", "local countPlural = count: plural"],
+      "selectors": ["countPlural"],
+      "match": {
+        "countPlural=one": "{count} Gedicht",
+        "countPlural=*": "{count} Gedichte"
+      }
+    }
+  ],
+  "poem_not_available": "Nicht auf Deutsch verfügbar",
+  "pagination_label": "Seiten",
+  "pagination_page": "Seite {page}",
+  "back_home": "Zur Startseite",
+  "poems_all": "Alle Gedichte",
+  "poem_read_in": "Lesen auf",
+  "poem_about": "Über das Gedicht",
+  "poem_author": "Autor:in",
+  "poem_written": "Geschrieben",
+  "poem_place": "Ort",
+  "poem_description": "Beschreibung",
+  "place": "{city}, {country}",
+  "author_about": "Über {name}",
+  "author_profile": "Zum Profil von {name}",
+  "poems_more_by": "Weitere Gedichte von {name}",
+  "poems_all_by": "Alle Gedichte von {name}",
+  "authors_all": "Alle Autor:innen",
+  "author_awards": "Auszeichnungen",
+  "author_poems": "Gedichte",
+  "author_no_poems": "Von {name} sind noch keine Gedichte veröffentlicht.",
+  "poems_discover": "Alle Gedichte entdecken",
+  "authors_title": "Autor:innen",
+  "authors_intro": "Die jungen Menschen hinter den Gedichten – manche mit Namen, manche mit Pseudonym.",
+  "authors_count": [
+    {
+      "declarations": ["input count", "local countPlural = count: plural"],
+      "selectors": ["countPlural"],
+      "match": {
+        "countPlural=one": "{count} Autor:in",
+        "countPlural=*": "{count} Autor:innen"
+      }
+    }
+  ],
+  "authors_no_poems_yet": "Noch keine Gedichte"
 }

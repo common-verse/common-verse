@@ -7,7 +7,6 @@
   "language_label": "Мова",
   "skip_to_content": "Перейти до вмісту",
   "poem_original": "Оригінал",
-  "poem_translations": "Переклади",
   "translated_by": "Переклад: {name}",
   "registration": "Зареєструватися зараз",
   "home_welcome": "Місце зустрічі через поезію",
@@ -205,5 +204,52 @@
   "order_status_payment_failed": "Оплата не вдалася",
   "order_status_cancelled_text": "Вам нічого не потрібно робити. Якщо ви вже оплатили, гроші повернуться.",
   "order_status_failed_text": "Платіж не пройшов. Напишіть нам на {email}.",
-  "shop_payment_iban": "IBAN •••• {last4}"
+  "shop_payment_iban": "IBAN •••• {last4}",
+  "poems_intro": "Молоді люди пишуть про прибуття, пам’ять і повсякдення – в оригіналі та в перекладі.",
+  "poems_count": [
+    {
+      "declarations": ["input count", "local countPlural = count: plural"],
+      "selectors": ["countPlural"],
+      "match": {
+        "countPlural=one": "{count} вірш",
+        "countPlural=few": "{count} вірші",
+        "countPlural=*": "{count} віршів"
+      }
+    }
+  ],
+  "poem_not_available": "Немає українською",
+  "pagination_label": "Сторінки",
+  "pagination_page": "Сторінка {page}",
+  "back_home": "На головну",
+  "poems_all": "Усі вірші",
+  "poem_read_in": "Читати",
+  "poem_about": "Про вірш",
+  "poem_author": "Автор",
+  "poem_written": "Написано",
+  "poem_place": "Місце",
+  "poem_description": "Опис",
+  "place": "{city}, {country}",
+  "author_about": "Про {name}",
+  "author_profile": "Профіль: {name}",
+  "poems_more_by": "Інші вірші: {name}",
+  "poems_all_by": "Усі вірші: {name}",
+  "authors_all": "Усі автори",
+  "author_awards": "Нагороди",
+  "author_poems": "Вірші",
+  "author_no_poems": "Віршів автора {name} ще не опубліковано.",
+  "poems_discover": "Переглянути всі вірші",
+  "authors_title": "Автори",
+  "authors_intro": "Молоді люди, що стоять за віршами, – дехто під власним ім’ям, дехто під псевдонімом.",
+  "authors_count": [
+    {
+      "declarations": ["input count", "local countPlural = count: plural"],
+      "selectors": ["countPlural"],
+      "match": {
+        "countPlural=one": "{count} автор",
+        "countPlural=few": "{count} автори",
+        "countPlural=*": "{count} авторів"
+      }
+    }
+  ],
+  "authors_no_poems_yet": "Ще немає віршів"
 }

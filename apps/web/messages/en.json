@@ -7,7 +7,6 @@
   "language_label": "Language",
   "skip_to_content": "Skip to content",
   "poem_original": "Original",
-  "poem_translations": "Translations",
   "translated_by": "Translated by {name}",
   "registration": "Register now",
   "home_welcome": "A meeting place through poetry",
@@ -205,5 +204,50 @@
   "order_status_payment_failed": "Payment failed",
   "order_status_cancelled_text": "You do not need to do anything. If you have already paid, you will get your money back.",
   "order_status_failed_text": "The payment did not go through. Write to us at {email}.",
-  "shop_payment_iban": "IBAN •••• {last4}"
+  "shop_payment_iban": "IBAN •••• {last4}",
+  "poems_intro": "Young people write about arrival, memory and everyday life – in the original and in translation.",
+  "poems_count": [
+    {
+      "declarations": ["input count", "local countPlural = count: plural"],
+      "selectors": ["countPlural"],
+      "match": {
+        "countPlural=one": "{count} poem",
+        "countPlural=*": "{count} poems"
+      }
+    }
+  ],
+  "poem_not_available": "Not available in English",
+  "pagination_label": "Pages",
+  "pagination_page": "Page {page}",
+  "back_home": "Go to the homepage",
+  "poems_all": "All poems",
+  "poem_read_in": "Read in",
+  "poem_about": "About the poem",
+  "poem_author": "Author",
+  "poem_written": "Written",
+  "poem_place": "Place",
+  "poem_description": "Description",
+  "place": "{city}, {country}",
+  "author_about": "About {name}",
+  "author_profile": "Go to {name}’s profile",
+  "poems_more_by": "More poems by {name}",
+  "poems_all_by": "All poems by {name}",
+  "authors_all": "All authors",
+  "author_awards": "Awards",
+  "author_poems": "Poems",
+  "author_no_poems": "No poems by {name} have been published yet.",
+  "poems_discover": "Discover all poems",
+  "authors_title": "Authors",
+  "authors_intro": "The young people behind the poems – some with their names, some with a pseudonym.",
+  "authors_count": [
+    {
+      "declarations": ["input count", "local countPlural = count: plural"],
+      "selectors": ["countPlural"],
+      "match": {
+        "countPlural=one": "{count} author",
+        "countPlural=*": "{count} authors"
+      }
+    }
+  ],
+  "authors_no_poems_yet": "No poems yet"
 }

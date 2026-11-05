@@ -7,7 +7,6 @@
   "language_label": "Ziman",
   "skip_to_content": "Biçe naverokê",
   "poem_original": "Orîjînal",
-  "poem_translations": "Werger",
   "translated_by": "Wergêr: {name}",
   "registration": "Niha qeyd bibe",
   "home_welcome": "Cihekî hevdîtinê bi helbestê",
@@ -205,5 +204,48 @@
   "order_status_payment_failed": "Dayîn bi ser neket",
   "order_status_cancelled_text": "Ne hewce ye tu tiştekî bikî. Heke te berê dabe, pereyê te dê vegere.",
   "order_status_failed_text": "Dayîn pêk nehat. Ji me re binivîse: {email}.",
-  "shop_payment_iban": "IBAN •••• {last4}"
+  "shop_payment_iban": "IBAN •••• {last4}",
+  "poems_intro": "Ciwan li ser gihîştin, bîranîn û jiyana rojane dinivîsin – bi zimanê orîjînal û bi wergerê.",
+  "poems_count": [
+    {
+      "declarations": ["input count", "local countPlural = count: plural"],
+      "selectors": ["countPlural"],
+      "match": {
+        "countPlural=*": "{count} helbest"
+      }
+    }
+  ],
+  "poem_not_available": "Bi kurdî tune ye",
+  "pagination_label": "Rûpel",
+  "pagination_page": "Rûpel {page}",
+  "back_home": "Biçe rûpela sereke",
+  "poems_all": "Hemû helbest",
+  "poem_read_in": "Bixwîne bi",
+  "poem_about": "Derbarê helbestê de",
+  "poem_author": "Nivîskar",
+  "poem_written": "Hatiye nivîsîn",
+  "poem_place": "Cih",
+  "poem_description": "Danasîn",
+  "place": "{city}, {country}",
+  "author_about": "Derbarê {name} de",
+  "author_profile": "Profîla {name}",
+  "poems_more_by": "Helbestên din ên {name}",
+  "poems_all_by": "Hemû helbestên {name}",
+  "authors_all": "Hemû nivîskar",
+  "author_awards": "Xelat",
+  "author_poems": "Helbest",
+  "author_no_poems": "Hîn tu helbestên {name} nehatine weşandin.",
+  "poems_discover": "Hemû helbestan keşf bike",
+  "authors_title": "Nivîskar",
+  "authors_intro": "Ciwanên li pişt helbestan – hin bi navê xwe, hin bi navekî xwestî.",
+  "authors_count": [
+    {
+      "declarations": ["input count", "local countPlural = count: plural"],
+      "selectors": ["countPlural"],
+      "match": {
+        "countPlural=*": "{count} nivîskar"
+      }
+    }
+  ],
+  "authors_no_poems_yet": "Hîn helbest tune"
 }

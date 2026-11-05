@@ -7,7 +7,6 @@
   "language_label": "زبان",
   "skip_to_content": "رفتن به محتوا",
   "poem_original": "اصل",
-  "poem_translations": "ترجمه‌ها",
   "translated_by": "ترجمهٔ {name}",
   "registration": "همین حالا ثبت‌نام کنید",
   "home_welcome": "جایی برای دیدار از راه شعر",
@@ -205,5 +204,48 @@
   "order_status_payment_failed": "پرداخت ناموفق بود",
   "order_status_cancelled_text": "لازم نیست کاری انجام دهید. اگر پرداخت کرده‌اید، پولتان برگردانده می‌شود.",
   "order_status_failed_text": "پرداخت انجام نشد. به ما بنویسید: {email}",
-  "shop_payment_iban": "IBAN •••• {last4}"
+  "shop_payment_iban": "IBAN •••• {last4}",
+  "poems_intro": "جوانان دربارهٔ رسیدن، خاطره و زندگی روزمره می‌نویسند؛ به زبان اصلی و در ترجمه.",
+  "poems_count": [
+    {
+      "declarations": ["input count", "local countPlural = count: plural"],
+      "selectors": ["countPlural"],
+      "match": {
+        "countPlural=*": "{count} شعر"
+      }
+    }
+  ],
+  "poem_not_available": "به فارسی موجود نیست",
+  "pagination_label": "صفحه‌ها",
+  "pagination_page": "صفحهٔ {page}",
+  "back_home": "رفتن به صفحهٔ اصلی",
+  "poems_all": "همهٔ شعرها",
+  "poem_read_in": "زبان:",
+  "poem_about": "دربارهٔ شعر",
+  "poem_author": "نویسنده",
+  "poem_written": "سال نگارش",
+  "poem_place": "مکان",
+  "poem_description": "توضیح",
+  "place": "{city}، {country}",
+  "author_about": "دربارهٔ {name}",
+  "author_profile": "صفحهٔ {name}",
+  "poems_more_by": "شعرهای دیگر {name}",
+  "poems_all_by": "همهٔ شعرهای {name}",
+  "authors_all": "همهٔ نویسندگان",
+  "author_awards": "جایزه‌ها",
+  "author_poems": "شعرها",
+  "author_no_poems": "هنوز شعری از {name} منتشر نشده است.",
+  "poems_discover": "همهٔ شعرها را ببینید",
+  "authors_title": "نویسندگان",
+  "authors_intro": "جوانانی که پشت این شعرها هستند؛ برخی با نام خود و برخی با نام مستعار.",
+  "authors_count": [
+    {
+      "declarations": ["input count", "local countPlural = count: plural"],
+      "selectors": ["countPlural"],
+      "match": {
+        "countPlural=*": "{count} نویسنده"
+      }
+    }
+  ],
+  "authors_no_poems_yet": "هنوز شعری نیست"
 }

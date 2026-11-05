@@ -7,7 +7,6 @@
   "language_label": "اللغة",
   "skip_to_content": "الانتقال إلى المحتوى",
   "poem_original": "النص الأصلي",
-  "poem_translations": "الترجمات",
   "translated_by": "ترجمة {name}",
   "registration": "سجّل الآن",
   "home_welcome": "مكان للقاء عبر الشعر",
@@ -205,5 +204,54 @@
   "order_status_payment_failed": "فشل الدفع",
   "order_status_cancelled_text": "لا تحتاج إلى فعل شيء. إن كنت قد دفعت، فستسترد المبلغ.",
   "order_status_failed_text": "لم يتم الدفع. راسلنا على {email}.",
-  "shop_payment_iban": "IBAN •••• {last4}"
+  "shop_payment_iban": "IBAN •••• {last4}",
+  "poems_intro": "شباب يكتبون عن الوصول والذاكرة والحياة اليومية، بلغتهم الأصلية وفي الترجمة.",
+  "poems_count": [
+    {
+      "declarations": ["input count", "local countPlural = count: plural"],
+      "selectors": ["countPlural"],
+      "match": {
+        "countPlural=one": "قصيدة واحدة",
+        "countPlural=two": "قصيدتان",
+        "countPlural=few": "{count} قصائد",
+        "countPlural=*": "{count} قصيدة"
+      }
+    }
+  ],
+  "poem_not_available": "غير متوفرة بالعربية",
+  "pagination_label": "الصفحات",
+  "pagination_page": "الصفحة {page}",
+  "back_home": "إلى الصفحة الرئيسية",
+  "poems_all": "كل القصائد",
+  "poem_read_in": "اللغة:",
+  "poem_about": "عن القصيدة",
+  "poem_author": "الكاتب",
+  "poem_written": "سنة الكتابة",
+  "poem_place": "المكان",
+  "poem_description": "الوصف",
+  "place": "{city}، {country}",
+  "author_about": "عن {name}",
+  "author_profile": "الصفحة الشخصية لـ{name}",
+  "poems_more_by": "قصائد أخرى لـ{name}",
+  "poems_all_by": "كل قصائد {name}",
+  "authors_all": "كل الكتّاب",
+  "author_awards": "الجوائز",
+  "author_poems": "القصائد",
+  "author_no_poems": "لم تُنشر قصائد لـ{name} بعد.",
+  "poems_discover": "اكتشف كل القصائد",
+  "authors_title": "الكتّاب",
+  "authors_intro": "الشابات والشبان وراء القصائد، بعضهم بأسمائهم وبعضهم بأسماء مستعارة.",
+  "authors_count": [
+    {
+      "declarations": ["input count", "local countPlural = count: plural"],
+      "selectors": ["countPlural"],
+      "match": {
+        "countPlural=one": "كاتب واحد",
+        "countPlural=two": "كاتبان",
+        "countPlural=few": "{count} كتّاب",
+        "countPlural=*": "{count} كاتبًا"
+      }
+    }
+  ],
+  "authors_no_poems_yet": "لا قصائد بعد"
 }
