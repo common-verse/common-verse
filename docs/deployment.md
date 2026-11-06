@@ -1,24 +1,29 @@
 # Deployment
 
-One LUMASERV cloud server (`lx51`: 8 vCPU, 32 GiB RAM, 160 GiB, Ubuntu 24.04 LTS)
-runs every environment. Only the dev environment exists so far; staging (with a
-sanitized copy of production data) and production follow later.
+One LUMASERV cloud server (`lpx31`: 4 vCPU, 8 GiB RAM, 160 GiB, Ubuntu 24.04 LTS)
+runs the dev environment. Staging (with a sanitized copy of production data) follows
+later; production gets its own server (#72).
 
 | Environment | Site                              | CMS                                   | Deployed by               |
 | ----------- | --------------------------------- | ------------------------------------- | ------------------------- |
-| Dev         | `https://common-verse.weimer.pro` | `https://cms.common-verse.weimer.pro` | push to `dev` (GitHub CI) |
+| Dev         | `https://common-verse.weimer.pro` | `https://cms-common-verse.weimer.pro` | push to `dev` (GitHub CI) |
 
-DNS for `common-verse.weimer.pro` and `*.common-verse.weimer.pro` points to the
-server without the Cloudflare proxy; Caddy obtains the TLS certificates.
+Both hostnames are Cloudflare Tunnel routes (tunnel `common-verse`): requests
+reach the server through `cloudflared`, and Cloudflare handles TLS. Hostnames stay
+one level below `weimer.pro` (hence `cms-common-verse`) because Cloudflare's free
+certificate covers only `*.weimer.pro`.
 
 ## Server
 
 - Login: `ssh deploy@45.95.53.107` with a registered key. Root and password
   logins are disabled; `deploy` has sudo and Docker access.
-- Firewall (ufw) allows 22, 80 and 443 only. fail2ban bans IPs after repeated
+- IPv4 only: the IPv6 interface (`eth1`) is removed from `/etc/netplan/50-cloud-init.yaml`
+  because its first setup dropped all traffic every few minutes, and cloud-init no longer
+  rewrites the network configuration. Cloudflare still serves visitors over IPv6.
+- Firewall (ufw) allows only SSH (22); web traffic arrives through the tunnel. fail2ban bans IPs after repeated
   failed SSH connections for 10 minutes; automatic security updates are enabled.
-- `/srv/common-verse/proxy`: shared Caddy proxy (`deploy/proxy`). Its `.env`
-  holds the dev basic-auth user and password hash.
+- `/srv/common-verse/proxy`: `cloudflared` and Caddy (`deploy/proxy`). Its `.env`
+  holds `TUNNEL_TOKEN`; Caddy routes by hostname over plain HTTP.
 - `/srv/common-verse/dev`: dev stack (`deploy/dev`). Its `.env`
   holds the database password and app secrets, generated once on the server.
   Stripe keys are empty, so shop payments fail on dev.
@@ -59,8 +64,15 @@ regular seeds never create credentials.
 
 ## Dev access
 
-The site is behind basic auth and sends `X-Robots-Tag: noindex`. The basic-auth
-and CMS account credentials are not in Git.
+Cloudflare Access (Zero Trust team `weimer`, application `common-verse`) protects
+the whole site and `cms-common-verse.weimer.pro/admin`. The CMS API and media stay
+public, because the website and browsers load them; the CMS admin keeps its own
+Payload login. Policy `Common Verse team` allows every `@thepoetryproject.de`
+and `@weimer.pro` address. Login is a one-time code by email or GitHub (OAuth app `common-verse Access`,
+which only confirms the address); it lasts one month
+(Cloudflare's maximum) and covers both hostnames. To admit someone else, add their
+address to the policy under Access controls, Policies. Both
+hostnames send `X-Robots-Tag: noindex`.
 
 ## CI setup
 
