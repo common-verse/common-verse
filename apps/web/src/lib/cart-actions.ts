@@ -1,5 +1,4 @@
 import type { AstroCookies } from "astro";
-import { PUBLIC_STRIPE_PUBLISHABLE_KEY } from "astro:env/server";
 import type { Locale } from "@poetry/i18n";
 import {
   changeCart,
@@ -23,6 +22,7 @@ import {
   parseQuantity,
   relationID,
 } from "./shop";
+import { liveKeyRefused, stripePublishableKey } from "./stripe-key";
 import * as m from "../paraglide/messages.js";
 
 export const cartStatuses = [
@@ -175,15 +175,13 @@ export async function loadCart(cookies: AstroCookies, locale: Locale) {
     );
   else if (cookies.has(cartCountCookie))
     cookies.delete(cartCountCookie, { path: "/" });
-  return {
+  const view = cartView(
     items,
     settings,
-    view: cartView(
-      items,
-      settings,
-      Boolean(PUBLIC_STRIPE_PUBLISHABLE_KEY),
-      cmsUrl,
-      locale,
-    ),
-  };
+    Boolean(stripePublishableKey()),
+    cmsUrl,
+    locale,
+  );
+  if (liveKeyRefused()) view.checkout = "live-key-refused";
+  return { items, settings, view };
 }

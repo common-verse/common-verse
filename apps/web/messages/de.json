@@ -114,6 +114,7 @@
   "shop_payment_error": "Die Zahlung konnte nicht abgeschlossen werden. Bitte prüfe deine Angaben oder wähle eine andere Zahlungsart.",
   "shop_payment_needs_js": "Für die Zahlung wird JavaScript benötigt. Bitte aktiviere es, um deine Bestellung abzuschließen.",
   "shop_payments_unavailable": "Die Online-Zahlung ist gerade nicht verfügbar. Bitte versuche es später noch einmal oder melde dich bei uns.",
+  "shop_live_key_refused": "Bezahlung deaktiviert: falscher Stripe-Schlüssel",
   "shop_start_error": "Die Zahlung konnte nicht gestartet werden. Bitte versuche es gleich noch einmal.",
   "shop_out_of_stock": "Eines der Bücher ist in dieser Menge nicht mehr verfügbar. Bitte passe deinen Warenkorb an.",
   "shop_edit_cart": "Warenkorb bearbeiten",

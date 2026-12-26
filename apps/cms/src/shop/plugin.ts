@@ -19,6 +19,7 @@ import {
   withOnePaymentPerCart,
   withOrderCode,
 } from "./payments";
+import { stripeSecretKey } from "./stripeKey";
 
 const nobody: Access = () => false;
 
@@ -42,7 +43,7 @@ const administratorsOnly: CollectionConfig["admin"] = {
   hidden: ({ user }) => user?.role !== "admin",
 };
 
-const secretKey = process.env.STRIPE_SECRET_KEY ?? "";
+const secretKey = stripeSecretKey();
 // The adapter's defaults differ between initiate and confirm; pin the installed SDK's version.
 const apiVersion = "2025-08-27.basil";
 

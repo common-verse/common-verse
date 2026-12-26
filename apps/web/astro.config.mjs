@@ -39,6 +39,12 @@ export default defineConfig({
         access: "secret",
         optional: true,
       }),
+      // Only "production" accepts live Stripe keys. NODE_ENV cannot tell: test servers run production builds too.
+      APP_ENV: envField.string({
+        context: "server",
+        access: "secret",
+        optional: true,
+      }),
       PLACE_SEARCH_URL: envField.string({
         context: "server",
         access: "secret",

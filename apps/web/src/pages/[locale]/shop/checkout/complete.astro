@@ -1,5 +1,5 @@
 ---
-import { PUBLIC_STRIPE_PUBLISHABLE_KEY, STRIPE_API_URL } from 'astro:env/server'
+import { STRIPE_API_URL } from 'astro:env/server'
 import { Button } from '$lib/components/ui/button'
 import { Heading } from '$lib/components/ui/heading'
 import { Text } from '$lib/components/ui/text'
@@ -14,6 +14,7 @@ import { cmsUrl, confirmOrder, getCart, getProductByID, getShopSettings } from '
 import { decodeCheckout, type CheckoutAccess } from '../../../../lib/checkout'
 import { decodeReceipt, orderSteps, returnOutcome, type Receipt } from '../../../../lib/order'
 import { formatCode } from '../../../../lib/order-code'
+import { stripePublishableKey } from '../../../../lib/stripe-key'
 import { paymentLabel, retrievePayment, stripeApiUrl } from '../../../../lib/payment'
 import { cartCookie, cartCountCookie, checkoutCookie, cookieOptions, decodeCart, lineProduct, orderCookie, parseCheckoutKey, shippingRate, summaryLine, type SummaryLine } from '../../../../lib/shop'
 import * as m from '../../../../paraglide/messages.js'
@@ -38,11 +39,12 @@ let contact: Pick<CheckoutAccess, 'email' | 'address'> | null = null
 let pendingCode: string | null = null
 const checkout = decodeCheckout(Astro.cookies.get(checkoutCookie)?.value)
 const saved = decodeReceipt(Astro.cookies.get(orderCookie)?.value)
+const publishableKey = stripePublishableKey()
 if (paymentIntent && access && checkout?.paymentIntentID === paymentIntent) {
   const [code, payment] = await Promise.all([
     confirmOrder(access, checkout).catch((error) => { console.error(error); return null }),
-    PUBLIC_STRIPE_PUBLISHABLE_KEY
-      ? retrievePayment(stripeApiUrl(STRIPE_API_URL), PUBLIC_STRIPE_PUBLISHABLE_KEY, checkout.paymentIntentID, checkout.clientSecret)
+    publishableKey
+      ? retrievePayment(stripeApiUrl(STRIPE_API_URL), publishableKey, checkout.paymentIntentID, checkout.clientSecret)
       : null,
   ])
   const result = returnOutcome(Boolean(code), payment?.status ?? null, redirectStatus)

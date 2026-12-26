@@ -17,7 +17,7 @@
   } = $props()
   const options = $derived({ locale })
   const blocked = $derived(
-    view.checkout === 'payments-unavailable' ? m.shop_payments_unavailable({}, options) : view.checkout === 'blocked' ? m.shop_cart_blocked({}, options) : null,
+    view.checkout === 'payments-unavailable' ? m.shop_payments_unavailable({}, options) : view.checkout === 'live-key-refused' ? m.shop_live_key_refused({}, options) : view.checkout === 'blocked' ? m.shop_cart_blocked({}, options) : null,
   )
 </script>
 

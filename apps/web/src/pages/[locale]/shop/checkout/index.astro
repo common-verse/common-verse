@@ -1,5 +1,4 @@
 ---
-import { PUBLIC_STRIPE_PUBLISHABLE_KEY } from 'astro:env/server'
 import { Heading } from '$lib/components/ui/heading'
 import { Text } from '$lib/components/ui/text'
 import { isLocale, localizedPath } from '@poetry/i18n'
@@ -12,6 +11,7 @@ import { cmsUrl, getCart, getProducts, getShopSettings } from '../../../../lib/c
 import type { Notice } from '../../../../lib/notifications'
 import { cartCookie, cartView, checkoutCookie, checkoutKey, decodeCart, isLineAvailable, isPurchasable, shippingRate, summaryLine } from '../../../../lib/shop'
 import { decodeCheckout, parseCheckout, type CheckoutError, type CheckoutField, type CheckoutValues } from '../../../../lib/checkout'
+import { stripePublishableKey } from '../../../../lib/stripe-key'
 import * as m from '../../../../paraglide/messages.js'
 
 const { locale: rawLocale } = Astro.params
@@ -25,7 +25,7 @@ const [cart, settings] = await Promise.all([access ? getCart(access, locale) : n
 const items = cart?.items ?? []
 if (!access || !items.length || !items.every(isLineAvailable)) return Astro.redirect(cartPath, 303)
 const shipping = shippingRate(settings)
-const publishableKey = shipping === null ? undefined : PUBLIC_STRIPE_PUBLISHABLE_KEY
+const publishableKey = shipping === null ? undefined : stripePublishableKey()
 const saved = decodeCheckout(Astro.cookies.get(checkoutCookie)?.value)
 
 let values: Partial<CheckoutValues> = saved ? { email: saved.email, ...saved.address } : {}
