@@ -31,7 +31,8 @@ creates PaymentIntents with automatic payment methods, so the Stripe Dashboard
 switches decide what the Payment Element shows (see [configuration](#configuration)).
 The checkout's payment-methods line (`shop_payment_methods`, required at the
 start of checkout by § 312j Abs. 1 BGB) is fixed text: change it together with
-the Dashboard. The wallet row is limited in code to Apple Pay and Google Pay, so
+the Dashboard. `ShopFacts.svelte` shows the words “Apple Pay” and “Google Pay” in it as
+logos, so every language keeps those names unchanged. The wallet row is limited in code to Apple Pay and Google Pay, so
 Link, Amazon Pay, PayPal or Klarna never appear there even if switched on.
 
 SEPA Direct Debit is asynchronous: Stripe reports the payment as processing for

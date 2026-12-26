@@ -1638,6 +1638,7 @@ test("checkout splits summary and form, with the legal facts where the law wants
   await expect(main.locator(".shop-facts")).toContainText(
     "Zahlungsarten: Karte, Apple Pay, Google Pay, Wero, SEPA-Lastschrift",
   );
+  await expect(main.locator(".shop-facts .wallet")).toHaveCount(2);
   const legal = page.locator(".legal");
   await expect(legal.getByRole("link", { name: "AGB" })).toHaveAttribute(
     "href",
