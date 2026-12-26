@@ -1,5 +1,4 @@
 import type { APIRoute } from "astro";
-import { PUBLIC_STRIPE_PUBLISHABLE_KEY } from "astro:env/server";
 import { defaultLocale, isLocale, localizedPath } from "@poetry/i18n";
 import { rateLimiter } from "../../lib/address";
 import { getCart, getShopSettings, initiatePayment } from "../../lib/cms";
@@ -18,6 +17,7 @@ import {
   isLineAvailable,
   shippingRate,
 } from "../../lib/shop";
+import { liveKeyRefused, stripePublishableKey } from "../../lib/stripe-key";
 import * as m from "../../paraglide/messages.js";
 
 // Each start creates a Stripe customer, a PaymentIntent and a transaction; a buyer needs a few.
@@ -97,7 +97,9 @@ export const POST: APIRoute = async ({
         link: editCart,
       });
     const shipping = shippingRate(settings);
-    if (shipping === null || !PUBLIC_STRIPE_PUBLISHABLE_KEY)
+    if (liveKeyRefused())
+      return refuse("failed", m.shop_live_key_refused({}, options));
+    if (shipping === null || !stripePublishableKey())
       return refuse("failed", m.shop_payments_unavailable({}, options));
     // The buyer pays only the books, prices and shipping the page showed.
     const key = checkoutKey(items, shipping);

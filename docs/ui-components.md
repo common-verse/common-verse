@@ -83,7 +83,8 @@ below the bar.
 
 `Banner` is one short line of text under the sticky header, for states that
 concern the whole page: the draft preview (`warning`, in the editor's language
-via `locale`) and a newly deployed version (`info`, with a reload `action`).
+via `locale`), a newly deployed version (`info`, with a reload `action`) and a live
+Stripe key outside production (`error`, on shop pages).
 Keep the text short enough to stay on one line on phones. `action` is an icon
 button inside the sentence; it is as tall as the text, so every banner has the
 same height, and its tap area extends to 44px. `error` uses `role="alert"`, the

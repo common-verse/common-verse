@@ -114,6 +114,7 @@
   "shop_payment_error": "Dayîn temam nebû. Ji kerema xwe agahiyên xwe kontrol bike an rêyeke din a dayînê hilbijêre.",
   "shop_payment_needs_js": "Ji bo dayînê JavaScript pêwîst e. Ji kerema xwe wê çalak bike da ku fermana xwe temam bikî.",
   "shop_payments_unavailable": "Dayîna serhêl niha ne berdest e. Ji kerema xwe paşê dîsa biceribîne an bi me re têkilî dayne.",
+  "shop_live_key_refused": "Dayîn neçalak e: mifteya Stripe şaş e",
   "shop_start_error": "Dayîn dest pê nekir. Ji kerema xwe piştî demekê dîsa biceribîne.",
   "shop_out_of_stock": "Yek ji pirtûkan êdî bi vê hejmarê tune ye. Ji kerema xwe selika xwe biguherîne.",
   "shop_edit_cart": "Selikê biguherîne",
