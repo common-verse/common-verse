@@ -135,7 +135,8 @@ the drawer intercepts them and talks to `/api/cart`, an Astro route that calls t
 CMS through `src/lib/cms.ts` with the httpOnly cart cookie. The cart page and the
 drawer render the same `CartLines` and `CartSummary` from one `cartView`: a
 quantity stepper (submit buttons without JavaScript), the limit hint at 10 or the
-stock, an inline undo row without a timer after removing, totals, one line each
+stock, a bin icon to remove a book (words when it is unavailable), an inline undo row
+without a timer after removing, totals, one line each
 for delivery within Germany and the payment methods, and the checkout button
 (quiet text when checkout is blocked). A new line slides in and is briefly tinted
 (a still tint with reduced motion); its sentence goes to the drawer's polite status

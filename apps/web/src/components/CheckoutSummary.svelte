@@ -52,7 +52,7 @@
 <!-- Inert while a payment starts, so the amount cannot change under it. -->
 <div class="checkout-books" tabindex="-1" bind:this={root} inert={checkout.paying}>
   <CartLines entries={cart.entries} {locale} action={cartPath} handlers={hydrated ? cart.handlers : undefined} checkout />
-  <ShopTotals {locale} subtotal={view.subtotal} shipping={view.shipping} note={view.priceNote} />
+  <ShopTotals {locale} subtotal={view.subtotal} shipping={view.shipping} note={view.priceNote} short />
   {#if more.length}
     <section class="more-books" aria-labelledby="more-books">
       <h3 id="more-books">{m.shop_more_books({}, options)}</h3>

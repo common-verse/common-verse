@@ -69,8 +69,11 @@
   let chosen = $state(false)
   let unchosen = $state(false)
   let stripeState = $state<'loading' | 'ready' | 'failed'>('loading')
-  // Wallet buttons appear only if Stripe reports one before the buyer starts, so nothing moves under them.
-  let express = $state<'pending' | 'shown' | 'none'>('pending')
+  // The wallet row keeps its room until Stripe reports. Without a wallet it closes, or stays as an
+  // empty gap once the buyer has started, so nothing moves under them.
+  let express = $state<'pending' | 'shown' | 'none' | 'gap'>('pending')
+  let interacted = false
+  const noWallets = () => { express = interacted ? 'gap' : 'none' }
   let form: HTMLFormElement
   let payButton = $state<HTMLButtonElement | null>(null)
   let paymentHost: HTMLDivElement
@@ -91,9 +94,9 @@
     const dark = matchMedia('(prefers-color-scheme: dark)')
     const restyle = () => requestAnimationFrame(() => elements?.update({ appearance: tokenAppearance(form) }))
     const themes = new MutationObserver(restyle)
-    const interacted = () => { if (express === 'pending') express = 'none' }
+    const interact = () => { interacted = true }
     const interactions = ['pointerdown', 'keydown', 'scroll'] as const
-    for (const type of interactions) addEventListener(type, interacted, { capture: true, passive: true, once: true })
+    for (const type of interactions) addEventListener(type, interact, { capture: true, passive: true, once: true })
     loadStripe(payment.publishableKey)
       .then((instance) => {
         if (!instance) throw new Error('Stripe.js is unavailable')
@@ -116,7 +119,8 @@
         paymentElement.on('loaderror', () => { stripeState = 'failed'; fail(t(m.shop_payment_load_error)) })
         paymentElement.mount(paymentHost)
         const expressElement = elements.create('expressCheckout', {
-          buttonType: { applePay: 'plain' },
+          buttonType: { applePay: 'plain', googlePay: 'plain' },
+          layout: { maxColumns: 2, overflow: 'never' },
           // Only the wallets the association offers, whatever else the Dashboard enables.
           paymentMethods: { applePay: 'always', googlePay: 'always', link: 'never', amazonPay: 'never', paypal: 'never', klarna: 'never' },
           buttonHeight: 48,
@@ -126,9 +130,10 @@
           shippingRates: [{ id: 'germany', displayName: t(m.shop_shipping), amount: shipping }],
         })
         expressElement.on('ready', ({ availablePaymentMethods }) => {
-          if (express === 'pending') express = availablePaymentMethods ? 'shown' : 'none'
+          if (availablePaymentMethods) express = 'shown'
+          else noWallets()
         })
-        expressElement.on('loaderror', () => { express = 'none' })
+        expressElement.on('loaderror', noWallets)
         // While the form starts a payment, a wallet sheet must not start a second one.
         expressElement.on('click', (event) => (submitting || saving ? event.reject() : event.resolve()))
         expressElement.on('confirm', payWithWallet)
@@ -138,12 +143,12 @@
       })
       .catch(() => {
         stripeState = 'failed'
-        express = 'none'
+        noWallets()
         fail(t(m.shop_payment_load_error))
       })
     return () => {
       active = false
-      for (const type of interactions) removeEventListener(type, interacted, { capture: true })
+      for (const type of interactions) removeEventListener(type, interact, { capture: true })
       themes.disconnect()
       dark.removeEventListener('change', restyle)
     }
@@ -281,7 +286,7 @@
 <!-- Restored from the back/forward cache, the form can be sent again. -->
 <svelte:window onpageshow={() => { submitting = false }} />
 
-<div class="express" data-state={express} aria-hidden={express === 'shown' ? undefined : 'true'}>
+<div class="express" data-state={express} inert={express !== 'shown'}>
   <div class="express-buttons" bind:this={expressHost}></div>
   <p class="express-or">{t(m.shop_or)}</p>
 </div>
@@ -344,9 +349,10 @@
 
 <style>
   .express { display: grid; gap: var(--space-sm); margin-block-end: var(--space-md); }
-  /* Rendered out of the flow until Stripe reports a wallet, so the form never moves for it. */
-  .express:not([data-state='shown']) { position: absolute; inset-inline: 0; visibility: hidden; pointer-events: none; }
+  .express-buttons { min-block-size: 48px; border-radius: var(--control-radius); corner-shape: squircle; }
+  .express[data-state='pending'] .express-buttons { background: var(--muted); }
   .express[data-state='none'] { display: none; }
+  .express[data-state='gap'] { visibility: hidden; }
   .express-or { display: flex; align-items: center; gap: var(--space-xs); margin: 0; font-size: var(--font-size-sm); color: var(--muted-foreground); }
   .express-or::before, .express-or::after { content: ''; flex: 1; block-size: 1px; background: var(--border); }
   .checkout-form { display: grid; gap: var(--space-md); }
@@ -363,8 +369,9 @@
   .more { display: grid; gap: var(--space-2xs); }
   .more summary {
     display: inline-flex; align-items: center; gap: var(--space-2xs); justify-self: start; min-block-size: 2.75rem;
-    font-weight: 600; text-decoration: underline; text-underline-offset: 0.2em; cursor: pointer; list-style: none;
+    font-weight: 600; text-underline-offset: 0.2em; cursor: pointer; list-style: none;
   }
+  .more summary:hover { text-decoration: underline; }
   .more summary::-webkit-details-marker { display: none; }
   .more[open] summary { display: none; }
   /* The loading note sits where the Payment Element appears, in room reserved for it. */

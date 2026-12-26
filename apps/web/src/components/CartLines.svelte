@@ -15,7 +15,7 @@
 </script>
 
 <script lang="ts">
-  import { Minus, Plus } from 'lucide-svelte'
+  import { Minus, Plus, Trash2 } from 'lucide-svelte'
   import { localizedPath, type Locale } from '@poetry/i18n'
   import { Button } from '$lib/components/ui/button'
   import { formatNumber, formatPrice, isolate, maxQuantity, titleAttributes } from '$lib/shop'
@@ -41,6 +41,11 @@
     // Any decrease is allowed, also from far above the stock; an increase stops at the limit.
     if (quantity >= 1 && (quantity < line.quantity || quantity <= line.max)) handlers.quantity(line, quantity)
     else if (quantity > line.quantity) handlers.announce(limitHint(line))
+  }
+  function remove(event: MouseEvent, line: CartViewLine) {
+    if (!handlers) return
+    event.preventDefault()
+    handlers.remove(line)
   }
 </script>
 
@@ -78,8 +83,14 @@
           {#if removable}<form method="post" {action}>
             <input type="hidden" name="action" value="remove" />
             <input type="hidden" name="item" value={line.id} />
-            <Button type="submit" variant={line.max > 0 ? 'ghost' : 'outline'} size="sm" aria-describedby="title-{line.id}"
-              onclick={(event: MouseEvent) => { if (handlers) { event.preventDefault(); handlers.remove(line) } }}>{m.shop_remove({}, options)}</Button>
+            {#if line.available}
+              <!-- The button's padding hangs outside, so the icon ends where the prices do. -->
+              <Button type="submit" variant="ghost" size="icon" class="-me-3.5 text-muted-foreground" aria-label={m.shop_remove({}, options)} title={m.shop_remove({}, options)}
+                aria-describedby="title-{line.id}" onclick={(event) => remove(event, line)}><Trash2 aria-hidden="true" /></Button>
+            {:else}
+              <Button type="submit" variant={line.max > 0 ? 'ghost' : 'outline'} size="sm" aria-describedby="title-{line.id}"
+                onclick={(event) => remove(event, line)}>{m.shop_remove({}, options)}</Button>
+            {/if}
           </form>{/if}
         </div>
         {#if !line.available}

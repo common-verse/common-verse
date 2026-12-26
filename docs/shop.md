@@ -33,7 +33,10 @@ The payment-methods line above „Zur Kasse“ in the cart (`shop_payment_method
 start of checkout by § 312j Abs. 1 BGB; the checkout does not repeat it) is fixed text: change it together with
 the Dashboard. `ShopFacts.svelte` shows the words “Apple Pay” and “Google Pay” in it as
 logos, so every language keeps those names unchanged. The wallet row is limited in code to Apple Pay and Google Pay, so
-Link, Amazon Pay, PayPal or Klarna never appear there even if switched on.
+Link, Amazon Pay, PayPal or Klarna never appear there even if switched on. The row keeps its
+room until Stripe reports which wallets the browser offers (Stripe shows none over HTTP). Without
+one it closes, or stays as an empty gap when the buyer has already started, so nothing moves under
+them.
 
 SEPA Direct Debit is asynchronous: Stripe reports the payment as processing for
 about six business days and it can still fail. The order exists only after
@@ -53,7 +56,8 @@ for eight weeks.
    passes on. The page also carries its checkout key: books, quantities, current
    prices and shipping.
    Buyers can change quantities, remove books (the last one stays) and add other books in the grey
-   summary without losing what they typed. The changes go through `/api/cart`, whose answer carries the
+   summary without losing what they typed. The summary lists book prices, shipping and the total; only the cart
+   and the confirmation add a subtotal. The changes go through `/api/cart`, whose answer carries the
    new amounts and checkout key; `CartStore` in `apps/web/src/lib/cart.svelte.ts` holds them for the
    drawer and the checkout's islands. While a change is on its way the order button is disabled and
    wallets are refused, and while a payment starts the summary is inert. A cart that became empty or
