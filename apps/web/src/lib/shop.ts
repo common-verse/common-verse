@@ -177,7 +177,7 @@ export interface CartView {
   count: number;
   /** What the buyer agrees to pay; see `checkoutKey`. */
   key: string;
-  checkout: "ready" | "payments-unavailable" | "blocked";
+  checkout: "ready" | "payments-unavailable" | "live-key-refused" | "blocked";
 }
 
 /** What the cart page and the drawer show; computed on the server, rendered in both. */

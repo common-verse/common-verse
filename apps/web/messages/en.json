@@ -114,6 +114,7 @@
   "shop_payment_error": "The payment could not be completed. Please check your details or choose another payment method.",
   "shop_payment_needs_js": "Payment requires JavaScript. Please enable it to complete your order.",
   "shop_payments_unavailable": "Online payment is currently unavailable. Please try again later or contact us.",
+  "shop_live_key_refused": "Payment disabled: wrong Stripe key",
   "shop_start_error": "The payment could not be started. Please try again in a moment.",
   "shop_out_of_stock": "One of the books is no longer available in this quantity. Please adjust your cart.",
   "shop_edit_cart": "Edit cart",

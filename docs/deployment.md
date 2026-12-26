@@ -26,7 +26,8 @@ certificate covers only `*.weimer.pro`.
   holds `TUNNEL_TOKEN`; Caddy routes by hostname over plain HTTP.
 - `/srv/common-verse/dev`: dev stack (`deploy/dev`). Its `.env`
   holds the database password and app secrets, generated once on the server.
-  Stripe keys are empty, so shop payments fail on dev.
+  Stripe keys there must be test keys: without `APP_ENV=prod` the shop refuses
+  live ones, so purchases on dev are never real.
 
 Every deploy replaces the compose files and the Caddyfile; the `.env` files
 are never in Git or CI and must be kept when changing the server.

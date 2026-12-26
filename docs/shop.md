@@ -257,7 +257,8 @@ a detail.
 Set `STRIPE_SECRET_KEY` and `STRIPE_WEBHOOKS_SIGNING_SECRET` for the CMS,
 `PUBLIC_STRIPE_PUBLISHABLE_KEY` for Astro and `ORDER_LOOKUP_SECRET` for both
 ([configuration](configuration.md)).
-Without the secret key the site works but payments fail; without the signing
+The website reads the publishable key when it starts, so one image serves every
+server. Without it „Zur Kasse“ stays disabled. Without the secret key the site works but payments fail; without the signing
 secret, webhooks are ignored.
 
 In the Stripe Dashboard:

@@ -33,9 +33,16 @@ export default defineConfig({
   server: { port: 4321 },
   env: {
     schema: {
+      // Not secret, but "public" would inline it at build time; each server sets its own.
       PUBLIC_STRIPE_PUBLISHABLE_KEY: envField.string({
         context: "server",
-        access: "public",
+        access: "secret",
+        optional: true,
+      }),
+      // Only "prod" accepts live Stripe keys. NODE_ENV cannot tell: test servers run production builds too.
+      APP_ENV: envField.string({
+        context: "server",
+        access: "secret",
         optional: true,
       }),
       PLACE_SEARCH_URL: envField.string({

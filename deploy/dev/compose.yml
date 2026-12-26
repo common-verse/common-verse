@@ -26,6 +26,7 @@ services:
       postgres:
         condition: service_healthy
     environment:
+      APP_ENV: dev
       DATABASE_URL: postgresql://poetry:${POSTGRES_PASSWORD}@postgres:5432/poetry
       PAYLOAD_SECRET: ${PAYLOAD_SECRET:?}
       PREVIEW_SECRET: ${PREVIEW_SECRET:?}
@@ -43,6 +44,7 @@ services:
     container_name: dev-web
     restart: unless-stopped
     environment:
+      APP_ENV: dev
       PREVIEW_SECRET: ${PREVIEW_SECRET:?}
       ORDER_LOOKUP_SECRET: ${ORDER_LOOKUP_SECRET:?}
       PUBLIC_STRIPE_PUBLISHABLE_KEY: ${PUBLIC_STRIPE_PUBLISHABLE_KEY:-}
