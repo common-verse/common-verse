@@ -83,6 +83,7 @@ describe("cart lines", () => {
       { shippingRate: 400, priceNote: "Note" },
       true,
       "https://cms.example",
+      "en",
     );
     expect(
       view.lines.map(({ id, max, stockLimited, available }) => ({
@@ -116,6 +117,7 @@ describe("cart lines", () => {
       subtotal: 2000 * 2 + 1500 * 5 + 1000,
       shipping: 400,
       priceNote: "Note",
+      key: "1x2@2000,2x5@1500,3x1@1000,nullx1@0,4x1@0+400",
       checkout: "blocked",
     });
   });
@@ -129,7 +131,8 @@ describe("cart lines", () => {
     (settings, payments, checkout) => {
       const lines = [{ id: "a", product: book(2000, null), quantity: 1 }];
       expect(
-        cartView(lines, settings, payments, "https://cms.example").checkout,
+        cartView(lines, settings, payments, "https://cms.example", "en")
+          .checkout,
       ).toBe(checkout);
     },
   );

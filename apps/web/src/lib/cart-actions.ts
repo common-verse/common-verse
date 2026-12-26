@@ -183,6 +183,7 @@ export async function loadCart(cookies: AstroCookies, locale: Locale) {
       settings,
       Boolean(PUBLIC_STRIPE_PUBLISHABLE_KEY),
       cmsUrl,
+      locale,
     ),
   };
 }

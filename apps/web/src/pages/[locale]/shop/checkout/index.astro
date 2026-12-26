@@ -4,13 +4,13 @@ import { Heading } from '$lib/components/ui/heading'
 import { Text } from '$lib/components/ui/text'
 import { isLocale, localizedPath } from '@poetry/i18n'
 import CheckoutForm from '../../../../components/CheckoutForm.svelte'
-import ShopFacts from '../../../../components/ShopFacts.svelte'
-import ShopTotals from '../../../../components/ShopTotals.svelte'
+import CheckoutSummary from '../../../../components/CheckoutSummary.svelte'
+import CheckoutTotal from '../../../../components/CheckoutTotal.svelte'
 import OrderLayout from '../../../../components/OrderLayout.astro'
 import BaseLayout from '../../../../layouts/BaseLayout.astro'
-import { cmsUrl, getCart, getShopSettings } from '../../../../lib/cms'
+import { cmsUrl, getCart, getProducts, getShopSettings } from '../../../../lib/cms'
 import type { Notice } from '../../../../lib/notifications'
-import { cartCookie, cartSubtotal, checkoutCookie, checkoutKey, decodeCart, isLineAvailable, lineProduct, shippingRate, summaryLine } from '../../../../lib/shop'
+import { cartCookie, cartView, checkoutCookie, checkoutKey, decodeCart, isLineAvailable, isPurchasable, shippingRate, summaryLine } from '../../../../lib/shop'
 import { decodeCheckout, parseCheckout, type CheckoutError, type CheckoutField, type CheckoutValues } from '../../../../lib/checkout'
 import * as m from '../../../../paraglide/messages.js'
 
@@ -53,26 +53,24 @@ const notice: Notice | undefined = changed
     : undefined
 const stripeLocale = (['de', 'en', 'ar'] as const).find((value) => value === locale) ?? 'en'
 const returnUrl = new URL(localizedPath(locale, 'shop/checkout/complete'), import.meta.env.PUBLIC_SITE_URL ?? 'http://localhost:4321').href
-const subtotal = cartSubtotal(items)
-const total = subtotal + (shipping ?? 0)
-const lines = items.map((item) => {
-  const product = lineProduct(item)!
-  return { ...summaryLine(item.id, product, item.quantity, product.priceInEUR ?? 0, locale, cmsUrl), title: product.title, total: (product.priceInEUR ?? 0) * item.quantity }
-})
+const view = cartView(items, settings, Boolean(publishableKey), cmsUrl, locale)
+// More books to add on the way; without them the checkout still works.
+const books = (await getProducts(locale).catch((error) => { console.error(error); return [] }))
+  .filter(isPurchasable)
+  .map((product) => summaryLine(String(product.id), product, 1, product.priceInEUR ?? 0, locale, cmsUrl))
 const title = t(m.shop_checkout_title)
 ---
 
 <BaseLayout {locale} title={`${title} · ${m.site_title({}, { locale })}`} canonicalPath="shop/checkout" noIndex alternateLocales={[]} {notice} noticeFocus={changed || tooLong} mainClass="checkout-page">
-  <OrderLayout {locale} {lines} {total}>
-    <ShopTotals slot="totals" {locale} {subtotal} {shipping} note={settings.priceNote} />
+  <OrderLayout {locale}>
+    <CheckoutTotal slot="total" client:load {locale} {view} />
+    <CheckoutSummary slot="lines" client:load {locale} {view} {books} {cartPath} />
     <Heading level={1}>{title}</Heading>
-    <ShopFacts {locale} />
     {!publishableKey || shipping === null ? (
       <Text tone="muted">{t(m.shop_payments_unavailable)}</Text>
     ) : (
-      <CheckoutForm client:load action={checkoutPath} {locale} {values} {errors} cart={key}
+      <CheckoutForm client:load action={checkoutPath} {locale} {values} {errors} {view}
         payment={{ publishableKey, stripeLocale, returnUrl }}
-        order={{ lines: lines.map(({ id, title, titleLanguage, quantity, meta, total }) => ({ id, title, titleLanguage, quantity, meta: meta ?? "", total })), shipping, total, note: settings.priceNote ?? null }}
         links={{ terms: localizedPath(locale, 'terms'), privacy: localizedPath(locale, 'privacy') }} />
     )}
   </OrderLayout>
