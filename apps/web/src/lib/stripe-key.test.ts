@@ -11,11 +11,12 @@ beforeEach(() => void vi.spyOn(console, "error").mockImplementation(() => {}));
 afterEach(() => void vi.restoreAllMocks());
 
 test.each([
-  ["production", "pk_live_1", "pk_live_1"],
-  ["production", "pk_test_1", "pk_test_1"],
+  ["prod", "pk_live_1", "pk_live_1"],
+  ["prod", "pk_test_1", "pk_test_1"],
   [undefined, "pk_test_1", "pk_test_1"],
   [undefined, "pk_live_1", undefined],
-  ["staging", "pk_live_1", undefined],
+  ["dev", "pk_live_1", undefined],
+  ["production", "pk_live_1", undefined],
   [undefined, undefined, undefined],
 ])("APP_ENV %s with key %s gives %s", (appEnv, key, expected) => {
   env.APP_ENV = appEnv;

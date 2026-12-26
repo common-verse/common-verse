@@ -5,13 +5,14 @@ beforeEach(() => void vi.spyOn(console, "error").mockImplementation(() => {}));
 afterEach(() => void vi.restoreAllMocks());
 
 test.each([
-  ["production", "sk_live_1", "sk_live_1"],
-  ["production", "sk_test_1", "sk_test_1"],
+  ["prod", "sk_live_1", "sk_live_1"],
+  ["prod", "sk_test_1", "sk_test_1"],
   [undefined, "sk_test_1", "sk_test_1"],
   [undefined, "rk_test_1", "rk_test_1"],
   [undefined, "sk_live_1", ""],
   [undefined, "rk_live_1", ""],
-  ["staging", "sk_live_1", ""],
+  ["dev", "sk_live_1", ""],
+  ["production", "sk_live_1", ""],
   [undefined, undefined, ""],
 ])("APP_ENV %s with key %s gives %s", (appEnv, key, expected) => {
   expect(stripeSecretKey({ APP_ENV: appEnv, STRIPE_SECRET_KEY: key })).toBe(
