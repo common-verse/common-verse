@@ -68,7 +68,7 @@
               <input type="hidden" name="action" value="add" />
               <input type="hidden" name="product" value={book.id} />
               <input type="hidden" name="quantity" value="1" />
-              <Button type="submit" variant="outline" size="sm" aria-describedby="more-{book.id}"><Plus aria-hidden="true" />{m.shop_add_more({}, options)}</Button>
+              <Button type="submit" variant="outline" size="icon" aria-label={m.shop_add_more({}, options)} aria-describedby="more-{book.id}"><Plus aria-hidden="true" /></Button>
             </form>
           </li>
         {/each}
@@ -84,12 +84,10 @@
   .more-books { display: grid; gap: var(--space-xs); margin-block-start: var(--space-sm); }
   h3 { margin: 0; font-family: var(--font-sans); font-size: var(--font-size-base); font-weight: 700; }
   ul { display: grid; gap: var(--space-xs); margin: 0; padding: 0; list-style: none; }
-  li { display: grid; grid-template-columns: 3.5rem minmax(0, 1fr); align-items: center; gap: var(--space-2xs) var(--space-sm); }
+  li { display: grid; grid-template-columns: 3.5rem minmax(0, 1fr) auto; align-items: center; gap: var(--space-sm); }
   .more-cover { display: grid; place-items: center; aspect-ratio: 1; padding: var(--space-3xs); border-radius: 0.5rem; corner-shape: squircle; background: var(--background); }
   .more-cover img { display: block; inline-size: 100%; block-size: 100%; object-fit: contain; }
   .more-text { display: grid; gap: var(--space-3xs); min-inline-size: 0; overflow-wrap: anywhere; }
   .more-title { justify-self: start; font-family: var(--font-serif); line-height: 1.3; }
   .more-text .price { font-size: var(--font-size-sm); color: var(--muted-foreground); }
-  /* Under the text: long titles keep their width, and the button stays put while the page streams in. */
-  li form { grid-column: 2; }
 </style>

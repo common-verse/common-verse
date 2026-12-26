@@ -1,11 +1,11 @@
 ---
 import { PUBLIC_STRIPE_PUBLISHABLE_KEY } from 'astro:env/server'
+import { ArrowLeft } from 'lucide-svelte'
+import { Button } from '$lib/components/ui/button'
 import { Heading } from '$lib/components/ui/heading'
-import { Link } from '$lib/components/ui/link'
 import { Text } from '$lib/components/ui/text'
 import { isLocale, localizedPath } from '@poetry/i18n'
 import CheckoutForm from '../../../../components/CheckoutForm.svelte'
-import ShopFacts from '../../../../components/ShopFacts.svelte'
 import CheckoutSummary from '../../../../components/CheckoutSummary.svelte'
 import CheckoutTotal from '../../../../components/CheckoutTotal.svelte'
 import OrderLayout from '../../../../components/OrderLayout.astro'
@@ -67,9 +67,10 @@ const title = t(m.shop_checkout_title)
   <OrderLayout {locale}>
     <CheckoutTotal slot="total" client:load {locale} {view} />
     <CheckoutSummary slot="lines" client:load {locale} {view} {books} {cartPath} />
-    <Link variant="standalone" class="justify-self-start" href={localizedPath(locale, 'shop')}>{t(m.shop_back_to_shop)}</Link>
-    <Heading level={1}>{title}</Heading>
-    <ShopFacts {locale} />
+    <div class="checkout-title">
+      <Button variant="ghost" size="icon" href={localizedPath(locale, 'shop')} aria-label={t(m.shop_back_to_shop)}><ArrowLeft class="flip-rtl size-6!" aria-hidden="true" /></Button>
+      <Heading level={1}>{title}</Heading>
+    </div>
     {!publishableKey || shipping === null ? (
       <Text tone="muted">{t(m.shop_payments_unavailable)}</Text>
     ) : (
@@ -79,3 +80,8 @@ const title = t(m.shop_checkout_title)
     )}
   </OrderLayout>
 </BaseLayout>
+
+<style>
+  /* The arrow's own padding hangs outside, so its tip lines up with the fields. */
+  .checkout-title { display: flex; align-items: center; gap: var(--space-3xs); margin-inline-start: -0.625rem; }
+</style>

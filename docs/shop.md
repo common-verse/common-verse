@@ -29,8 +29,8 @@ Card, Apple Pay and Google Pay (wallets through Stripe's Express Checkout
 Element), Wero and SEPA Direct Debit. No PayPal, Klarna or prepayment. The CMS
 creates PaymentIntents with automatic payment methods, so the Stripe Dashboard
 switches decide what the Payment Element shows (see [configuration](#configuration)).
-The checkout's payment-methods line (`shop_payment_methods`, required at the
-start of checkout by § 312j Abs. 1 BGB) is fixed text: change it together with
+The payment-methods line above „Zur Kasse“ in the cart (`shop_payment_methods`, required at the
+start of checkout by § 312j Abs. 1 BGB; the checkout does not repeat it) is fixed text: change it together with
 the Dashboard. `ShopFacts.svelte` shows the words “Apple Pay” and “Google Pay” in it as
 logos, so every language keeps those names unchanged. The wallet row is limited in code to Apple Pay and Google Pay, so
 Link, Amazon Pay, PayPal or Klarna never appear there even if switched on.

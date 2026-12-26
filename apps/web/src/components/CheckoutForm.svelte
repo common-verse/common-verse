@@ -2,7 +2,7 @@
   import { onMount, tick, untrack } from 'svelte'
   import { SvelteSet } from 'svelte/reactivity'
   import type { HTMLInputAttributes } from 'svelte/elements'
-  import { Plus } from 'lucide-svelte'
+  import { Plus, Truck } from 'lucide-svelte'
   import { loadStripe, type Stripe, type StripeElementLocale, type StripeElements, type StripeError, type StripeExpressCheckoutElementConfirmEvent } from '@stripe/stripe-js'
   import type { Locale } from '@poetry/i18n'
   import { Button } from '$lib/components/ui/button'
@@ -289,12 +289,13 @@
 <!-- novalidate also without JavaScript: the server reports errors in the fields, not browser bubbles. -->
 <form class="checkout-form" method="post" {action} novalidate {onsubmit} aria-busy={submitting} bind:this={form}>
   <input type="hidden" name="cart" value={view.key} />
+  <Field {...field('email')} {...inputProps('email')} {...inputs.email} bind:value={values.email} />
   <fieldset>
-    <legend>{t(m.shop_contact)}</legend>
-    <Field {...field('email')} {...inputProps('email')} {...inputs.email} hint={t(m.shop_email_hint)} bind:value={values.email} />
-  </fieldset>
-  <fieldset>
-    <legend>{t(m.shop_address)}</legend>
+    <!-- Germany is the only destination: a fact, not a choice. The cart says so in full before checkout. -->
+    <legend class="address">{t(m.shop_address)}
+      <span class="country"><Truck size={18} aria-hidden="true" /><span aria-hidden="true">{t(m.shop_country_de)}</span><span class="sr-only">{t(m.shop_delivery_de)}</span></span>
+    </legend>
+    <input type="hidden" name="country" value="DE" />
     <div class="pair">
       <Field {...field('firstName')} {...inputProps('firstName')} {...inputs.firstName} bind:value={values.firstName} />
       <Field {...field('lastName')} {...inputProps('lastName')} {...inputs.lastName} bind:value={values.lastName} />
@@ -309,12 +310,6 @@
       <Field {...field('postalCode')} {...inputProps('postalCode')} {...inputs.postalCode} bind:value={values.postalCode} />
       <Field {...field('city')} {...inputProps('city')} {...inputs.city} bind:value={values.city} />
     </div>
-    <!-- Germany is the only destination: a fact, not a choice. -->
-    <dl class="country">
-      <dt>{t(m.shop_country)}</dt>
-      <dd><span>{t(m.shop_country_de)}</span><span class="country-note">{t(m.shop_only_country)}</span></dd>
-    </dl>
-    <input type="hidden" name="country" value="DE" />
   </fieldset>
   <fieldset>
     <legend>{t(m.shop_payment)}</legend>
@@ -358,15 +353,10 @@
   fieldset { display: grid; gap: var(--space-2xs); min-inline-size: 0; margin: 0; padding: 0; border: 0; }
   legend { padding: 0; margin-block-end: var(--space-2xs); font-weight: 700; font-size: var(--font-size-base); }
   /* Compact labels like the prototype; inputs keep 16px so phones do not zoom into them. */
-  .checkout-form :global(.field label), .country dt { font-size: var(--font-size-sm); }
+  .checkout-form :global(.field label) { font-size: var(--font-size-sm); }
   .checkout-form :global(.field :is(input, select)) { min-block-size: 2.75rem; font-size: 1rem; }
-  .country { display: grid; gap: var(--space-3xs); margin: 0; }
-  .country dt { font-weight: 600; }
-  .country dd {
-    display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--space-3xs) var(--space-sm);
-    min-block-size: 2.75rem; margin: 0; padding: var(--space-2xs) var(--space-xs); border-radius: var(--control-radius); corner-shape: squircle; background: var(--muted);
-  }
-  .country-note { font-size: var(--font-size-sm); color: var(--muted-foreground); }
+  .address { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--space-3xs) var(--space-sm); inline-size: 100%; }
+  .country { position: relative; display: inline-flex; align-items: center; gap: var(--space-2xs); font-size: var(--font-size-sm); font-weight: 400; }
   /* start: a longer reserved error line in one field must not stretch its neighbour. */
   .pair { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 8rem), 1fr)); align-items: start; gap: var(--space-2xs) var(--space-xs); }
   .pair.place { grid-template-columns: repeat(auto-fit, minmax(min(100%, 7rem), 2fr)); }

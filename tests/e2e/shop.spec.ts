@@ -356,6 +356,7 @@ test("adding opens a push drawer from 40rem that Escape closes, returning focus"
   await expect(drawer(page)).toContainText(
     "Zahlungsarten: Karte, Apple Pay, Google Pay, Wero, SEPA-Lastschrift",
   );
+  await expect(drawer(page).locator(".shop-facts .wallet")).toHaveCount(2);
   await expect(page.locator(".cart-fab")).toBeHidden();
   await expectAccessible(page);
 
@@ -768,17 +769,14 @@ test("checkout validates fields in the browser and starts payment without forwar
     "Bitte gib eine gültige E-Mail-Adresse ein.",
   );
   await expect(page.locator("#email-error")).toBeVisible();
-  await expect(page.locator("#email-hint")).toBeHidden();
   expect((await emailField.boundingBox())!.height).toBe(height);
-  // Hint and errors share one reserved line instead of stacking.
+  // Errors share one reserved line instead of stacking.
   expect(
     (await emailField.locator(".field-message").boundingBox())!.height,
   ).toBe((await page.locator("#email-error").boundingBox())!.height);
 
   await email.pressSequentially("example.org");
   await expect(email).not.toHaveAttribute("aria-invalid");
-  await expect(email).toHaveAttribute("aria-describedby", "email-hint");
-  await expect(page.locator("#email-hint")).toBeVisible();
   expect((await emailField.boundingBox())!.height).toBe(height);
   // Once fixed, the error waits for the next blur instead of flashing while typing.
   await email.fill("reader@");
@@ -1627,18 +1625,12 @@ test("checkout splits summary and form, with the legal facts where the law wants
   };
   await readable();
   // Germany is shown as the only delivery country, not offered as a choice.
-  await expect(page.locator(".country")).toContainText("Deutschland");
-  await expect(page.locator(".country")).toContainText("einziges Lieferland");
-  await expect(page.locator("select")).toHaveCount(0);
-  await expect(page.locator(".legal")).toContainText("innerhalb von 14 Tagen");
-  // Delivery area and payment methods open the checkout; terms, withdrawal and privacy sit by the button.
-  await expect(main.locator(".shop-facts")).toContainText(
+  await expect(page.locator(".country")).toContainText(
     "Lieferung nur innerhalb Deutschlands",
   );
-  await expect(main.locator(".shop-facts")).toContainText(
-    "Zahlungsarten: Karte, Apple Pay, Google Pay, Wero, SEPA-Lastschrift",
-  );
-  await expect(main.locator(".shop-facts .wallet")).toHaveCount(2);
+  await expect(page.locator("select")).toHaveCount(0);
+  await expect(page.locator(".legal")).toContainText("innerhalb von 14 Tagen");
+  // Terms, withdrawal and privacy sit by the button.
   const legal = page.locator(".legal");
   await expect(legal.getByRole("link", { name: "AGB" })).toHaveAttribute(
     "href",
