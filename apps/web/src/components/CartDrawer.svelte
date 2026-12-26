@@ -1,21 +1,17 @@
 <script lang="ts">
   import { onMount, tick, untrack } from 'svelte'
-  import { SvelteMap, SvelteSet } from 'svelte/reactivity'
   import { ShoppingBag, X } from 'lucide-svelte'
   import type { Locale } from '@poetry/i18n'
   import { Button } from '$lib/components/ui/button'
-  import { notify } from '$lib/notifications'
-  import { formatNumber, formatPrice, isolate, type CartView, type CartViewLine } from '$lib/shop'
-  import CartLines, { type CartEntry, type CartHandlers } from './CartLines.svelte'
+  import { CartStore } from '$lib/cart.svelte'
+  import { formatNumber } from '$lib/shop'
+  import CartLines from './CartLines.svelte'
   import CartSummary from './CartSummary.svelte'
   import * as m from '../paraglide/messages.js'
 
   let { locale, count: cookieCount, cartPath }: { locale: Locale; count: number; cartPath: string } = $props()
-  type Undo = Extract<CartEntry, { kind: 'undo' }>
-  type Reply = { status: string; message?: string; view: CartView; removed?: { product: string; quantity: number } }
 
   const options = $derived({ locale })
-  let view = $state<CartView | null>(null)
   let open = $state(false)
   // Hides the floating button before the open transition, so it is not in the old frame either.
   let opening = $state(false)
@@ -23,77 +19,25 @@
   let loading = $state(false)
   let failed = $state(false)
   let hydrated = $state(false)
-  let status = $state('')
-  let fresh = $state<string | null>(null)
-  // Products in the order they were first shown, so an undone line returns to its place.
-  let order = $state<string[]>([])
-  const undo = new SvelteMap<string, Undo>()
-  const pending = new SvelteMap<string, number>()
-  const busy = new SvelteSet<string>()
-  const restoring = new SvelteSet<string>()
-  const timers = new Map<string, ReturnType<typeof setTimeout>>()
   let dialog: HTMLDialogElement
   let heading: HTMLHeadingElement
   let opener: HTMLElement | null = null
-  const count = $derived(view?.count ?? untrack(() => cookieCount))
-  const keyOf = (line: CartViewLine) => line.product ?? `line:${line.id}`
-
-  const entries = $derived<CartEntry[]>(
-    order.flatMap((key): CartEntry[] => {
-      const line = view?.lines.find((entry) => keyOf(entry) === key)
-      if (line) {
-        const quantity = pending.get(line.id)
-        return [{ kind: 'line', line: quantity ? { ...line, quantity } : line, fresh: line.id === fresh, busy: busy.has(line.id) }]
-      }
-      const removed = undo.get(key)
-      return removed ? [removed] : []
-    }),
-  )
-
-  // One request at a time, so replies apply in the order the changes were made.
-  let queue: Promise<unknown> = Promise.resolve()
-  function request(body?: object): Promise<Reply> {
-    const run = queue.then(async () => {
-      const response = await fetch(`/api/cart?locale=${locale}`, body
-        ? { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) }
-        : { cache: 'no-store' })
-      if (!response.ok) throw new Error(`Cart request failed with ${response.status}`)
-      return response.json() as Promise<Reply>
-    })
-    queue = run.catch(() => {})
-    return run
-  }
-
-  // Sends waiting stepper changes now, e.g. before checkout or when the drawer closes.
-  function flush() {
-    for (const [id, timer] of timers) {
-      clearTimeout(timer)
-      timers.delete(id)
-      const quantity = pending.get(id)
-      if (quantity) commit(id, quantity)
-    }
-    return queue
-  }
-
-  // A live region repeats an identical message only if it changes in between.
-  async function announce(text: string) {
-    status = ''
-    await tick()
-    status = text
-  }
-
-  function apply(next: CartView) {
-    view = next
-    order = [...order, ...next.lines.map(keyOf).filter((key) => !order.includes(key))]
+  const cart = new CartStore({
+    locale: untrack(() => locale),
     // Cards on the shop list switch between "In den Warenkorb" and "Im Warenkorb".
-    for (const card of document.querySelectorAll<HTMLElement>('[data-cart-product]'))
-      card.toggleAttribute('data-in-cart', next.lines.some((line) => line.product === card.dataset.cartProduct))
-  }
+    onapply: (next) => {
+      for (const card of document.querySelectorAll<HTMLElement>('[data-cart-product]'))
+        card.toggleAttribute('data-in-cart', next.lines.some((line) => line.product === card.dataset.cartProduct))
+    },
+    focusFallback: () => heading.focus(),
+  })
+  const view = $derived(cart.view)
+  const count = $derived(view?.count ?? untrack(() => cookieCount))
 
   async function load() {
     loading = true
     failed = false
-    try { apply((await request()).view) } catch { failed = true }
+    try { await cart.load() } catch { failed = true }
     loading = false
   }
 
@@ -148,15 +92,12 @@
   }
 
   async function onclose() {
-    flush()
+    cart.flush()
     open = false
     document.documentElement.classList.remove('cart-pushed')
     header?.disconnect()
     dialog.style.translate = ''
-    undo.clear()
-    fresh = null
-    status = ''
-    order = view?.lines.map(keyOf) ?? []
+    cart.settle()
     await tick()
     // The add button may have turned into "Im Warenkorb" meanwhile.
     const card = opener?.closest<HTMLElement>('[data-cart-product]')
@@ -164,101 +105,20 @@
     target?.focus()
   }
 
-  function failure(reply?: Reply) {
-    notify({ tone: 'error', text: reply?.message ?? m.shop_status_failed({}, options) })
-  }
-
-  let adding = false
   async function add(form: HTMLFormElement, submitter: HTMLElement | null) {
-    if (adding) return
-    adding = true
     const data = new FormData(form)
-    const product = String(data.get('product'))
-    try {
-      const reply = await request({ action: 'add', product, quantity: Number(data.get('quantity') ?? 1) })
-      if (reply.status !== 'added') return failure(reply)
-      apply(reply.view)
-      fresh = reply.view.lines.find((line) => line.product === product)?.id ?? null
-      await show(submitter ?? form)
-      announce(m.shop_status_added({}, options))
-    } catch {
-      failure()
-    } finally {
-      adding = false
-    }
-  }
-
-  const handlers: CartHandlers = {
-    quantity(line, quantity) {
-      pending.set(line.id, quantity)
-      clearTimeout(timers.get(line.id))
-      // One request for several quick presses.
-      timers.set(line.id, setTimeout(() => commit(line.id, quantity), 400))
-    },
-    async remove(line) {
-      if (busy.has(line.id)) return
-      busy.add(line.id)
-      // A waiting stepper change would update a line that is gone.
-      clearTimeout(timers.get(line.id))
-      timers.delete(line.id)
-      pending.delete(line.id)
-      try {
-        const reply = await request({ action: 'remove', item: line.id })
-        if (reply.status !== 'removed') return failure(reply)
-        if (reply.removed) undo.set(keyOf(line), { kind: 'undo', ...reply.removed, title: line.title ?? '', titleLanguage: line.titleLanguage })
-        apply(reply.view)
-        await tick()
-        // "Rückgängig" is described by the row text, so focus alone announces the removal.
-        ;(document.getElementById(`undo-${line.product}`) ?? heading).focus()
-      } catch {
-        failure()
-      } finally {
-        busy.delete(line.id)
-      }
-    },
-    async undo(entry) {
-      if (restoring.has(entry.product)) return
-      restoring.add(entry.product)
-      try {
-        const reply = await request({ action: 'add', product: entry.product, quantity: entry.quantity })
-        if (reply.status !== 'added') return failure(reply)
-        undo.delete(entry.product)
-        apply(reply.view)
-        announce(m.shop_restored({ title: isolate(entry.title) }, options))
-        await tick()
-        const line = reply.view.lines.find((candidate) => candidate.product === entry.product)
-        document.getElementById(`title-${line?.id}`)?.focus()
-      } catch {
-        failure()
-      } finally {
-        restoring.delete(entry.product)
-      }
-    },
-    announce,
+    if (!(await cart.add(String(data.get('product')), Number(data.get('quantity') ?? 1)))) return
+    await show(submitter ?? form)
+    cart.announce(m.shop_status_added({}, options))
   }
 
   // Checkout reads the cart from the server, so waiting changes go first.
   async function checkout(event: MouseEvent) {
-    if (!timers.size && !busy.size) return
+    if (!cart.unsettled) return
     event.preventDefault()
     const href = (event.currentTarget as HTMLAnchorElement).href
-    await flush()
+    await cart.flush()
     location.assign(href)
-  }
-
-  async function commit(id: string, quantity: number) {
-    busy.add(id)
-    try {
-      const reply = await request({ action: 'update', item: id, quantity })
-      if (reply.status !== 'updated') return failure(reply)
-      apply(reply.view)
-      announce(m.shop_quantity_changed({ quantity: formatNumber(quantity, locale), subtotal: formatPrice(reply.view.subtotal, locale) }, options))
-    } catch {
-      failure()
-    } finally {
-      if (pending.get(id) === quantity && !timers.has(id)) pending.delete(id)
-      busy.delete(id)
-    }
   }
 
   onMount(() => {
@@ -338,7 +198,7 @@
     </h2>
     <Button variant="ghost" size="icon" aria-label={m.shop_close_cart({}, options)} onclick={hide}><X aria-hidden="true" /></Button>
   </div>
-  <p class="sr-only" id="cart-status" role="status">{loading ? m.shop_cart_loading({}, options) : status}</p>
+  <p class="sr-only" id="cart-status" role="status">{loading ? m.shop_cart_loading({}, options) : cart.status}</p>
   <div class="cart-body">
     {#if loading && !view}
       <ul class="cart-skeleton" aria-busy="true">
@@ -351,7 +211,7 @@
         <a href={cartPath}>{m.shop_cart({}, options)}</a>
       </div>
     {:else if view}
-      {#if entries.length}<CartLines {entries} {locale} action={cartPath} {handlers} />{/if}
+      {#if cart.entries.length}<CartLines entries={cart.entries} {locale} action={cartPath} handlers={cart.handlers} />{/if}
       {#if !view.lines.length}
         <div class="cart-message">
           <p>{m.shop_cart_empty({}, options)}</p>

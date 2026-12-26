@@ -6,6 +6,7 @@ const cmsURL = `http://127.0.0.1:${process.env.PLAYWRIGHT_CMS_PORT ?? "3001"}`;
 
 // A stand-in for Stripe.js: the Payment and Express Checkout Elements are Stripe's to test.
 // It records what the page passes in `window.stripeStub`; `click` and `confirm` play the wallet sheet.
+// `stripeStub.choose()` opens a payment method; `stripeStub.amount` is the latest amount.
 // Set `window.stubWallets` to "none" or "late" (after 1.5 s) before load; `stripeStub.incomplete` fails `elements.submit()`.
 function stubStripe(page: Page, outcome: "redirect" | "decline") {
   return page.route("https://js.stripe.com/**", (route) =>
@@ -14,10 +15,12 @@ function stubStripe(page: Page, outcome: "redirect" | "decline") {
       body: `window.Stripe = Object.assign(function () {
         const stub = window.stripeStub = { handlers: {}, created: {}, confirmed: [], failed: [] }
         stub.confirm = (wallet) => stub.handlers['expressCheckout:confirm']({ ...wallet, expressPaymentType: 'apple_pay', paymentFailed: (payload) => stub.failed.push(payload ?? {}) })
+        stub.choose = () => stub.handlers['payment:change']({ collapsed: false, value: { type: 'card' } })
         stub.click = () => new Promise((settle) => stub.handlers['expressCheckout:click']({ expressPaymentType: 'apple_pay', resolve: () => settle('resolved'), reject: () => settle('rejected') }))
         return {
           elements(options) {
             stub.options = options
+            stub.amount = options.amount
             return {
               create(type, createOptions) {
                 stub.created[type] = createOptions
@@ -33,7 +36,7 @@ function stubStripe(page: Page, outcome: "redirect" | "decline") {
                 }
               },
               async submit() { return stub.incomplete ? { error: { type: 'validation_error', message: 'Incomplete' } } : {} },
-              update() {},
+              update(changes) { if ('amount' in changes) stub.amount = changes.amount },
             }
           },
           async confirmPayment({ clientSecret, confirmParams }) {
@@ -1676,9 +1679,7 @@ test("checkout splits summary and form, with the legal facts where the law wants
   ).toBeHidden();
   await toggle.click();
   await expect(toggle).toContainText("Details ausblenden");
-  await expect(summary.locator(".summary-lines")).toContainText(
-    "Sei neben mir",
-  );
+  await expect(summary.locator(".cart-lines")).toContainText("Sei neben mir");
   await expect(facts.locator(".order-book")).toContainText("Sei neben mir");
   await expect(facts.locator(".order-book")).toContainText("× 1");
   await expect(facts.locator(".order-shipping")).toContainText(
@@ -2123,11 +2124,144 @@ test("a cart changed after the page loaded is shown again before anyone pays", a
     "Dein Warenkorb hat sich geändert. Bitte prüfe die Bestellung und bestelle dann erneut.",
   );
   await expect(notice(page, "error")).toBeFocused();
-  await expect(page.locator(".summary-lines li")).toHaveCount(2);
+  await expect(page.locator(".cart-line")).toHaveCount(2);
   await expect(page.locator("#city")).toHaveValue("Berlin");
   await expect(page.locator("#email")).toHaveValue("changed@example.org");
   // The page was sent again, so nothing reached Stripe or the CMS.
   expect(await initiatedFor("changed@example.org")).toBeUndefined();
+});
+
+test("the checkout changes quantities and adds books, keeping what was typed", async ({
+  page,
+}) => {
+  const errors = collectErrors(page);
+  await stubStripe(page, "redirect");
+  await openCheckout(page);
+  const email = uniqueEmail("edit");
+  await fillCheckout(page, email);
+  const amount = () =>
+    page.evaluate(
+      () =>
+        (window as unknown as { stripeStub: { amount: number } }).stripeStub
+          .amount,
+    );
+  const button = page.getByRole("button", {
+    name: "Zahlungspflichtig bestellen",
+  });
+  const total = page.locator(".order-total .price");
+  const first = line(page, "Sei neben mir");
+  // The last book stays: an empty order has nothing to pay.
+  await expect(first.getByRole("button", { name: "Entfernen" })).toHaveCount(0);
+  // What the law wants above the button is shown with the books.
+  await expect(first).toContainText("240 Seiten");
+
+  await first.getByRole("button", { name: "Ein Exemplar mehr" }).click();
+  // No order at an old amount while the change is on its way.
+  await expect(button).toBeDisabled();
+  await expect(total).toHaveText(/44,00\s€/);
+  await expect(button).toBeEnabled();
+  expect(await amount()).toBe(4400);
+
+  // Sold-out books are not offered; an added one moves into the order.
+  const more = page.locator(".more-books");
+  await expect(more.locator("li")).toHaveCount(2);
+  await expect(more).not.toContainText("Sold Out Anthology");
+  await more
+    .locator("li", { hasText: "Nur auf Deutsch" })
+    .getByRole("button", { name: "Hinzufügen" })
+    .click();
+  const second = line(page, "Nur auf Deutsch");
+  await expect(second).toBeVisible();
+  await expect(second.locator(".cart-line-title")).toBeFocused();
+  await expect(more.locator("li")).toHaveCount(1);
+  await expect(total).toHaveText(/59,00\s€/);
+  await expect.poll(amount).toBe(5900);
+  await expectAccessible(page);
+
+  await second.getByRole("button", { name: "Entfernen" }).click();
+  await expect(total).toHaveText(/44,00\s€/);
+  await expect(page.getByRole("button", { name: "Rückgängig" })).toBeFocused();
+  // Offered once, by the undo row.
+  await expect(more.locator("li")).toHaveCount(1);
+  await page.keyboard.press("Enter");
+  await expect(total).toHaveText(/59,00\s€/);
+
+  await expect(page.locator("#email")).toHaveValue(email);
+  await expect(page.locator("#city")).toHaveValue("Berlin");
+  await expect(button).toBeEnabled();
+  await button.click();
+  await expect(page).toHaveURL(/checkout\/complete/);
+  await expect(page.locator(".checkout-summary")).toContainText(/59,00\s€/);
+  expect(errors).toEqual([]);
+});
+
+test("the folded summary on a phone changes the books and its total", async ({
+  page,
+}) => {
+  await stubStripe(page, "decline");
+  await addToCart(page, "/ar/shop/beside-me");
+  await page.setViewportSize({ width: 375, height: 800 });
+  await page.goto("/ar/shop/checkout");
+  await hydrated(page, ".checkout-form");
+  await hydrated(page, ".checkout-books");
+  const toggle = page.locator(".summary-toggle");
+  const before = await toggle.locator(".price").textContent();
+  await toggle.click();
+  await page.locator(".more-books li button").first().click();
+  await expect(page.locator(".cart-line")).toHaveCount(2);
+  await expect(toggle.locator(".price")).not.toHaveText(before!);
+  await expect(page.locator(".order-book")).toHaveCount(2);
+  expect(await noSideScroll(page)).toBe(true);
+  await expectAccessible(page);
+});
+
+test("no payment method is chosen for the buyer; without one the order asks for it", async ({
+  page,
+}) => {
+  await stubStripe(page, "decline");
+  await openCheckout(page);
+  await fillCheckout(page);
+  const { created } = await stripeStub(page);
+  expect(created.payment).toMatchObject({
+    layout: { type: "accordion", defaultCollapsed: true, radios: "always" },
+  });
+  await page.evaluate(() => {
+    (
+      window as unknown as { stripeStub: { incomplete: boolean } }
+    ).stripeStub.incomplete = true;
+  });
+  const button = page.getByRole("button", {
+    name: "Zahlungspflichtig bestellen",
+  });
+  const hint = page.locator(".payment-error");
+  await button.click();
+  await expect(hint).toHaveText("Bitte wähle, wie du zahlen möchtest.");
+  await page.evaluate(() =>
+    (
+      window as unknown as { stripeStub: { choose: () => void } }
+    ).stripeStub.choose(),
+  );
+  await expect(hint).toBeEmpty();
+  // An open method shows its own field errors.
+  await button.click();
+  await expect(button).toBeEnabled();
+  await expect(hint).toBeEmpty();
+});
+
+test("the checkout leads back to the shop, and amounts have no serifs", async ({
+  page,
+}) => {
+  await stubStripe(page, "decline");
+  await openCheckout(page);
+  for (const price of await page.locator(".price").all())
+    expect(
+      await price.evaluate((element) => getComputedStyle(element).fontFamily),
+    ).toContain("Avenir Next");
+  await page
+    .locator(".checkout-main")
+    .getByRole("link", { name: "Zurück zum Shop" })
+    .click();
+  await expect(page).toHaveURL(/\/shop$/);
 });
 
 test("form and wallet never start two payments at once", async ({ page }) => {

@@ -51,6 +51,13 @@ for eight weeks.
    collects the payment details, not the email or the country, which the form
    passes on. The page also carries its checkout key: books, quantities, current
    prices and shipping.
+   Buyers can change quantities, remove books (the last one stays) and add other books in the grey
+   summary without losing what they typed. The changes go through `/api/cart`, whose answer carries the
+   new amounts and checkout key; `CartStore` in `apps/web/src/lib/cart.svelte.ts` holds them for the
+   drawer and the checkout's islands. While a change is on its way the order button is disabled and
+   wallets are refused, and while a payment starts the summary is inert. A cart that became empty or
+   unavailable leads to the cart page. No payment method is preselected; an order without one asks
+   for it.
 3. On „Zahlungspflichtig bestellen“ the browser checks the form with the shared
    schema, calls `elements.submit()` and posts the contact and the checkout key
    as JSON to the Astro route `/api/checkout` (10 starts per IP a minute). It

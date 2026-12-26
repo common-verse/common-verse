@@ -157,6 +157,8 @@ export interface CartViewLine {
   title: string | null;
   titleLanguage: string | null;
   slug: string | null;
+  /** Language, pages and year. */
+  meta: string;
   cover: { url: string; width: number; height: number } | null;
   unitPrice: number;
   quantity: number;
@@ -173,6 +175,8 @@ export interface CartView {
   shipping: number | null;
   priceNote: string | null;
   count: number;
+  /** What the buyer agrees to pay; see `checkoutKey`. */
+  key: string;
   checkout: "ready" | "payments-unavailable" | "blocked";
 }
 
@@ -182,6 +186,7 @@ export function cartView(
   settings: Partial<ShopSettings>,
   paymentsConfigured: boolean,
   cmsUrl: string,
+  locale: Locale,
 ): CartView {
   const shipping = shippingRate(settings);
   return {
@@ -196,6 +201,7 @@ export function cartView(
         title: product?.title ?? null,
         titleLanguage: product?.titleLanguage ?? null,
         slug: product?.slug ?? null,
+        meta: product ? bookMeta(product, locale) : "",
         cover: media?.url
           ? {
               url: new URL(media.url, cmsUrl).href,
@@ -214,6 +220,7 @@ export function cartView(
     shipping,
     priceNote: settings.priceNote ?? null,
     count: cartCount(lines),
+    key: checkoutKey(lines, shipping),
     checkout:
       shipping === null || !paymentsConfigured
         ? "payments-unavailable"

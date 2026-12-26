@@ -21,8 +21,16 @@
   import { formatNumber, formatPrice, isolate, maxQuantity, titleAttributes } from '$lib/shop'
   import * as m from '../paraglide/messages.js'
 
-  let { entries, locale, action, handlers }: { entries: CartEntry[]; locale: Locale; action: string; handlers?: CartHandlers } = $props()
+  let { entries, locale, action, handlers, checkout = false }: {
+    entries: CartEntry[]
+    locale: Locale
+    action: string
+    handlers?: CartHandlers
+    /** In the checkout: book details as § 312j Abs. 2 BGB asks, no links away, and the last book stays. */
+    checkout?: boolean
+  } = $props()
   const options = $derived({ locale })
+  const removable = $derived(!checkout || entries.filter((entry) => entry.kind === 'line').length > 1)
   const title = (line: CartViewLine) => line.title ?? m.shop_not_available({}, options)
   const limitHint = (line: CartViewLine) =>
     line.stockLimited ? m.shop_stock_left({ count: formatNumber(line.max, locale) }, options) : m.shop_max_per_book({ max: formatNumber(maxQuantity, locale) }, options)
@@ -36,7 +44,7 @@
   }
 </script>
 
-<ul class="cart-lines">
+<ul class="cart-lines" class:checkout>
   {#each entries as entry (entry.kind === 'line' ? entry.line.id : `undo-${entry.product}`)}
     {#if entry.kind === 'line'}
       {@const line = entry.line}
@@ -44,11 +52,12 @@
       <li class="cart-line" id="line-{line.id}" data-fresh={entry.fresh ? '' : undefined} aria-busy={entry.busy ? 'true' : undefined}>
         <div class="cart-cover">{#if line.cover}<img src={line.cover.url} alt="" width={line.cover.width} height={line.cover.height} loading="lazy" />{/if}</div>
         <div class="cart-line-text">
-          {#if line.slug}
+          {#if line.slug && !checkout}
             <a class="cart-line-title" id="title-{line.id}" href={localizedPath(locale, `shop/${line.slug}`)} {...titleAttributes(line)}>{title(line)}</a>
           {:else}
-            <span class="cart-line-title" id="title-{line.id}">{title(line)}</span>
+            <span class="cart-line-title" id="title-{line.id}" tabindex="-1" {...titleAttributes(line)}>{title(line)}</span>
           {/if}
+          {#if checkout && line.meta}<span class="cart-line-meta">{line.meta}</span>{/if}
           {#if line.quantity > 1 && line.unitPrice}<span class="cart-line-meta">{m.shop_each({ price: formatPrice(line.unitPrice, locale) }, options)}</span>{/if}
         </div>
         <bdi class="price cart-line-total">{formatPrice(line.unitPrice * line.quantity, locale)}</bdi>
@@ -66,12 +75,12 @@
                 onclick={(event) => step(event, line, line.quantity + 1)}><Plus size={18} aria-hidden="true" /></button>
             </form>
           {/if}
-          <form method="post" {action}>
+          {#if removable}<form method="post" {action}>
             <input type="hidden" name="action" value="remove" />
             <input type="hidden" name="item" value={line.id} />
             <Button type="submit" variant={line.max > 0 ? 'ghost' : 'outline'} size="sm" aria-describedby="title-{line.id}"
               onclick={(event: MouseEvent) => { if (handlers) { event.preventDefault(); handlers.remove(line) } }}>{m.shop_remove({}, options)}</Button>
-          </form>
+          </form>{/if}
         </div>
         {#if !line.available}
           <p class="cart-line-error">{line.max === 0 ? m.shop_sold_out_line({}, options) : m.shop_line_unavailable({}, options)}</p>
@@ -126,6 +135,11 @@
   /* Inside the button, so the ring does not cover the number. */
   .stepper button:focus-visible { outline-offset: -3px; }
   .stepper output { min-inline-size: 1.5rem; text-align: center; font-weight: 700; font-variant-numeric: tabular-nums; }
+  /* On the checkout's grey side, covers and steppers stand out in the page colour. */
+  .checkout .cart-line:first-child { padding-block-start: 0; }
+  /* A title in another direction keeps to the column’s start side. */
+  .checkout .cart-line-title { justify-self: start; }
+  .checkout :is(.cart-cover, .stepper) { background: var(--background); }
   .cart-undo { align-items: center; }
   .cart-undo > span { grid-column: 1 / 3; }
   /* The new line rises in and is briefly tinted; reduced motion keeps a still tint. */

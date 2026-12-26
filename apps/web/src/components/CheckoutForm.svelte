@@ -8,7 +8,8 @@
   import { Button } from '$lib/components/ui/button'
   import { Field } from '$lib/components/ui/field'
   import { notify, type Notice } from '$lib/notifications'
-  import { formatNumber, formatPrice, titleAttributes } from '$lib/shop'
+  import { checkout } from '$lib/cart.svelte'
+  import { formatNumber, formatPrice, titleAttributes, type CartView } from '$lib/shop'
   import { tokenAppearance } from '$lib/stripe-appearance'
   import type { AddressSuggestion } from '$lib/address'
   import {
@@ -18,20 +19,23 @@
   import AddressField from './AddressField.svelte'
   import * as m from '../paraglide/messages.js'
 
-  interface OrderLine { id: string; title: string; titleLanguage: string | null; quantity: number; meta: string; total: number }
-
-  let { action, locale, values: initialValues, errors: serverErrors, cart, payment, order, links }: {
+  let { action, locale, values: initialValues, errors: serverErrors, view: initialView, payment, links }: {
     action: string
     locale: Locale
     values: Partial<CheckoutValues>
     errors: Partial<Record<CheckoutField, CheckoutError>>
-    /** The checkout key this page shows; the server refuses to charge another cart or amount. */
-    cart: string
+    /** The cart as the page was sent; `checkout.cart` takes over once the summary has hydrated. */
+    view: CartView
     payment: { publishableKey: string; stripeLocale: StripeElementLocale; returnUrl: string }
-    /** Shown directly above the order button (§ 312j Abs. 2 BGB); all in cents. */
-    order: { lines: OrderLine[]; shipping: number; total: number; note: string | null }
     links: { terms: string; privacy: string }
   } = $props()
+
+  // Books and amounts directly above the order button (§ 312j Abs. 2 BGB). The server refuses to
+  // charge another cart or amount than `view.key`.
+  const view = $derived(checkout.cart?.view ?? initialView)
+  const shipping = $derived(view.shipping ?? 0)
+  const total = $derived(view.subtotal + shipping)
+  const saving = $derived(checkout.cart?.saving ?? false)
 
   const t = (message: (inputs: {}, options: { locale: Locale }) => string) => message({}, { locale })
   const labels: Record<CheckoutField, string> = {
@@ -59,6 +63,11 @@
   // Company and address addition stay folded until needed.
   let more = $state(untrack(() => Boolean(initialValues.company || initialValues.addressLine2)))
   let submitting = $state(false)
+  // The books cannot change while a payment starts.
+  $effect(() => { checkout.paying = submitting })
+  // Whether the buyer opened a payment method; none is chosen for them.
+  let chosen = $state(false)
+  let unchosen = $state(false)
   let stripeState = $state<'loading' | 'ready' | 'failed'>('loading')
   // Wallet buttons appear only if Stripe reports one before the buyer starts, so nothing moves under them.
   let express = $state<'pending' | 'shown' | 'none'>('pending')
@@ -68,6 +77,11 @@
   let expressHost: HTMLDivElement
   let stripe: Stripe | null = null
   let elements: StripeElements | null = null
+  // Cards, wallets and debits show the amount of the books as they are now.
+  $effect(() => {
+    const amount = total
+    elements?.update({ amount })
+  })
 
   // Hydration keeps values typed before it; count them as edited.
   const loaded = untrack(() => ({ ...values }))
@@ -86,13 +100,17 @@
         if (!active) return
         stripe = instance
         // Deferred intent: the PaymentIntent is created on submit, with the same amount and currency.
-        elements = instance.elements({ mode: 'payment', amount: order.total, currency: 'eur', locale: payment.stripeLocale, appearance: tokenAppearance(form) })
+        elements = instance.elements({ mode: 'payment', amount: total, currency: 'eur', locale: payment.stripeLocale, appearance: tokenAppearance(form) })
         const paymentElement = elements.create('payment', {
-          layout: { type: 'accordion', defaultCollapsed: false, radios: 'always', spacedAccordionItems: false },
+          layout: { type: 'accordion', defaultCollapsed: true, radios: 'always', spacedAccordionItems: false },
           // Wallets have their own buttons above the form; the email comes from our field, so no Link sign-up.
           wallets: { applePay: 'never', googlePay: 'never', link: 'never' },
           // Email and country come from the form (Germany only); the name stays with Stripe, e.g. a SEPA account holder.
           fields: { billingDetails: { email: 'never', address: { country: 'never' } } },
+        })
+        paymentElement.on('change', ({ collapsed }) => {
+          chosen = !collapsed
+          if (chosen) unchosen = false
         })
         paymentElement.on('ready', () => { stripeState = 'ready' })
         paymentElement.on('loaderror', () => { stripeState = 'failed'; fail(t(m.shop_payment_load_error)) })
@@ -105,14 +123,14 @@
           emailRequired: true,
           shippingAddressRequired: true,
           allowedShippingCountries: ['DE'],
-          shippingRates: [{ id: 'germany', displayName: t(m.shop_shipping), amount: order.shipping }],
+          shippingRates: [{ id: 'germany', displayName: t(m.shop_shipping), amount: shipping }],
         })
         expressElement.on('ready', ({ availablePaymentMethods }) => {
           if (express === 'pending') express = availablePaymentMethods ? 'shown' : 'none'
         })
         expressElement.on('loaderror', () => { express = 'none' })
         // While the form starts a payment, a wallet sheet must not start a second one.
-        expressElement.on('click', (event) => (submitting ? event.reject() : event.resolve()))
+        expressElement.on('click', (event) => (submitting || saving ? event.reject() : event.resolve()))
         expressElement.on('confirm', payWithWallet)
         expressElement.mount(expressHost)
         themes.observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] })
@@ -156,7 +174,7 @@
       const response = await fetch(`/api/checkout?locale=${locale}`, {
         method: 'POST',
         headers: { 'content-type': 'application/json' },
-        body: JSON.stringify({ ...contact, cart }),
+        body: JSON.stringify({ ...contact, cart: view.key }),
       })
       const reply = await response.json()
       if (response.ok && typeof reply.clientSecret === 'string') return reply.clientSecret
@@ -196,11 +214,14 @@
       fail(t(stripeState === 'failed' ? m.shop_payment_load_error : m.shop_payment_loading))
       return
     }
+    if (saving) return
     // The disabled button makes one press one payment; a form with a disabled default button ignores Enter.
     submitting = true
     const contact = checkoutValues((field) => values[field as CheckoutField])
     // The Payment Element shows its own field errors.
     const { error: incomplete } = await elements.submit()
+    // Asked only after Stripe refused: with a single method Stripe may open it without a change event.
+    unchosen = Boolean(incomplete) && !chosen
     const clientSecret = incomplete ? null : await start(contact)
     const result = clientSecret ? (await confirm(clientSecret, contact.email)).error : null
     submitting = false
@@ -267,7 +288,7 @@
 
 <!-- novalidate also without JavaScript: the server reports errors in the fields, not browser bubbles. -->
 <form class="checkout-form" method="post" {action} novalidate {onsubmit} aria-busy={submitting} bind:this={form}>
-  <input type="hidden" name="cart" value={cart} />
+  <input type="hidden" name="cart" value={view.key} />
   <fieldset>
     <legend>{t(m.shop_contact)}</legend>
     <Field {...field('email')} {...inputProps('email')} {...inputs.email} hint={t(m.shop_email_hint)} bind:value={values.email} />
@@ -301,6 +322,7 @@
       <div bind:this={paymentHost}></div>
       {#if stripeState === 'loading'}<p class="payment-note" role="status">{t(m.shop_payment_loading)}</p>{/if}
     </div>
+    <p class="payment-error" role="alert">{unchosen ? t(m.shop_payment_choose) : ''}</p>
     <p class="payment-note needs-js">{t(m.shop_payment_needs_js)}</p>
   </fieldset>
   <p class="legal">
@@ -310,18 +332,18 @@
   </p>
   <div class="order-facts">
     <ul aria-label={t(m.shop_order_summary)}>
-      {#each order.lines as line (line.id)}
+      {#each view.lines as line (line.id)}
         <li class="order-book">
-          <span><span class="order-title" {...titleAttributes(line)}>{line.title}</span> <bdi class="order-quantity">× {formatNumber(line.quantity, locale)}</bdi>
+          <span><span class="order-title" {...titleAttributes(line)}>{line.title ?? t(m.shop_not_available)}</span> <bdi class="order-quantity">× {formatNumber(line.quantity, locale)}</bdi>
             {#if line.meta}<span class="order-meta">{line.meta}</span>{/if}</span>
-          <bdi class="price">{formatPrice(line.total, locale)}</bdi>
+          <bdi class="price">{formatPrice(line.unitPrice * line.quantity, locale)}</bdi>
         </li>
       {/each}
-      <li class="order-shipping"><span>{t(m.shop_shipping)}</span><bdi class="price">{formatPrice(order.shipping, locale)}</bdi></li>
-      <li class="order-total"><span>{t(m.shop_total)}</span><bdi class="price">{formatPrice(order.total, locale)}</bdi></li>
+      <li class="order-shipping"><span>{t(m.shop_shipping)}</span><bdi class="price">{formatPrice(shipping, locale)}</bdi></li>
+      <li class="order-total"><span>{t(m.shop_total)}</span><bdi class="price">{formatPrice(total, locale)}</bdi></li>
     </ul>
-    {#if order.note}<p class="order-note">{order.note}</p>{/if}
-    <Button type="submit" size="lg" class="order-button" disabled={submitting} bind:ref={payButton}>{submitting ? t(m.shop_paying) : t(m.shop_pay)}</Button>
+    {#if view.priceNote}<p class="order-note">{view.priceNote}</p>{/if}
+    <Button type="submit" size="lg" class="order-button" disabled={submitting || saving} bind:ref={payButton}>{submitting ? t(m.shop_paying) : t(m.shop_pay)}</Button>
   </div>
 </form>
 
@@ -360,6 +382,8 @@
   .payment-slot > * { grid-area: 1 / 1; }
   .payment-slot[data-state='loading'] { min-block-size: 12rem; }
   .payment-note { margin: 0; color: var(--muted-foreground); }
+  .payment-error { margin: 0; color: var(--error-text); font-weight: 600; }
+  .payment-error:empty { display: none; }
   .needs-js { display: none; }
   @media (scripting: none) {
     .express, .payment-slot { display: none; }
@@ -374,7 +398,7 @@
   .order-quantity, .order-meta { color: var(--muted-foreground); }
   .order-meta { display: block; font-size: var(--font-size-sm); }
   .order-total { padding-block-start: var(--space-2xs); border-block-start: 1px solid var(--border); font-weight: 700; }
-  .order-total .price { font-family: var(--font-serif); font-weight: 400; font-size: var(--font-size-lg); }
+  .order-total .price { font-size: var(--font-size-lg); }
   .order-note { margin: 0; font-size: var(--font-size-sm); color: var(--muted-foreground); }
   /* „Zahlungspflichtig bestellen“ must be easy to read (§ 312j Abs. 3 BGB): large, bold, tall. */
   .order-facts :global(.order-button) {
