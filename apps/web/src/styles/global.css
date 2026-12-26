@@ -977,6 +977,8 @@ footer {
   font: inherit;
 }
 .price {
+  /* Amounts stay in the sans font, also inside serif text. */
+  font-family: var(--font-sans);
   white-space: nowrap;
   font-variant-numeric: tabular-nums;
 }

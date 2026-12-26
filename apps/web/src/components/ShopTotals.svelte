@@ -3,12 +3,19 @@
   import { formatPrice } from '$lib/shop'
   import * as m from '../paraglide/messages.js'
 
-  let { locale, subtotal, shipping, note }: { locale: Locale; subtotal: number; shipping: number | null; note?: string | null } = $props()
+  let { locale, subtotal, shipping, note, short = false }: {
+    locale: Locale
+    subtotal: number
+    shipping: number | null
+    note?: string | null
+    /** Without the subtotal when shipping and total follow, as the book prices stand above. */
+    short?: boolean
+  } = $props()
   const rows = $derived<[string, number][]>(
     shipping === null
       ? [[m.shop_subtotal({}, { locale }), subtotal]]
       : [
-          [m.shop_subtotal({}, { locale }), subtotal],
+          ...(short ? [] : [[m.shop_subtotal({}, { locale }), subtotal] satisfies [string, number]]),
           [m.shop_shipping({}, { locale }), shipping],
           [m.shop_total({}, { locale }), subtotal + shipping],
         ],
