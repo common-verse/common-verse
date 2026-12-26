@@ -118,7 +118,7 @@
         const expressElement = elements.create('expressCheckout', {
           buttonType: { applePay: 'plain' },
           // Only the wallets the association offers, whatever else the Dashboard enables.
-          paymentMethods: { applePay: 'auto', googlePay: 'auto', link: 'never', amazonPay: 'never', paypal: 'never', klarna: 'never' },
+          paymentMethods: { applePay: 'always', googlePay: 'always', link: 'never', amazonPay: 'never', paypal: 'never', klarna: 'never' },
           buttonHeight: 48,
           emailRequired: true,
           shippingAddressRequired: true,
