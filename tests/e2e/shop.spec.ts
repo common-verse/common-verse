@@ -2262,20 +2262,13 @@ test("no payment method is chosen for the buyer; without one the order asks for 
   await expect(hint).toBeEmpty();
 });
 
-test("the checkout leads back to the shop, and amounts have no serifs", async ({
-  page,
-}) => {
+test("amounts in the checkout have no serifs", async ({ page }) => {
   await stubStripe(page, "decline");
   await openCheckout(page);
   for (const price of await page.locator(".price").all())
     expect(
       await price.evaluate((element) => getComputedStyle(element).fontFamily),
     ).toContain("Avenir Next");
-  await page
-    .locator(".checkout-main")
-    .getByRole("link", { name: "Zurück zum Shop" })
-    .click();
-  await expect(page).toHaveURL(/\/shop$/);
 });
 
 test("form and wallet never start two payments at once", async ({ page }) => {

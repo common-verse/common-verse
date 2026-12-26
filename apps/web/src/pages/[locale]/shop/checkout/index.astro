@@ -1,7 +1,5 @@
 ---
 import { PUBLIC_STRIPE_PUBLISHABLE_KEY } from 'astro:env/server'
-import { ArrowLeft } from 'lucide-svelte'
-import { Button } from '$lib/components/ui/button'
 import { Heading } from '$lib/components/ui/heading'
 import { Text } from '$lib/components/ui/text'
 import { isLocale, localizedPath } from '@poetry/i18n'
@@ -67,10 +65,7 @@ const title = t(m.shop_checkout_title)
   <OrderLayout {locale}>
     <CheckoutTotal slot="total" client:load {locale} {view} />
     <CheckoutSummary slot="lines" client:load {locale} {view} {books} {cartPath} />
-    <div class="checkout-title">
-      <Button variant="ghost" size="icon" href={localizedPath(locale, 'shop')} aria-label={t(m.shop_back_to_shop)}><ArrowLeft class="flip-rtl size-6!" aria-hidden="true" /></Button>
-      <Heading level={1}>{title}</Heading>
-    </div>
+    <Heading level={1}>{title}</Heading>
     {!publishableKey || shipping === null ? (
       <Text tone="muted">{t(m.shop_payments_unavailable)}</Text>
     ) : (
@@ -80,8 +75,3 @@ const title = t(m.shop_checkout_title)
     )}
   </OrderLayout>
 </BaseLayout>
-
-<style>
-  /* The arrow's own padding hangs outside, so its tip lines up with the fields. */
-  .checkout-title { display: flex; align-items: center; gap: var(--space-3xs); margin-inline-start: -0.625rem; }
-</style>
