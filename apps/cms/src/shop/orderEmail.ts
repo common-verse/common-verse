@@ -40,6 +40,11 @@ const escape = (text: string) =>
 /** Keeps left-to-right codes and foreign titles in one piece inside right-to-left text. */
 const isolate = (text: string) => `\u2068${text}\u2069`;
 
+const sans = "Inter,-apple-system,'Segoe UI',Roboto,Helvetica,Arial,sans-serif";
+const serif = "Georgia,'Times New Roman',serif";
+const heading =
+  "margin:0 0 12px;font-size:16px;line-height:1.4;font-weight:600";
+
 // The shop keeps each locale's own digits, like the website.
 const formatLocale = (locale: Locale) =>
   locale === "ar"
@@ -99,7 +104,7 @@ export function orderEmail(order: OrderEmail) {
     texts.title,
     intro,
     `${texts.code}: ${code}`,
-    `${texts.status}: ${statusLink}\n${texts.statusHint}`,
+    `${texts.status}: ${statusLink}`,
     [
       `${texts.order}:`,
       ...receipt.lines.map(
@@ -111,7 +116,6 @@ export function orderEmail(order: OrderEmail) {
       ...(receipt.priceNote ? [receipt.priceNote] : []),
     ].join("\n"),
     [`${texts.address}:`, ...addressLines].join("\n"),
-    texts.next,
     [
       "The Poetry Project e.V.",
       ...footer.map(([label, href]) => `${label}: ${href}`),
@@ -119,10 +123,25 @@ export function orderEmail(order: OrderEmail) {
   ].join("\n\n");
 
   const row = (label: string, value: string, style = "") =>
-    `<tr><td align="${start}" style="padding:6px 0;${style}">${label}</td><td align="${end}" style="padding:6px 0;white-space:nowrap;vertical-align:top;${style}">${value}</td></tr>`;
-  const strong = "font-size:18px;font-weight:700;";
-  const heading = (label: string) =>
-    `<h2 style="margin:32px 0 8px;font-size:16px;line-height:1.4;font-weight:700">${escape(label)}</h2>`;
+    `<tr><td align="${start}" style="padding:8px 0 0;${style}">${label}</td><td align="${end}" style="padding:8px 0 0;white-space:nowrap;vertical-align:bottom;${style}">${value}</td></tr>`;
+  const table = (content: string, attributes = "") =>
+    `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0"${attributes}>${content}</table>`;
+  const book = (line: Receipt["lines"][number]) =>
+    table(
+      `<tr><td class="card" style="padding:12px 16px;border:1px solid #dddcdc;border-radius:8px;background-color:#fdfdfc">
+<p align="${start}" style="margin:0;font-family:${serif}"><bdi${line.titleLanguage ? ` lang="${escape(line.titleLanguage)}"` : ""}>${escape(line.title)}</bdi></p>
+${table(
+  row(
+    line.quantity > 1
+      ? `<span class="muted" style="color:#545353;font-size:14px">${number(line.quantity)} × <bdi>${escape(price(line.price))}</bdi></span>`
+      : "",
+    `<strong style="font-weight:600">${escape(price(line.price * line.quantity))}</strong>`,
+  ),
+)}
+</td></tr>`,
+      ` style="margin-bottom:12px;border-collapse:separate"`,
+    );
+  // Fixed copies of the website's colour tokens: email clients know neither variables nor OKLCH.
   const html = `<!doctype html>
 <html lang="${locale}" dir="${direction}">
 <head>
@@ -132,61 +151,60 @@ export function orderEmail(order: OrderEmail) {
 <meta name="supported-color-schemes" content="light dark">
 <title>${escape(subject)}</title>
 <style>
-.muted { color: #5c5c5c; }
-.line td { border-top: 1px solid #dcdcdc; }
-.box { border: 1px solid #dcdcdc; }
 @media (prefers-color-scheme: dark) {
-  .page { background-color: #101010 !important; color: #fdfdfb !important; }
-  .muted, .muted a { color: #b4b4b4 !important; }
-  .line td, .box { border-color: #3c3c3c !important; }
+  .page { background-color: #101010 !important; color: #fdfdfc !important; }
+  .panel { background-color: #222222 !important; }
+  .card { background-color: #2d2d2d !important; border-color: #4a4a4a !important; }
+  .line { border-color: #4a4a4a !important; }
+  .muted { color: #c2c1c2 !important; }
 }
 </style>
 </head>
-<body class="page" style="margin:0;padding:0;background-color:#fdfdfb;color:#101010">
-<table role="presentation" class="page" width="100%" cellpadding="0" cellspacing="0" border="0" dir="${direction}" style="background-color:#fdfdfb;color:#101010">
-<tr><td align="center" style="padding:32px 20px">
-<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="max-width:520px;font-family:Inter,-apple-system,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;font-size:16px;line-height:1.5;font-variant-numeric:tabular-nums">
-<tr><td align="${start}">
-<p dir="ltr" align="${start}" style="margin:0 0 32px;font-size:18px;line-height:1.05;font-weight:800">the<br>poetry<br>project</p>
-<h1 style="margin:0 0 12px;font-family:Georgia,'Times New Roman',serif;font-size:30px;line-height:1.2;font-weight:400">${escape(texts.title)}</h1>
-<p style="margin:0 0 24px">${escape(intro)}</p>
-<table role="presentation" class="box" width="100%" cellpadding="0" cellspacing="0" border="0" style="border-radius:16px;border-collapse:separate">
-<tr><td align="center" style="padding:20px">
-<p class="muted" style="margin:0;font-size:14px">${escape(texts.code)}</p>
-<p dir="ltr" style="margin:4px 0 16px;font-size:28px;line-height:1.3;font-weight:700;letter-spacing:2px">${code}</p>
-<a href="${escape(statusLink)}" style="display:inline-block;padding:12px 20px;border-radius:12px;background-color:#ff3d5e;color:#101010;font-weight:700;text-decoration:none">${escape(texts.status)}</a>
-<p class="muted" style="margin:12px 0 0;font-size:14px">${escape(texts.statusHint)}</p>
+<body class="page" style="margin:0;padding:0;background-color:#fdfdfc;color:#101010">
+${table(
+  `<tr><td align="center" style="padding:32px 16px">
+${table(
+  `<tr><td align="${start}">
+<div dir="ltr" style="display:inline-block;text-align:left;font-size:20px;line-height:1.1;font-weight:800">the<br><span style="display:inline-block;width:2px;height:12px;margin-right:2px;background-color:#ff3d5e"></span>poetry<br>project</div>
+<h1 style="margin:32px 0 8px;font-family:${serif};font-size:26px;line-height:1.2;font-weight:500;color:#ff3d5e">${escape(texts.title)}</h1>
+<p style="margin:0">${escape(intro)}</p>
+<p style="margin:24px 0 16px">${escape(texts.code)} <strong dir="ltr" style="display:inline-block;font-size:20px;font-weight:600;letter-spacing:1px;white-space:nowrap">${code}</strong></p>
+<a href="${escape(statusLink)}" style="display:inline-block;padding:10px 20px;border-radius:6px;background-color:#e11147;color:#fdfdfc;font-weight:600;text-decoration:none">${escape(texts.status)}</a>
 </td></tr>
-</table>
-${heading(texts.order)}
-<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0">
-${receipt.lines
-  .map((line) =>
-    row(
-      `${number(line.quantity)} × <bdi${line.titleLanguage ? ` lang="${escape(line.titleLanguage)}"` : ""}>${escape(line.title)}</bdi>`,
-      escape(price(line.price * line.quantity)),
-    ),
-  )
-  .join("\n")}
-</table>
-<table role="presentation" class="line" width="100%" cellpadding="0" cellspacing="0" border="0" style="margin-top:6px">
-${totals.map(([label, value]) => row(escape(label), escape(value))).join("\n")}
-${row(escape(texts.total), escape(price(order.amount)), strong)}
-</table>
-${receipt.priceNote ? `<p class="muted" style="margin:8px 0 0;font-size:14px">${escape(receipt.priceNote)}</p>` : ""}
-${heading(texts.address)}
+<tr><td style="padding-top:32px">
+${table(
+  `<tr><td class="panel" style="padding:16px;border-radius:12px;background-color:#f0efef">
+<h2 align="${start}" style="${heading}">${escape(texts.order)}</h2>
+${receipt.lines.map(book).join("\n")}
+${table(
+  [
+    ...totals.map(([label, value]) => row(escape(label), escape(value))),
+    `<tr><td colspan="2" class="line" style="height:8px;border-bottom:1px solid #dddcdc;font-size:0;line-height:0">&nbsp;</td></tr>`,
+    row(escape(texts.total), escape(price(order.amount)), "font-weight:600;"),
+  ].join("\n"),
+)}
+${receipt.priceNote ? `<p class="muted" align="${start}" style="margin:12px 0 0;font-size:14px;color:#545353">${escape(receipt.priceNote)}</p>` : ""}
+</td></tr>`,
+  ` style="border-collapse:separate"`,
+)}
+</td></tr>
+<tr><td align="${start}" style="padding-top:32px">
+<h2 style="${heading}">${escape(texts.address)}</h2>
 <p style="margin:0">${addressLines.map((line) => `<bdi>${escape(line)}</bdi>`).join("<br>")}</p>
-<p style="margin:32px 0 0">${escape(texts.next)}</p>
-<p class="muted" style="margin:40px 0 0;font-size:14px"><bdi>The Poetry Project e.V.</bdi><br>${footer
+</td></tr>
+<tr><td align="${start}" style="padding-top:48px;font-size:14px">
+<bdi>The Poetry Project e.V.</bdi><br>${footer
     .map(
       ([label, href]) =>
-        `<a href="${escape(href)}" class="muted" style="text-decoration:underline">${escape(label)}</a>`,
+        `<a href="${escape(href)}" style="color:inherit;text-decoration:underline">${escape(label)}</a>`,
     )
-    .join(" · ")}</p>
-</td></tr>
-</table>
-</td></tr>
-</table>
+    .join(" · ")}
+</td></tr>`,
+  ` style="max-width:520px;font-family:${sans};font-size:16px;line-height:1.5;font-variant-numeric:tabular-nums lining-nums"`,
+)}
+</td></tr>`,
+  ` class="page" dir="${direction}" style="background-color:#fdfdfc;color:#101010"`,
+)}
 </body>
 </html>`;
   return { subject, text, html };
