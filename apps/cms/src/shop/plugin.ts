@@ -9,6 +9,7 @@ import {
   isAdministrator,
 } from "../collections/access";
 import { currencies, products } from "../collections/Products";
+import { withOrderConfirmation } from "./confirmation";
 import { orderLookup } from "./lookup";
 import { codeField } from "./orderCode";
 import {
@@ -115,6 +116,18 @@ const ecommerce = ecommercePlugin({
             : field,
         ),
         codeField("orders"),
+        {
+          name: "confirmationSentAt",
+          type: "date",
+          label: label("confirmation_sent_at"),
+          // Only the confirmation email sets it, through the database adapter.
+          access: { create: () => false, update: () => false },
+          admin: {
+            position: "sidebar",
+            readOnly: true,
+            date: { pickerAppearance: "dayAndTime" },
+          },
+        },
       ],
       endpoints: [...(defaultCollection.endpoints || []), orderLookup],
     }),
@@ -122,7 +135,17 @@ const ecommerce = ecommercePlugin({
   transactions: {
     transactionsCollectionOverride: ({ defaultCollection }) => ({
       ...inShop(defaultCollection, administratorsOnly),
-      fields: [...defaultCollection.fields, codeField("transactions")],
+      fields: [
+        ...defaultCollection.fields,
+        codeField("transactions"),
+        {
+          name: "receipt",
+          type: "json",
+          // Only the payment start sets it, through the database adapter.
+          access: { create: () => false, update: () => false },
+          admin: { hidden: true },
+        },
+      ],
     }),
   },
   payments: {
@@ -159,7 +182,9 @@ export const shop: Plugin = async (config) => {
     endpoints: (result.endpoints || []).map((endpoint) =>
       endpoint.path === "/payments/stripe/initiate"
         ? { ...endpoint, handler: answerRefusedStart(endpoint.handler) }
-        : endpoint,
+        : endpoint.path === "/payments/stripe/confirm-order"
+          ? { ...endpoint, handler: withOrderConfirmation(endpoint.handler) }
+          : endpoint,
     ),
   };
 };

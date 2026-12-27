@@ -1,7 +1,10 @@
 import type { PaymentAdapter } from "@payloadcms/plugin-ecommerce/types";
+import { defaultLocale, isLocale } from "@poetry/i18n";
 import { randomBytes } from "node:crypto";
 import type { PayloadHandler, PayloadRequest } from "payload";
 import type { Stripe } from "stripe";
+import { sendOrderConfirmation } from "./confirmation";
+import type { Receipt } from "./orderEmail";
 
 /** Adds the editor-set Germany rate before the adapter creates the PaymentIntent. */
 export const withFlatShipping = (adapter: PaymentAdapter): PaymentAdapter => ({
@@ -12,9 +15,12 @@ export const withFlatShipping = (adapter: PaymentAdapter): PaymentAdapter => ({
     // A single name (common in wallets) goes in lastName; firstName may stay empty.
     if (!args.data.shippingAddress.lastName?.trim())
       throw new Error("Payment refused: the recipient's name is missing.");
-    const { shippingRate } = await args.req.payload.findGlobal({
+    const requested = args.req.data?.locale;
+    const locale = isLocale(requested) ? requested : defaultLocale;
+    const { shippingRate, priceNote } = await args.req.payload.findGlobal({
       slug: "shop-settings",
       depth: 0,
+      locale,
       req: args.req,
     });
     if (typeof shippingRate !== "number")
@@ -28,13 +34,19 @@ export const withFlatShipping = (adapter: PaymentAdapter): PaymentAdapter => ({
     const { docs } = await args.req.payload.find({
       collection: "products",
       where: { id: { in: items.map(productID).filter((id) => id != null) } },
-      select: { priceInEUR: true, inventory: true },
+      select: {
+        priceInEUR: true,
+        inventory: true,
+        title: true,
+        titleLanguage: true,
+      },
       depth: 0,
       pagination: false,
       req: args.req,
     });
     // The plugin checks stock per line, so repeated lines for one book could oversell.
     const ordered = new Map<number | string, number>();
+    const lines: Receipt["lines"] = [];
     const subtotal = items.reduce((sum, item) => {
       const product = docs.find(({ id }) => id === productID(item));
       const { quantity } = item;
@@ -46,10 +58,16 @@ export const withFlatShipping = (adapter: PaymentAdapter): PaymentAdapter => ({
       if (typeof product.inventory === "number" && total > product.inventory)
         throw new Error("Payment refused: not enough copies in stock.");
       ordered.set(product.id, total);
+      lines.push({
+        title: product.title,
+        titleLanguage: product.titleLanguage ?? null,
+        quantity,
+        price: product.priceInEUR,
+      });
       return sum + product.priceInEUR * quantity;
     }, 0);
     // Settlement compares the PaymentIntent with its transaction, not the cart, so the order total includes shipping.
-    return adapter.initiatePayment({
+    const result = await adapter.initiatePayment({
       ...args,
       data: {
         ...args.data,
@@ -64,6 +82,19 @@ export const withFlatShipping = (adapter: PaymentAdapter): PaymentAdapter => ({
         },
       },
     });
+    const receipt: Receipt = {
+      locale,
+      lines,
+      shipping: shippingRate,
+      priceNote: priceNote ?? null,
+    };
+    await args.req.payload.db.updateOne({
+      collection: "transactions",
+      where: { "stripe.paymentIntentID": { equals: result.paymentIntentID } },
+      data: { receipt },
+      req: args.req,
+    });
+    return result;
   },
 });
 
@@ -335,7 +366,15 @@ export async function confirmPaidOrder({
     limit: 1,
     req,
   });
-  if (!transaction || transaction.order || !transaction.cart) return;
+  if (transaction?.order)
+    // Sends the email if the return page's attempt failed; an error makes Stripe retry.
+    return sendOrderConfirmation(
+      req.payload,
+      typeof transaction.order === "object"
+        ? transaction.order.id
+        : transaction.order,
+    );
+  if (!transaction?.cart) return;
   const cartID =
     typeof transaction.cart === "object"
       ? transaction.cart.id

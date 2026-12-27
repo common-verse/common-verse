@@ -629,12 +629,15 @@ export async function initiatePayment(
   access: CartAccess,
   email: string,
   shippingAddress: ShippingAddress,
+  locale: Locale,
 ): Promise<PaymentStart> {
   const response = await postJSON("/api/payments/stripe/initiate", {
     cartID: access.id,
     secret: access.secret,
     customerEmail: email,
     shippingAddress,
+    // The confirmation email is written in it.
+    locale,
   });
   const data = await response.json().catch(() => null);
   if (response.ok && data?.clientSecret && data?.paymentIntentID)

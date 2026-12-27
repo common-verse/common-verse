@@ -1,5 +1,6 @@
 import type { PaymentAdapter } from "@payloadcms/plugin-ecommerce/types";
 import { afterEach, expect, it, vi } from "vitest";
+import { sendOrderConfirmation } from "./confirmation";
 import {
   confirmPaidOrder,
   syncPaymentStatus,
@@ -7,15 +8,26 @@ import {
   withOrderCode,
 } from "./payments";
 
-afterEach(() => vi.unstubAllGlobals());
+vi.mock("./confirmation");
+
+afterEach(() => {
+  vi.unstubAllGlobals();
+  vi.clearAllMocks();
+});
 
 const items = [
   { product: 1, quantity: 2 },
   { product: { id: 2 }, quantity: 1 },
 ];
 const products = [
-  { id: 1, priceInEUR: 1250, inventory: 2 },
-  { id: 2, priceInEUR: 900, inventory: null },
+  {
+    id: 1,
+    priceInEUR: 1250,
+    inventory: 2,
+    title: "Flucht",
+    titleLanguage: "de",
+  },
+  { id: 2, priceInEUR: 900, inventory: null, title: "شب" },
 ];
 
 function initiate({
@@ -24,9 +36,14 @@ function initiate({
   shippingRate = 450 as number | null,
   cartItems = items as unknown[],
   docs = products as unknown[],
+  locale = undefined as unknown,
 } = {}) {
-  const initiatePayment = vi.fn().mockResolvedValue({ clientSecret: "cs" });
-  const findGlobal = vi.fn().mockResolvedValue({ shippingRate });
+  const started = { clientSecret: "cs", paymentIntentID: "pi_1" };
+  const initiatePayment = vi.fn().mockResolvedValue(started);
+  const updateOne = vi.fn();
+  const findGlobal = vi
+    .fn()
+    .mockResolvedValue({ shippingRate, priceNote: "inkl. MwSt." });
   const find = vi.fn().mockResolvedValue({ docs });
   const adapter = withFlatShipping({ initiatePayment } as never);
   const args = {
@@ -36,15 +53,21 @@ function initiate({
       customerEmail: "reader@example.invalid",
       shippingAddress: { country, lastName },
     },
-    req: { payload: { findGlobal, find } },
+    req: { data: { locale }, payload: { findGlobal, find, db: { updateOne } } },
     transactionsSlug: "transactions",
   } as unknown as Parameters<PaymentAdapter["initiatePayment"]>[0];
-  return { initiatePayment, run: () => adapter.initiatePayment(args) };
+  return {
+    initiatePayment,
+    findGlobal,
+    started,
+    updateOne,
+    run: () => adapter.initiatePayment(args),
+  };
 }
 
 it("charges current product prices plus the flat shipping rate", async () => {
-  const { initiatePayment, run } = initiate();
-  await expect(run()).resolves.toEqual({ clientSecret: "cs" });
+  const { initiatePayment, started, run } = initiate();
+  await expect(run()).resolves.toEqual(started);
   expect(initiatePayment).toHaveBeenCalledWith(
     expect.objectContaining({
       data: expect.objectContaining({
@@ -54,6 +77,35 @@ it("charges current product prices plus the flat shipping rate", async () => {
           items: items.map((item) => expect.objectContaining(item)),
         }),
       }),
+    }),
+  );
+});
+
+it.each([
+  ["fa", "fa"],
+  ["xx", "de"],
+  [undefined, "de"],
+])("keeps what the buyer saw for the email (%s)", async (locale, expected) => {
+  const { findGlobal, updateOne, run } = initiate({ locale });
+  await run();
+  expect(findGlobal).toHaveBeenCalledWith(
+    expect.objectContaining({ locale: expected }),
+  );
+  expect(updateOne).toHaveBeenCalledWith(
+    expect.objectContaining({
+      collection: "transactions",
+      where: { "stripe.paymentIntentID": { equals: "pi_1" } },
+      data: {
+        receipt: {
+          locale: expected,
+          lines: [
+            { title: "Flucht", titleLanguage: "de", quantity: 2, price: 1250 },
+            { title: "شب", titleLanguage: null, quantity: 1, price: 900 },
+          ],
+          shipping: 450,
+          priceNote: "inkl. MwSt.",
+        },
+      },
     }),
   );
 });
@@ -138,10 +190,13 @@ it("confirms a paid order the return page never confirmed", async () => {
   );
 });
 
-it("skips orders that already exist and lets Stripe retry failures", async () => {
+it("only emails orders that already exist and lets Stripe retry failures", async () => {
   const existing = webhook(9);
   await existing.run();
   expect(existing.fetch).not.toHaveBeenCalled();
+  expect(sendOrderConfirmation).toHaveBeenCalledWith(existing.payload, 9);
+  vi.mocked(sendOrderConfirmation).mockRejectedValueOnce(new Error("SMTP"));
+  await expect(existing.run()).rejects.toThrow("SMTP");
   const failing = webhook(null);
   failing.fetch.mockResolvedValue(new Response("{}", { status: 500 }));
   await expect(failing.run()).rejects.toThrow("500");

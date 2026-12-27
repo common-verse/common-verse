@@ -19,7 +19,8 @@ administrators only. See [accounts and permissions](accounts-and-permissions.md)
 - **Orders**: Stripe confirms the payment before an order exists, so every order
   is paid; ship nothing else. Editors see the order code, date, email, amount and
   status. A new order starts as _Paid_; set _Shipped_ once it is posted, or
-  _Cancelled_ / _Refunded_. Payload sends no emails; Stripe sends receipts.
+  _Cancelled_ / _Refunded_. _Confirmation sent on_ shows when the buyer got the
+  [confirmation email](#confirmation-email); if it stays empty, write to them.
 - **Shop settings**: the flat shipping rate within Germany and a price note shown
   under prices and at checkout.
 
@@ -135,6 +136,25 @@ for eight weeks.
 Without JavaScript the form still posts to the page, which reports field errors;
 paying needs Stripe.js, so a quiet note says so and no payment starts.
 
+### Confirmation email
+
+Once an order exists, the CMS emails the buyer in the language they ordered in:
+order code and status link, books, shipping, total, price note, address and links to
+terms, contact and legal notice. It confirms the order and the payment; it is not an
+invoice.
+
+- `apps/cms/src/shop/orderEmail.ts` builds it, `orderEmailTexts.ts` holds the texts,
+  `confirmation.ts` sends it. Subjects start with `[Test]` unless `APP_ENV=prod`.
+- Titles, prices, shipping and price note come from the transaction's hidden `receipt`,
+  saved when payment starts, so later edits to a book do not change the email.
+- The return page and the webhook may both ask for it. `confirmationSentAt` on the order
+  is claimed first, so buyers get one email. If sending fails, the claim is given back and
+  the error logged; only a later webhook for the same payment tries again, so check
+  orders without a date.
+- SEPA buyers get it only when the debit succeeds, days later, and only with
+  [webhooks](#configuration).
+- Without `SMTP_HOST` and `EMAIL_FROM` ([configuration](configuration.md)) nothing is sent.
+
 ## Address suggestions
 
 The street field suggests German addresses from [Photon](https://photon.komoot.io/)
@@ -237,8 +257,8 @@ a detail.
   an electronic receipt confirmation without delay, and can retrieve and save
   the terms
   ([§ 312i Abs. 1 Nr. 1, 3, 4 BGB](https://www.gesetze-im-internet.de/bgb/__312i.html)).
-  Whether Stripe's receipt counts as that confirmation is for the association
-  to decide.
+  The [confirmation email](#confirmation-email) is meant as that confirmation, but
+  SEPA buyers get it late; the association must confirm its content before launch.
 - **Prices**: say whether VAT is included and state shipping costs
   ([§ 6 PAngV](https://www.gesetze-im-internet.de/pangv_2022/__6.html)).
 - **Withdrawal function**: books carry the 14-day withdrawal right
@@ -271,7 +291,8 @@ In the Stripe Dashboard:
    Direct Debit, and disable everything else (PayPal, Klarna, bank transfer and
    other methods). Register the site's domain under payment method domains, or
    the wallet buttons stay hidden.
-4. Enable email receipts for successful payments.
+4. Email receipts for successful payments are optional: the shop sends its own
+   [confirmation](#confirmation-email), so buyers would get two emails.
 
 Locally, forward webhooks with
 `stripe listen --forward-to localhost:3001/api/payments/stripe/webhooks`.
