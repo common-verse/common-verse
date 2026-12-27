@@ -25,6 +25,7 @@ function shop({
       amount: 1700,
       customerEmail: "reader@example.invalid",
       transactions: [4],
+      items: [{ product: { image: { url: "/api/media/file/a.jpg" } } }],
       ...order,
     },
     transactions: transaction,
@@ -33,7 +34,7 @@ function shop({
   const sendEmail = vi.fn();
   const logger = { error: vi.fn() };
   const payload = {
-    config: { email },
+    config: { email, serverURL: "https://cms.example" },
     db: { updateOne },
     findByID: vi.fn(async ({ collection }) => documents[collection]),
     logger,
@@ -57,6 +58,7 @@ it("claims the order, then emails the buyer", async () => {
     expect.objectContaining({
       to: "reader@example.invalid",
       subject: "[Test] Deine Bestellung K7QD-93FA",
+      html: expect.stringContaining("https://cms.example/api/media/file/a.jpg"),
     }),
   );
 });

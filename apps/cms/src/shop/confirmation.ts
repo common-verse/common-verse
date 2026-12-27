@@ -20,7 +20,7 @@ export async function sendOrderConfirmation(
   const order = await payload.findByID({
     collection: "orders",
     id: orderID,
-    depth: 0,
+    depth: 2,
   });
   const [transaction] = order.transactions ?? [];
   if (order.confirmationSentAt || !order.customerEmail || transaction == null)
@@ -34,6 +34,13 @@ export async function sendOrderConfirmation(
   // Orders from before this email existed have no receipt and get none.
   if (!isReceipt(receipt) || !order.code) return;
 
+  // The order's items and the receipt's lines both come from the cart, in the same order.
+  const covers = (order.items ?? []).map(({ product }) => {
+    const image = typeof product === "object" && product?.image;
+    return image && typeof image === "object" && image.url
+      ? new URL(image.url, payload.config.serverURL).href
+      : null;
+  });
   const confirmationSentAt = new Date().toISOString();
   const claimed = await payload.db.updateOne({
     collection: "orders",
@@ -56,6 +63,7 @@ export async function sendOrderConfirmation(
         amount: order.amount ?? 0,
         receipt,
         address: order.shippingAddress ?? {},
+        covers,
         siteURL: process.env.PUBLIC_SITE_URL ?? "http://localhost:4321",
         test: process.env.APP_ENV !== "prod",
       }),

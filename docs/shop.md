@@ -139,7 +139,7 @@ paying needs Stripe.js, so a quiet note says so and no payment starts.
 ### Confirmation email
 
 Once an order exists, the CMS emails the buyer in the language they ordered in:
-order code and status link, books, shipping, total, price note, address and links to
+order code, order steps and status link, books, shipping, total, price note, address and links to
 terms, contact and legal notice. It confirms the order and the payment; it is not an
 invoice.
 
