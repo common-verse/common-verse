@@ -1,0 +1,305 @@
+---
+import { ChevronLeft, ChevronRight } from 'lucide-svelte'
+
+/** One `<li>` for each card in the slot. Up to three small cards fit in a grid instead. */
+interface Props {
+  /** What the dots and the status line call each card. */
+  names: { name: string; lang: string }[]
+  /** Labels of the side buttons; without them, only the dots and swipes turn the page. */
+  previous?: string
+  next?: string
+  labelledby?: string
+  label?: string
+  /** One large card at a time on every screen, as wide as the column the carousel stands in. */
+  single?: boolean
+}
+const { names, previous, next, labelledby, label, single } = Astro.props
+---
+
+<div class:list={['carousel', { single }]} role="group" aria-labelledby={labelledby} aria-label={label}>
+  <div class="row">
+    <ul class="track"><slot /></ul>
+    {previous && <button type="button" class="side previous" aria-label={previous} hidden><ChevronLeft class="flip-rtl" aria-hidden="true" /></button>}
+    {next && <button type="button" class="side next" aria-label={next} hidden><ChevronRight class="flip-rtl" aria-hidden="true" /></button>}
+  </div>
+  <div class="dots" hidden>
+    {names.map(({ name, lang }) => <button type="button" {lang} aria-label={name}></button>)}
+  </div>
+  <p class="sr-only" role="status"></p>
+</div>
+
+<script>
+  // Scrolling, snapping and fading are CSS. This only closes the loop: a copy of the cards on
+  // either side, and a jump by one whole set when scrolling rests too far from the middle.
+  for (const carousel of document.querySelectorAll('.carousel')) {
+    const track = carousel.querySelector<HTMLElement>('.track')!
+    const items = [...track.children] as HTMLElement[]
+    if (items.length < 2) continue
+    const copies = () => items.map((item) => item.cloneNode(true))
+    track.prepend(...copies())
+    track.append(...copies())
+
+    // From one card to the next, unrounded; negative in right-to-left pages, like scrollLeft.
+    const sign = getComputedStyle(track).direction === 'rtl' ? -1 : 1
+    const card = () => sign * (parseFloat(getComputedStyle(items[0]).width) + parseFloat(getComputedStyle(track).columnGap))
+    const period = () => card() * items.length
+    const end = () => sign * (track.scrollWidth - track.clientWidth)
+    let target: number | undefined
+
+    const dots = [...carousel.querySelectorAll<HTMLButtonElement>('.dots button')]
+    const all = [...track.children] as HTMLElement[]
+    /** The place of the first card in view among all cards and copies, and how many are in view. */
+    const first = () => Math.round((target ?? track.scrollLeft) / card())
+    const shown = () => Math.ceil(parseFloat(getComputedStyle(carousel).getPropertyValue('--shown')))
+    const wrap = (index: number) => ((index % items.length) + items.length) % items.length
+    /** From the first card in view to the one in the middle; of two, the first. */
+    const half = () => Math.floor((shown() - 1) / 2)
+    const middle = () => wrap(first() + half())
+
+    let marked = ''
+    const mark = () => {
+      const from = first()
+      const to = from + shown()
+      if (marked === `${from} ${to}`) return
+      marked = `${from} ${to}`
+      const current = middle()
+      dots.forEach((dot, index) => {
+        dot.ariaCurrent = index === current ? 'true' : null
+        dot.toggleAttribute('data-shown', wrap(index - from) < to - from)
+      })
+      // Keyboards and screen readers get the cards in view, then the buttons and the dots.
+      all.forEach((item, index) => {
+        const visible = (index >= from && index < to) || item.contains(document.activeElement)
+        item.ariaHidden = visible ? null : 'true'
+        // For styles that only one of the copies may have, such as the name of a page transition.
+        item.toggleAttribute('data-current', index === from + half())
+        for (const control of item.querySelectorAll('a, button')) {
+          if (visible) control.removeAttribute('tabindex')
+          else control.setAttribute('tabindex', '-1')
+        }
+      })
+    }
+
+    // Screen readers hear the middle card once the row rests, but not on page load.
+    const status = carousel.querySelector<HTMLElement>('[role="status"]')!
+    let announced: number | undefined
+    const announce = () => {
+      const current = middle()
+      if (current === announced) return
+      announced = current
+      status.lang = dots[current].lang
+      status.textContent = dots[current].ariaLabel
+    }
+
+    const center = () => {
+      // The end of a scroll that the next click has already replaced.
+      if (target !== undefined && Math.abs(track.scrollLeft - target) > 2) return
+      target = undefined
+      const sets = (track.scrollLeft - end() / 2) / period()
+      if (Math.abs(sets) > 0.51) {
+        track.scrollLeft -= Math.sign(sets) * period()
+        // At once: until the next scroll event, Tab would still lead to the copies left behind.
+        mark()
+      }
+      announce()
+    }
+    const move = (steps: number) => {
+      let left = (target ?? track.scrollLeft) + steps * card()
+      const position = left / end()
+      if (position < 0 || position > 1) {
+        track.scrollLeft -= Math.sign(steps) * period()
+        left -= Math.sign(steps) * period()
+      }
+      target = left
+      const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches
+      track.scrollTo({ left, behavior: reduced ? 'instant' : 'smooth' })
+      mark()
+    }
+
+    /** Brings a card to the middle the short way round. */
+    const show = (index: number) => {
+      const ahead = wrap(index - middle())
+      if (ahead) move(ahead > items.length / 2 ? ahead - items.length : ahead)
+    }
+
+    // A hand on the row takes over from the buttons.
+    for (const type of ['pointerdown', 'wheel', 'touchstart']) track.addEventListener(type, () => (target = undefined), { passive: true })
+    track.scrollLeft = period()
+    mark()
+    announced = middle()
+    track.addEventListener('scroll', mark, { passive: true })
+    new ResizeObserver(mark).observe(track)
+    if ('onscrollend' in window) track.addEventListener('scrollend', center)
+    else {
+      let timer: ReturnType<typeof setTimeout>
+      track.addEventListener('scroll', () => {
+        clearTimeout(timer)
+        timer = setTimeout(center, 150)
+      })
+    }
+    dots.forEach((dot, index) => dot.addEventListener('click', () => show(index)))
+    carousel.querySelector('.previous')?.addEventListener('click', () => move(-1))
+    carousel.querySelector('.next')?.addEventListener('click', () => move(1))
+    for (const side of carousel.querySelectorAll<HTMLElement>('.side')) side.hidden = false
+    carousel.querySelector<HTMLElement>('.dots')!.hidden = false
+  }
+</script>
+
+<style>
+  .carousel {
+    --shown: 1;
+    --gap: var(--space-sm);
+    /* How far the row reaches past the content; 1rem less than there is, so a scrollbar fits. */
+    --peek: max(var(--space-gutter), min(12rem, (100vw - var(--page-width)) / 2 + var(--space-gutter) - 1rem));
+    /* The neighbours always show at least this much of themselves, so that the row reads as one to move. */
+    --reveal: clamp(2.5rem, 8vw, 5rem);
+    --side: max(var(--peek), var(--reveal) + var(--gap));
+  }
+  .track {
+    display: grid;
+    grid-template-rows: auto 1fr auto;
+    grid-auto-flow: column;
+    grid-auto-columns: calc((100% - (round(up, var(--shown), 1) - 1) * var(--gap)) / var(--shown));
+    column-gap: var(--gap);
+    margin: 0 calc(-1 * var(--peek));
+    padding: var(--space-2xs) var(--side) var(--space-sm);
+    list-style: none;
+    overflow-x: auto;
+    overscroll-behavior-x: contain;
+    scroll-snap-type: x mandatory;
+    scroll-padding-inline: var(--side);
+    scrollbar-width: none;
+    --fade: var(--side);
+    /* Eased by hand: a straight gradient shows an edge where it begins and ends. */
+    mask-image: linear-gradient(
+      to right,
+      transparent,
+      rgb(0 0 0 / 16%) calc(var(--fade) * 0.25),
+      rgb(0 0 0 / 50%) calc(var(--fade) * 0.5),
+      rgb(0 0 0 / 84%) calc(var(--fade) * 0.75),
+      black var(--fade),
+      black calc(100% - var(--fade)),
+      rgb(0 0 0 / 84%) calc(100% - var(--fade) * 0.75),
+      rgb(0 0 0 / 50%) calc(100% - var(--fade) * 0.5),
+      rgb(0 0 0 / 16%) calc(100% - var(--fade) * 0.25),
+      transparent
+    );
+  }
+  .row { position: relative; }
+  /* The neighbours turn the page, over their whole height; on phones and touch screens a swipe does. */
+  .side { display: none; }
+  @media (min-width: 40rem) and (any-hover: hover) {
+    .side:not([hidden]) {
+      position: absolute;
+      inset-block: var(--space-2xs) var(--space-sm);
+      display: grid;
+      place-items: center;
+      /* As far as the neighbour reaches, with the usual gap to the card in view. */
+      inline-size: calc(var(--side) - var(--gap));
+      padding: 0;
+      border: 0;
+      background: none;
+      color: var(--foreground);
+      cursor: pointer;
+      touch-action: manipulation;
+      /* Its edges cannot be seen, so only the icon grows. */
+      --hover-grow: 1;
+    }
+    .side.previous { --inwards: to right; inset-inline-start: calc(-1 * var(--peek)); }
+    .side.next { --inwards: to left; inset-inline-end: calc(-1 * var(--peek)); }
+    .side.previous:dir(rtl) { --inwards: to left; }
+    .side.next:dir(rtl) { --inwards: to right; }
+    .side :global(svg) { position: relative; inline-size: 2rem; block-size: 2rem; transition: scale var(--motion-medium) var(--ease-fade); }
+    /* The page's own colour under the icon, a little stronger when pointed at, while the icon grows.
+       Only opacity and scale move, so nothing is painted again. */
+    .side::before {
+      content: '';
+      position: absolute;
+      inset: 0;
+      background: linear-gradient(
+        var(--inwards),
+        oklch(from var(--background) l c h / 90%),
+        oklch(from var(--background) l c h / 76%) 25%,
+        oklch(from var(--background) l c h / 45%) 50%,
+        oklch(from var(--background) l c h / 14%) 75%,
+        oklch(from var(--background) l c h / 0%)
+      );
+      opacity: 0.4;
+      transition: opacity var(--motion-medium) var(--ease-fade);
+    }
+    .side:is(:hover, :focus-visible)::before { opacity: 0.9; }
+    .side:is(:hover, :focus-visible) :global(svg) { scale: var(--grow-icon); }
+    .side:focus-visible { outline: var(--ring-width) solid var(--ring); outline-offset: calc(-1 * var(--ring-width)); }
+  }
+  .track > :global(li) {
+    display: grid;
+    grid-row: span 3;
+    grid-template-rows: subgrid;
+    row-gap: 0;
+    min-inline-size: 0;
+    scroll-snap-align: start;
+  }
+  .track > :global(li > *) { grid-row: 1 / -1; }
+  .dots:not([hidden]) { display: flex; justify-content: center; }
+  /* A small dot in a target large enough for a finger; the middle one is wider. */
+  .dots button {
+    display: grid;
+    place-items: center;
+    min-inline-size: 1.5rem;
+    block-size: var(--control-size);
+    padding: 0 var(--space-3xs);
+    border: 0;
+    background: none;
+    cursor: pointer;
+    touch-action: manipulation;
+    --hover-grow: var(--grow-icon);
+  }
+  .dots button::before,
+  .dots button::after {
+    content: '';
+    grid-area: 1 / 1;
+    inline-size: 0.5rem;
+    block-size: 0.5rem;
+    border-radius: var(--radius-control);
+    corner-shape: round;
+    background: var(--input);
+    transition: inline-size var(--motion-small) var(--ease-move), opacity var(--motion-small) var(--ease-fade);
+  }
+  /* The active colour lies on top and fades in for the cards in view; the middle one also has a wide dot. */
+  .dots button::after { background: var(--primary); opacity: 0; }
+  .dots button[data-shown]::after { opacity: 1; }
+  .dots button[aria-current]::before, .dots button[aria-current]::after { inline-size: 1.5rem; }
+  .dots button:focus-visible { outline: var(--ring-width) solid var(--ring); outline-offset: calc(-1 * var(--ring-width)); border-radius: var(--radius-control); }
+  @media (forced-colors: active) {
+    .dots button::before { background: ButtonText; }
+    .dots button::after { background: Highlight; }
+  }
+  @media (min-width: 40rem) { .carousel:not(.single) { --shown: 2; } }
+  @media (min-width: 62rem) { .carousel:not(.single) { --shown: 3; } }
+  /* A large card needs the room itself: on phones a narrow piece of its neighbours shows, and
+     beside a text they only stand in the space around the column. */
+  .carousel.single { --gap: var(--space-2xs); --reveal: 1.25rem; }
+  @media (min-width: 56rem) { .carousel.single { --peek: var(--space-gutter); --side: var(--peek); } }
+
+  /* Past the content edge a card shrinks and fades towards the page edge. */
+  @media (prefers-reduced-motion: no-preference) {
+    @supports ((animation-timeline: view()) and (animation-range: entry)) {
+      /* The card moves inside its list item: snapping goes by the scaled box and would drift. */
+      .track > :global(li) { view-timeline: --card inline 0px; }
+      /* Left-to-right only: Chrome mirrors these timelines in right-to-left rows and shrinks the wrong cards. */
+      .track:dir(ltr) > :global(li > *) {
+        animation: card-slide auto linear both;
+        /* A variable, because the minifier would merge it into the shorthand, which browsers reject. */
+        --timeline: --card;
+        animation-timeline: var(--timeline);
+      }
+    }
+  }
+  /* With transform, because scale belongs to the hover. */
+  @keyframes card-slide {
+    entry 0% { transform: scale(0.85); transform-origin: 0% 50%; }
+    entry 100% { transform: none; transform-origin: 0% 50%; }
+    exit 0% { transform: none; transform-origin: 100% 50%; }
+    exit 100% { transform: scale(0.85); transform-origin: 100% 50%; }
+  }
+</style>

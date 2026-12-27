@@ -1,7 +1,7 @@
 import { eventLocationField } from "./locationField";
 import { label } from "@poetry/cms-ui";
 import type { CollectionConfig } from "payload";
-import { eventEditor } from "../utilities/proseEditor";
+import { fullEditor } from "../utilities/proseEditor";
 import { authenticated, publishedOrAuthenticated } from "./access";
 import { collectionPreviewUrl, previewEndpoint } from "./preview";
 import { localeSlugField } from "./slug";
@@ -77,7 +77,7 @@ export const Events: CollectionConfig = {
       type: "richText",
       localized: true,
       required: true,
-      editor: eventEditor,
+      editor: fullEditor,
       admin: {
         className: "event-editor-content",
         components: {

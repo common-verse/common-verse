@@ -110,7 +110,12 @@ async function addToCart(
   { js = true } = {},
 ) {
   await page.goto(path);
-  await page.locator("#quantity").selectOption(quantity);
+  // The page adds one copy; tests that start with more raise the form's value.
+  await page
+    .locator('.add-form [name="quantity"]')
+    .evaluate((input: HTMLInputElement, value) => {
+      input.value = value;
+    }, quantity);
   if (js) await hydrated(page, ".cart-drawer");
   await page.locator(".add-form button").click();
   if (js) await expect(page.locator(".cart-drawer")).toHaveAttribute("open");
@@ -160,12 +165,24 @@ test("German shop lists books with prices, sold-out state and title languages", 
     .getByRole("link", { name: "Shop" })
     .click();
   await expect(page).toHaveURL(/\/shop$/);
-  await expect(page.getByRole("heading", { level: 1 })).toHaveText("Bücher");
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText("Shop");
   const beside = page.locator(".book-card", { hasText: "Sei neben mir" });
   await expect(beside).toContainText("20,00 €");
   await expect(
     page.locator(".book-card", { hasText: "Sold Out Anthology" }),
   ).toContainText("Ausverkauft");
+  await expect(
+    page
+      .locator(".book-card", { hasText: "Sold Out Anthology" })
+      .getByRole("button"),
+  ).toHaveCount(0);
+  // A sold-out book is grey throughout: title and price like the author.
+  const colors = await page
+    .locator(".book-card", { hasText: "Sold Out Anthology" })
+    .locator("h2 a, .book-author, .price")
+    .evaluateAll((parts) => parts.map((part) => getComputedStyle(part).color));
+  expect(colors).toHaveLength(3);
+  expect(new Set(colors).size).toBe(1);
   await expect(page.getByRole("link", { name: "كلمات عابرة" })).toHaveAttribute(
     "dir",
     "rtl",
@@ -185,6 +202,47 @@ test("German shop lists books with prices, sold-out state and title languages", 
   expect(errors).toEqual([]);
 });
 
+test("the whole card opens the book; only its cart button adds it", async ({
+  page,
+}) => {
+  await page.goto("/shop");
+  await hydrated(page, ".cart-drawer");
+  const card = page.locator(".book-card", { hasText: "Sei neben mir" });
+  await expect(card).toContainText("Nour Haddad");
+  await card.getByRole("button", { name: "In den Warenkorb" }).click();
+  await expect(page.locator("#cart-heading")).toHaveText("Warenkorb (1)");
+  await expect(page).toHaveURL(/\/shop$/);
+  await page.keyboard.press("Escape");
+  await card.click({ position: { x: 40, y: 40 } });
+  await expect(page).toHaveURL(/\/shop\/beside-me$/);
+});
+
+test("a long title is shown in full and keeps the cards of a row the same", async ({
+  page,
+}) => {
+  await page.goto("/shop");
+  const card = page.locator(".book-card").first();
+  await card.locator(".book-title a").evaluate((link) => {
+    link.textContent = "Sei neben mir und sieh, was mir geschehen ist ".repeat(
+      4,
+    );
+  });
+  const lines = await card
+    .locator(".book-title")
+    .evaluate((title) =>
+      Math.round(
+        title.clientHeight / parseFloat(getComputedStyle(title).lineHeight),
+      ),
+    );
+  expect(lines).toBeGreaterThan(2);
+  const tops = await page
+    .locator(".book-card .price")
+    .evaluateAll((prices) =>
+      prices.slice(0, 2).map((price) => price.getBoundingClientRect().top),
+    );
+  expect(tops[0]).toBeCloseTo(tops[1], 0);
+});
+
 test("product pages show facts, structured data and missing translations stay missing", async ({
   page,
 }) => {
@@ -196,10 +254,17 @@ test("product pages show facts, structured data and missing translations stay mi
   await expect(page.locator(".book-description")).toHaveText(
     "Book description 101 en",
   );
-  await expect(page.locator(".book-facts")).toContainText("978-3-95732-607-2");
-  await expect(
-    page.getByText("Plus €4.00 shipping within Germany."),
-  ).toBeVisible();
+  await expect(page.locator(".book-header")).toContainText("Nour Haddad");
+  await expect(page.locator(".book-facts .facts li")).toHaveText([
+    "German",
+    "240 pages",
+    "Published 2024",
+    "Publisher Verbrecher Verlag",
+    "ISBN 978-3-95732-607-2",
+  ]);
+  await expect(page.locator(".add-form [name=quantity]")).toBeHidden();
+  expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
+  await expect(page.getByText("plus €4.00 shipping")).toBeVisible();
   const data = JSON.parse(
     (await page.locator('script[type="application/ld+json"]').textContent()) ??
       "{}",
@@ -229,11 +294,21 @@ test("product pages show facts, structured data and missing translations stay mi
   await expect(page.locator(".book-description")).toHaveText(
     "Book description 102 de",
   );
-  await expect(page.getByText("Gemäß § 19 UStG")).toBeVisible();
+  // The VAT note stands in the cart and at checkout only.
+  await expect(page.locator(".book-buy")).toContainText("Versand");
+  await expect(page.getByText("Gemäß § 19 UStG")).toHaveCount(0);
+  // The cover fills the card up to its edge.
+  const [cover, card] = await Promise.all([
+    page.locator(".book-facts img").boundingBox(),
+    page.locator(".book-facts").boundingBox(),
+  ]);
+  expect(cover!.x - card!.x).toBeLessThanOrEqual(1);
+  expect(cover!.y - card!.y).toBeLessThanOrEqual(1);
 
   await page.goto("/en/shop/sold-out");
-  expect(await page.locator(".book-main").innerText()).not.toMatch(/^0+$/m);
-  await expect(page.getByText("Sold out", { exact: true })).toBeVisible();
+  expect(await page.locator(".book-buy").innerText()).not.toMatch(/^0+$/m);
+  await expect(page.locator(".book-cover strong")).toHaveText("Sold out");
+  await expect(page.getByRole("button", { name: "Sold out" })).toBeDisabled();
   await expect(page.locator(".add-form")).toHaveCount(0);
   expect((await page.request.get("/en/shop/missing")).status()).toBe(404);
 });
@@ -271,7 +346,7 @@ test("the list adds a book without JavaScript; the cart page steps, removes and 
   );
   await expect(page).toHaveURL(/status=updated#line-/);
   await expect(line(page, "Sei neben mir").locator("output")).toHaveText("2");
-  await expect(line(page, "Sei neben mir")).toContainText("je 20,00 €");
+  await expect(line(page, "Sei neben mir")).toContainText("2 × 20,00 €");
   await expect(
     line(page, "Sei neben mir").getByRole("button", {
       name: "Ein Exemplar weniger",
@@ -356,7 +431,7 @@ test("adding opens a push drawer from 40rem that Escape closes, returning focus"
   await expect(drawer(page)).toContainText(
     "Zahlungsarten: Karte, Apple Pay, Google Pay, Wero, SEPA-Lastschrift",
   );
-  await expect(drawer(page).locator(".shop-facts .wallet")).toHaveCount(2);
+  await expect(drawer(page).locator(".shop-facts [data-logo]")).toHaveCount(2);
   await expect(page.locator(".cart-fab")).toBeHidden();
   await expectAccessible(page);
 
@@ -589,7 +664,7 @@ test("the drawer steps within stock, removes with an undo row and restores the l
   await book.getByRole("button", { name: "Entfernen" }).click();
   const undo = page.getByRole("button", { name: "Rückgängig" });
   await expect(undo).toBeFocused();
-  await expect(page.locator(".cart-undo span")).toHaveText(
+  await expect(page.locator("[id^=undo-text]")).toHaveText(
     `„${isolated("Nur auf Deutsch")}“ entfernt.`,
   );
   await expect(page.getByText("Dein Warenkorb ist leer.")).toBeVisible();
@@ -637,15 +712,17 @@ test("the shop grid aligns its rows, never scrolls sideways and skips motion whe
     ).toBe(true);
   }
   const prices = await page
-    .locator(".book-price")
+    .locator(".book-card .price:visible")
     .evaluateAll((elements) =>
       elements.map((element) =>
         Math.round(element.getBoundingClientRect().top),
       ),
     );
-  // The four test books fit one row at 1280px; every price sits on the same line.
+  // The four test books stand in pairs at 1280px; the prices of a pair share one line.
   expect(prices).toHaveLength(4);
-  expect(new Set(prices).size).toBe(1);
+  expect(prices[0]).toBe(prices[1]);
+  expect(prices[2]).toBe(prices[3]);
+  expect(prices[2]).toBeGreaterThan(prices[0]);
 
   await page.emulateMedia({ reducedMotion: "reduce" });
   await hydrated(page, ".cart-drawer");
@@ -1354,7 +1431,8 @@ test("a paid order shows its code, payment, address and next steps, and links to
   await expect(page.locator(".order-code-value")).toHaveText(code);
   const facts = page.locator(".order-facts");
   await expect(facts).toContainText(`Bestätigung an${paidEmail}`);
-  await expect(facts).toContainText("ZahlungVisa •••• 4242");
+  await expect(facts).toContainText("ZahlungVisa •••• •••• •••• 4242");
+  await expect(facts.locator('[data-logo="visa"]')).toBeVisible();
   await expect(facts).toContainText("Amira Haddad");
   await expect(facts).toContainText("10999 Berlin");
   await expect(page.locator(".order-steps li")).toHaveText([
@@ -1382,7 +1460,7 @@ test("a paid order shows its code, payment, address and next steps, and links to
   expect(new URL(page.url()).search).toBe("");
   await page.reload();
   await expect(page.locator(".order-code-value")).toHaveText(code);
-  await expect(facts).toHaveText("ZahlungVisa •••• 4242");
+  await expect(facts).toHaveText("ZahlungVisa •••• •••• •••• 4242");
   await expect(page.locator(".order-steps li")).toHaveCount(3);
 
   await hydrated(page, ".order-code");
@@ -1398,7 +1476,6 @@ test("a paid order shows its code, payment, address and next steps, and links to
   await page.getByRole("link", { name: "Status jederzeit abrufen" }).click();
   await expect(page).toHaveURL(`/bestellstatus?code=${orderCode}`);
   await expect(page.locator("#code")).toHaveValue(code);
-  await expect(page.getByText("Aus deinem Link übernommen.")).toBeVisible();
   await page.locator("#email").fill(paidEmail);
   await page.getByRole("button", { name: "Status anzeigen" }).click();
   await expect(page.getByRole("heading", { level: 1 })).toHaveText(
@@ -1430,7 +1507,7 @@ test("a SEPA debit still processing shows its code and the debit, and clears the
     `${orderCode.slice(0, 4)}-${orderCode.slice(4)}`,
   );
   await expect(page.locator(".order-facts-detail")).toHaveText(
-    "IBAN •••• 3000",
+    "IBAN •••• •••• •••• •••• 3000",
   );
   await expect(page.locator(".order-facts")).toContainText("SEPA Direct Debit");
   await expect(page.locator(".order-steps li")).toHaveText([
@@ -1675,7 +1752,8 @@ test("checkout splits summary and form, with the legal facts where the law wants
   await expect(toggle).toContainText("Details ausblenden");
   await expect(summary.locator(".cart-lines")).toContainText("Sei neben mir");
   await expect(facts.locator(".order-book")).toContainText("Sei neben mir");
-  await expect(facts.locator(".order-book")).toContainText("× 1");
+  // One copy needs no quantity.
+  await expect(facts.locator(".order-book")).not.toContainText("×");
   await expect(facts.locator(".order-shipping")).toContainText(
     "Versand (Deutschland)",
   );

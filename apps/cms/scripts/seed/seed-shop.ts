@@ -6,7 +6,7 @@ import path from "node:path";
 import { locales, type Locale } from "@poetry/i18n";
 import { getPayload } from "payload";
 import config from "../../src/payload.config";
-import { assertBulkSeedEnvironment } from "./seed-bulk";
+import { assertLocalDatabase } from "./local-database";
 import {
   emptyLocales,
   productData,
@@ -26,7 +26,7 @@ const priceNote: Record<Locale, string> = {
   ku: "Li gorî § 19 UStG (qanûna bacê ya firotinê ya Almanyayê) baca nirxê zêdekirî nayê hesibandin.",
 };
 
-assertBulkSeedEnvironment();
+assertLocalDatabase();
 const payload = await getPayload({ config });
 const attempt = `shop-${randomUUID()}`;
 const upload = payload.collections.media.config.upload;

@@ -1,4 +1,5 @@
 ---
+import { ChevronRight } from 'lucide-svelte'
 import { Heading } from '$lib/components/ui/heading'
 import { Link } from '$lib/components/ui/link'
 import * as Card from '$lib/components/ui/card'
@@ -67,7 +68,7 @@ const title = m.shop_cart({}, { locale })
 
 <BaseLayout {locale} title={`${title} · ${m.site_title({}, { locale })}`} canonicalPath="shop/cart" noIndex alternateLocales={[]} {notice} noticeFocus={notice?.tone === 'error'} noticeCloseHref={cartPath}>
   <section class="cart">
-    <Heading level={1}>{title}</Heading>
+    <Heading level={1} class="page-title">{title}</Heading>
     {entries.length > 0 && (
       <div class="cart-layout">
         <CartLines {entries} {locale} action={cartPath} />
@@ -82,7 +83,7 @@ const title = m.shop_cart({}, { locale })
     {!view.lines.length && (
       <>
         <p class="empty-message">{m.shop_cart_empty({}, { locale })}</p>
-        <Link variant="standalone" href={localizedPath(locale, 'shop')}>{m.shop_continue({}, { locale })}</Link>
+        <Link variant="standalone" href={localizedPath(locale, 'shop')}>{m.shop_continue({}, { locale })}<ChevronRight class="flip-rtl" aria-hidden="true" /></Link>
       </>
     )}
   </section>

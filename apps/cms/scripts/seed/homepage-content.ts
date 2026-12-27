@@ -7,7 +7,7 @@ export const homepageContent = {
       kind: "poem",
       heading: "Viele Sprachen. Ein Ort, gehört zu werden.",
       description:
-        "Gedichte tragen Geschichten über Grenzen. Entdecke die Stimmen, lerne die Menschen kennen und schreib mit uns.",
+        "Gedichte tragen Geschichten über Grenzen. Manche sind leise, manche wütend, manche voller Hoffnung. Hier kannst du sie in Ruhe lesen, die Menschen dahinter kennenlernen, zu einer Lesung kommen oder in einem Workshop selbst schreiben.",
     },
     sections: [
       {
@@ -25,8 +25,6 @@ export const homepageContent = {
         selectionMode: "manual",
         enabled: true,
         heading: "Die Menschen hinter den Worten",
-        description:
-          "Lerne die Poet*innen und ihre Geschichten in ihren eigenen Worten kennen.",
       },
       {
         id: "homepage-poems",
@@ -87,7 +85,7 @@ export const homepageContent = {
       kind: "poem",
       heading: "Багато мов. Місце, де тебе почують.",
       description:
-        "Вірші несуть історії крізь кордони. Відкривайте голоси, знайомтеся з людьми та пишіть із нами.",
+        "Вірші несуть історії крізь кордони. Одні тихі, інші сердиті, ще інші сповнені надії. Тут їх можна спокійно читати, знайомитися з людьми, які їх написали, прийти на читання або самим писати в майстерні.",
     },
     sections: [
       {
@@ -105,8 +103,6 @@ export const homepageContent = {
         selectionMode: "manual",
         enabled: true,
         heading: "Люди за словами",
-        description:
-          "Знайомтеся з поетами та їхніми історіями, розказаними власними словами.",
       },
       {
         id: "homepage-poems",
@@ -166,7 +162,7 @@ export const homepageContent = {
       kind: "poem",
       heading: "Gelek ziman. Cihek ji bo dengê te.",
       description:
-        "Helbest çîrokan ji sînoran derbas dikin. Dengan nas bike, bi mirovan re hevdîtinê bike û bi me re binivîse.",
+        "Helbest çîrokan ji sînoran derbas dikin. Hin ji wan bêdeng in, hin bi hêrs in, hin tijî hêvî ne. Li vir tu dikarî wan bi aramî bixwînî, mirovên li pişt wan nas bikî, werî xwendinekê an jî di atolyeyekê de bi xwe binivîsî.",
     },
     sections: [
       {
@@ -184,7 +180,6 @@ export const homepageContent = {
         selectionMode: "manual",
         enabled: true,
         heading: "Mirovên li pişt peyvan",
-        description: "Helbestvan û çîrokên wan bi peyvên wan nas bike.",
       },
       {
         id: "homepage-poems",
@@ -244,7 +239,7 @@ export const homepageContent = {
       kind: "poem",
       heading: "Many languages. A place to be heard.",
       description:
-        "Poems carry stories across borders. Discover the voices, meet the people, and write with us.",
+        "Poems carry stories across borders. Some are quiet, some are angry, some are full of hope. Here you can take your time reading them, get to know the people behind them, come to a reading or write your own in a workshop.",
     },
     sections: [
       {
@@ -262,8 +257,6 @@ export const homepageContent = {
         selectionMode: "manual",
         enabled: true,
         heading: "The people behind the words",
-        description:
-          "Meet the authors and discover the stories in their own words.",
       },
       {
         id: "homepage-poems",
@@ -324,7 +317,7 @@ export const homepageContent = {
       kind: "poem",
       heading: "زبان‌های بسیار. جایی برای شنیده‌شدن.",
       description:
-        "شعرها داستان‌ها را از مرزها عبور می‌دهند. صداها را کشف کنید، با آدم‌ها آشنا شوید و با ما بنویسید.",
+        "شعرها داستان‌ها را از مرزها عبور می‌دهند. بعضی آرام‌اند، بعضی خشمگین و بعضی سرشار از امید. اینجا می‌توانید آن‌ها را با آرامش بخوانید، با آدم‌های پشت آن‌ها آشنا شوید، به یک شعرخوانی بیایید یا در یک کارگاه خودتان بنویسید.",
     },
     sections: [
       {
@@ -342,7 +335,6 @@ export const homepageContent = {
         selectionMode: "manual",
         enabled: true,
         heading: "آدم‌های پشت واژه‌ها",
-        description: "با شاعران و داستان‌هایشان از زبان خودشان آشنا شوید.",
       },
       {
         id: "homepage-poems",
@@ -403,7 +395,7 @@ export const homepageContent = {
       kind: "poem",
       heading: "لغات كثيرة. ومكان لنُسمَع.",
       description:
-        "تحمل القصائد الحكايات عبر الحدود. اكتشف الأصوات وتعرّف إلى أصحابها واكتب معنا.",
+        "تحمل القصائد الحكايات عبر الحدود. بعضها هادئ، وبعضها غاضب، وبعضها مليء بالأمل. هنا يمكنك أن تقرأها على مهل، وأن تتعرّف إلى الأشخاص الذين يقفون وراءها، وأن تحضر أمسية قراءة أو تكتب بنفسك في ورشة.",
     },
     sections: [
       {
@@ -421,7 +413,6 @@ export const homepageContent = {
         selectionMode: "manual",
         enabled: true,
         heading: "الأشخاص وراء الكلمات",
-        description: "تعرّف إلى الشعراء وحكاياتهم بكلماتهم الخاصة.",
       },
       {
         id: "homepage-poems",

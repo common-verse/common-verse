@@ -63,8 +63,7 @@
 <svelte:window onpageshow={() => (sent = false)} />
 
 <form bind:this={form} method="post" {action} novalidate onsubmit={submitted}>
-  <Field id="code" label={m.shop_order_code({}, options)} messages={fieldMessages.code} error={errors.code}
-    hint={linked && !errors.code ? m.order_status_from_link({}, options) : m.order_status_code_hint({}, options)}>
+  <Field id="code" label={m.shop_order_code({}, options)} messages={fieldMessages.code} error={errors.code}>
     {#snippet control(attributes)}
       <CodeInput {...attributes} name="code" bind:value={code} placeholder="K7QD-93FA" required autofocus={firstError === 'code'} oncomplete={completed} />
     {/snippet}
@@ -89,7 +88,7 @@
 <style>
   /* Never narrower than on the smallest supported phone: 320px minus the 1rem gutters. */
   form { display: grid; gap: var(--space-2xs); min-inline-size: 18rem; }
-  .status-problem { display: grid; margin-block-start: var(--space-2xs); font-size: var(--font-size-sm); line-height: 1.5; }
+  .status-problem { display: grid; margin-block-start: var(--space-2xs); font-size: var(--font-size-sm); line-height: var(--leading-text); }
   .status-problem p { grid-area: 1 / 1; margin: 0; color: var(--error-text); font-weight: 600; }
   .status-problem p:not([data-active]) { visibility: hidden; }
   /* Focused only so it is read; it is not a control. */

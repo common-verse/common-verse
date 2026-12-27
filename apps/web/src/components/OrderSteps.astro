@@ -1,7 +1,7 @@
 ---
 // The order timeline: the one place with circles; everything else is a squircle.
 import type { OrderLookupStatus } from '@poetry/types'
-import { Check, Clock, Package, Truck, X } from 'lucide-svelte'
+import { ClipboardList, CreditCard, Landmark, Package, Truck, X } from 'lucide-svelte'
 import type { OrderStep } from '../lib/order'
 
 interface Props {
@@ -10,7 +10,7 @@ interface Props {
 }
 
 const { steps, status } = Astro.props
-const icons = { check: Check, clock: Clock, package: Package, truck: Truck, x: X }
+const icons = { order: ClipboardList, card: CreditCard, bank: Landmark, package: Package, truck: Truck, x: X }
 // The current step takes the status colour: paid and shipped succeed, a failed payment is an error.
 const tone = status === 'paid' || status === 'shipped' ? 'success' : status === 'payment_failed' ? 'error' : 'neutral'
 ---
@@ -31,26 +31,34 @@ const tone = status === 'paid' || status === 'shipped' ? 'success' : status === 
 </ol>
 
 <style>
-  .order-steps { --step-tone: var(--foreground); display: grid; margin: 0; padding: 0; list-style: none; }
-  [data-tone='success'] { --step-tone: var(--success); }
-  [data-tone='error'] { --step-tone: var(--error-text); }
+  .order-steps { --step-tone: var(--neutral-banner-foreground); --step-fill: var(--neutral-banner-background); display: grid; margin: 0; padding: 0; list-style: none; }
+  [data-tone='success'] { --step-tone: var(--success); --step-fill: var(--success-banner-background); }
+  [data-tone='error'] { --step-tone: var(--error-text); --step-fill: var(--error-banner-background); }
   li { position: relative; display: flex; gap: var(--space-xs); padding-block-end: var(--space-sm); }
   li:last-child { padding-block-end: 0; }
-  /* The line to the next circle; a border, so forced colours keep it. */
+  /* Each step has one colour, and the line to the next step runs from its own to the next one's:
+     green between reached steps, half green and half grey towards an open one. */
+  li { --line-start: var(--neutral-banner-hover); --line-end: var(--neutral-banner-hover); }
+  [data-state='done'] { --line-start: var(--success); }
+  [data-state='now'] { --line-start: var(--step-tone); }
+  li:has(+ [data-state='done']) { --line-end: var(--success); }
+  li:has(+ [data-state='now']) { --line-end: var(--step-tone); }
   li:not(:last-child)::before {
-    content: ''; position: absolute; inset-block: calc(1.75rem + 2px) 2px; inset-inline-start: calc(0.875rem - 1px); border-inline-start: 2px solid var(--border);
+    content: ''; position: absolute; inset-block: calc(1.75rem + 2px) 2px; inset-inline-start: calc(0.875rem - 1px); inline-size: 2px;
+    background: linear-gradient(var(--line-start) 25%, var(--line-end) 75%);
   }
   .order-step-dot {
     display: grid; flex: none; place-items: center; inline-size: 1.75rem; block-size: 1.75rem;
-    border: 2px solid var(--border); border-radius: 50%; background: var(--background); color: var(--muted-foreground);
+    border: 2px solid var(--neutral-banner-hover); border-radius: 50%; corner-shape: round; background: var(--neutral-banner-background); color: var(--neutral-banner-foreground);
   }
-  [data-state='done'] .order-step-dot { border-color: var(--success); color: var(--success); }
-  [data-state='now'] .order-step-dot, [data-state='stop'] .order-step-dot { border-color: var(--step-tone); color: var(--step-tone); }
+  [data-state='done'] .order-step-dot { border-color: var(--success); background: var(--success-banner-background); color: var(--success); }
+  [data-state='now'] .order-step-dot, [data-state='stop'] .order-step-dot { border-color: var(--step-tone); background: var(--step-fill); color: var(--step-tone); }
   .order-step-text { display: grid; padding-block-start: 2px; }
   .order-step-title { font-weight: 600; }
   .order-step-detail { font-size: var(--font-size-sm); color: var(--muted-foreground); }
-  /* Forced colours drop the tones; the current step keeps a highlighted, thicker circle. */
+  /* Forced colours drop the tones; the current step keeps a highlighted, thicker frame. */
   @media (forced-colors: active) {
+    li:not(:last-child)::before { background: CanvasText; forced-color-adjust: none; }
     [data-state='now'] .order-step-dot, [data-state='stop'] .order-step-dot { border-width: 3px; border-color: Highlight; color: Highlight; }
   }
 </style>

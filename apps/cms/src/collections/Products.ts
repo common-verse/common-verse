@@ -21,6 +21,7 @@ export const euroField = (
   name: string,
   labelKey: "price" | "shipping_rate",
   descriptionKey: "price_help" | "shipping_rate_help",
+  min = 0,
 ) =>
   amountField({
     currenciesConfig: currencies,
@@ -29,6 +30,7 @@ export const euroField = (
       name,
       label: label(labelKey),
       required: true,
+      min,
       admin: { description: label(descriptionKey) },
     },
   });
@@ -75,6 +77,12 @@ export const products: CollectionOverride = ({ defaultCollection }) => {
         type: "select",
         options: languageOptions,
       },
+      {
+        name: "author",
+        label: label("author"),
+        type: "text",
+        admin: { description: label("book_author_help") },
+      },
       slugField({
         overrides: (row) => {
           for (const field of row.fields)
@@ -99,7 +107,8 @@ export const products: CollectionOverride = ({ defaultCollection }) => {
       {
         type: "row",
         fields: [
-          euroField("priceInEUR", "price", "price_help"),
+          // Sold-out books show their price too, so zero is never one.
+          euroField("priceInEUR", "price", "price_help", 1),
           {
             ...inventory,
             admin: { ...inventory.admin, description: label("inventory_help") },

@@ -5,11 +5,17 @@
   background: var(--background);
   color: var(--foreground);
   font-family: var(--font-sans);
-  line-height: 1.6;
+  line-height: var(--leading-text);
 }
 
 * {
   box-sizing: border-box;
+}
+/* Every rounded corner is a squircle; only true circles and dots opt out. */
+*,
+::before,
+::after {
+  corner-shape: squircle;
 }
 html {
   scroll-behavior: smooth;
@@ -25,35 +31,95 @@ body {
   margin: 0;
   min-height: 100vh;
   background: var(--color-paper);
+  /* Lines under links stay whole: browsers recalculate the gaps around letters such as g
+     while a card grows, so gaps would come and go. */
+  text-decoration-skip-ink: none;
 }
 a {
   text-underline-offset: 0.2em;
   text-decoration-thickness: 0.08em;
 }
-:where(a, button, summary, input, select, textarea) {
-  transition:
-    background-color var(--motion-fast) var(--motion-ease),
-    color var(--motion-fast) var(--motion-ease),
-    border-color var(--motion-fast) var(--motion-ease),
-    box-shadow var(--motion-fast) var(--motion-ease),
-    text-decoration-color var(--motion-fast) var(--motion-ease),
-    text-decoration-thickness var(--motion-fast) var(--motion-ease);
+/* A line is always there or never. `Link` always has one; menus, buttons and tiles do not. */
+:where(a:not(p a, dd a)) {
+  text-decoration: none;
+}
+/* The one hover of everything clickable: its whole area grows by about 4px. A link in running
+   text cannot grow, because it may break across lines; its line shows that it is a link. */
+:where(a, button, summary, .hover-grow) {
+  transition: scale var(--motion-medium) var(--ease-fade);
+}
+@media (hover: hover) {
+  :where(a, button, summary, .hover-grow):hover:where(
+      :not(
+        :disabled,
+        [aria-disabled="true"],
+        :has(button:hover, [data-slot="button"]:hover)
+      )
+    ) {
+    scale: var(--hover-grow, var(--grow-label));
+  }
+}
+/* A box with one link: the link lies over the whole box, and the box grows and gets the focus
+   ring instead of the link. Buttons in the box lie above the link with a z-index. */
+.hover-grow {
+  --hover-grow: var(--grow-box);
+  position: relative;
+}
+.hover-grow a[data-slot="link"] {
+  /* Any scale, even 1, would tie the area below to the link instead of the box. */
+  scale: none;
+}
+.hover-grow a[data-slot="link"]::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+}
+.hover-grow:has(a[data-slot="link"]:focus-visible) {
+  outline: var(--ring-width) solid var(--ring);
+  outline-offset: var(--ring-gap);
+}
+.hover-grow a[data-slot="link"][data-variant]:focus-visible {
+  outline: none;
 }
 @layer base {
   a {
     color: inherit;
   }
 }
+/* Controls without a fill also get a background that lies ready and fades in. */
+@layer components {
+  .hover-fade {
+    position: relative;
+    isolation: isolate;
+  }
+  .hover-fade::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    border-radius: inherit;
+    background: var(--hover-fill, var(--accent));
+    opacity: 0;
+    transition: opacity var(--motion-medium) var(--ease-fade);
+  }
+  @media (hover: hover) {
+    .hover-fade:hover:not(:disabled, [aria-disabled="true"])::before {
+      opacity: 1;
+    }
+  }
+}
 /* No double-tap zoom delay on controls. */
 :where(a, button, label, summary) {
   touch-action: manipulation;
 }
-a:hover {
-  text-decoration-thickness: 0.14em;
-}
 :focus-visible {
-  outline: 3px solid var(--color-ring);
-  outline-offset: 4px;
+  outline: var(--ring-width) solid var(--ring);
+  outline-offset: var(--ring-gap);
+}
+/* Text links have no box of their own; their ring is as round as a control. */
+:where(a, summary):focus-visible {
+  border-radius: var(--radius-control);
 }
 .sr-only {
   position: absolute;
@@ -75,8 +141,7 @@ a:hover {
   background: var(--color-ink);
   color: var(--color-paper);
   padding: var(--space-xs) var(--space-sm);
-  border-radius: 0.25rem;
-  corner-shape: squircle;
+  border-radius: var(--radius-control);
 }
 .skip-link:focus {
   transform: translateY(0);
@@ -141,12 +206,9 @@ body::before {
   margin-inline-end: auto;
   font-family: var(--font-serif);
   font-size: var(--font-size-base);
-  font-weight: 700;
+  font-weight: 600;
   text-decoration: none;
   outline: none;
-  transition-property:
-    background-color, border-color, box-shadow, text-decoration-color,
-    text-decoration-thickness;
 }
 .brand:focus-visible {
   box-shadow: 0 2px 0 currentColor;
@@ -157,11 +219,7 @@ nav {
 }
 .site-header nav a {
   padding-block: var(--space-2xs);
-  text-decoration: none;
   white-space: nowrap;
-}
-.site-header nav a:hover {
-  text-decoration: underline;
 }
 .site-header nav a[aria-current] {
   text-decoration: underline;
@@ -200,7 +258,7 @@ html {
       max(0.375rem, env(safe-area-inset-left, 0px));
     border-block-start: 1px solid var(--header-border);
     background: var(--header-background);
-    transition: translate var(--motion-page) var(--motion-ease);
+    transition: translate var(--motion-medium) var(--ease-move);
   }
   .site-header nav a {
     flex: 1 1 0;
@@ -211,11 +269,10 @@ html {
     gap: 2px;
     min-block-size: 3.375rem;
     padding: 0.375rem 0.125rem;
-    border-radius: var(--control-radius);
-    corner-shape: squircle;
+    border-radius: var(--radius-control);
     font-size: clamp(0.6875rem, 3.2cqi, 0.75rem);
     font-weight: 600;
-    line-height: 1.15;
+    line-height: var(--leading-heading);
     letter-spacing: -0.01em;
     text-decoration: none;
     position: relative;
@@ -234,12 +291,11 @@ html {
     inset: 0;
     z-index: -1;
     border-radius: inherit;
-    corner-shape: squircle;
-    background: var(--primary);
+    background: var(--primary-fill);
     view-transition-name: nav-pill;
   }
   .site-header nav a:focus-visible {
-    outline-offset: -3px;
+    outline-offset: calc(-1 * var(--ring-width));
   }
   .nav-icon {
     display: block;
@@ -295,36 +351,23 @@ html {
     padding-block: var(--header-padding-compact);
   }
 }
-.language-trigger {
+/* The same quiet square as the theme button beside it. */
+.language-anchor {
+  display: grid;
   anchor-name: --language-trigger;
-  display: inline-flex;
-  align-items: center;
-  gap: var(--space-3xs);
-  min-block-size: 2.75rem;
-  padding-inline: var(--space-xs) var(--space-2xs);
-  border: 1px solid var(--border);
-  border-radius: var(--control-radius);
-  corner-shape: squircle;
-  background: var(--card);
+}
+.language-trigger {
+  --hover-grow: var(--grow-icon);
+  display: inline-grid;
+  place-items: center;
+  inline-size: 2.75rem;
+  block-size: 2.75rem;
+  padding: 0;
+  border: 0;
+  border-radius: var(--radius-control);
+  background: transparent;
   color: var(--header-foreground);
-  font-family: var(--font-sans);
-  font-size: var(--font-size-sm);
-  font-weight: 600;
   cursor: pointer;
-  white-space: nowrap;
-}
-.language-trigger:hover {
-  background: var(--accent);
-}
-.language-trigger svg {
-  flex-shrink: 0;
-}
-
-.language-chevron {
-  transition: rotate var(--motion-fast) var(--motion-ease);
-}
-:root:has(.language-popover:popover-open) .language-chevron {
-  rotate: 180deg;
 }
 .language-popover {
   position: fixed;
@@ -335,17 +378,16 @@ html {
   overflow-y: auto;
   padding: var(--space-3xs);
   border: 1px solid var(--border);
-  border-radius: var(--panel-radius);
-  corner-shape: squircle;
+  border-radius: var(--radius-card);
   background: var(--popover);
   color: var(--popover-foreground);
   box-shadow: var(--shadow-floating);
   /* Fade only: a moving menu never settles for pointer hit-testing during the entry. */
   opacity: 0;
   transition:
-    opacity var(--motion-fast) var(--motion-ease),
-    overlay var(--motion-fast) allow-discrete,
-    display var(--motion-fast) allow-discrete;
+    opacity var(--motion-small) var(--ease-fade),
+    overlay var(--motion-small) allow-discrete,
+    display var(--motion-small) allow-discrete;
 }
 .language-popover:popover-open {
   opacity: 1;
@@ -392,24 +434,26 @@ html {
   min-block-size: 3rem;
   padding-block: var(--space-3xs);
   padding-inline: var(--space-xs);
-  border-radius: var(--control-radius);
-  corner-shape: squircle;
+  border-radius: var(--radius-control);
   text-decoration: none;
 }
-.language-options a:hover,
-.language-options a:focus-visible {
-  background: var(--muted);
+.language-options a {
+  --hover-grow: var(--grow-box);
+  --hover-fill: var(--muted);
+}
+.language-options a:focus-visible::before {
+  opacity: 1;
 }
 .language-native {
   justify-self: start;
-  line-height: 1.25;
+  line-height: var(--leading-heading);
 }
 .language-translated {
   grid-column: 1;
   justify-self: start;
   color: var(--muted-foreground);
   font-size: var(--font-size-sm);
-  line-height: 1.3;
+  line-height: var(--leading-heading);
 }
 .language-check {
   grid-column: 2;
@@ -417,18 +461,23 @@ html {
 }
 .language-options a[aria-current="page"] {
   background: var(--accent);
-  font-weight: 700;
+  font-weight: 600;
 }
 .language-options a:focus-visible {
-  outline-offset: -3px;
+  outline-offset: calc(-1 * var(--ring-width));
 }
 main {
-  max-width: 72rem;
+  --page-width: 72rem;
+  max-width: var(--page-width);
   min-height: 70vh;
   margin-inline: auto;
-  padding-block: var(--space-lg-xxl);
+  padding-block: var(--space-page) var(--space-section);
   padding-left: max(var(--space-gutter), var(--safe-left));
   padding-right: max(var(--space-gutter), var(--safe-right));
+}
+/* The path belongs to the header; its links bring their own tap height. */
+main:has(.breadcrumbs) {
+  padding-block-start: var(--space-sm);
 }
 .hero {
   max-width: 52rem;
@@ -440,12 +489,12 @@ h4,
 h5,
 h6 {
   font-family: var(--font-serif);
-  line-height: 1.05;
+  line-height: var(--leading-heading);
   text-wrap: balance;
 }
 h1 {
-  margin-block: var(--space-2xs) var(--space-md);
-  font-size: var(--font-size-xxxl);
+  margin-block: 0 var(--space-md);
+  font-size: var(--font-size-xxl);
   font-weight: 500;
 }
 h2 {
@@ -481,20 +530,11 @@ html:has(.page-banners > :not([hidden])) {
   gap: var(--space-lg);
   grid-template-columns: minmax(0, 2fr) minmax(14rem, 1fr);
 }
-.hero-image {
-  display: block;
-  width: 100%;
-  height: auto;
-  max-height: 40rem;
-  margin-block: var(--space-lg);
-  object-fit: cover;
-  border-radius: 0.5rem;
-  corner-shape: squircle;
-}
 .prose {
   white-space: pre-wrap;
   font-family: var(--font-serif);
   font-size: var(--font-size-md);
+  line-height: var(--leading-lead);
 }
 .rich-text {
   white-space: normal;
@@ -514,16 +554,16 @@ html:has(.page-banners > :not([hidden])) {
 .rich-text a {
   text-decoration: underline;
 }
-.rich-text .event-content-image {
+.rich-text .rich-text-image {
   margin: var(--space-lg) 0;
 }
-.rich-text .event-content-image img {
+.rich-text .rich-text-image img {
   display: block;
   max-inline-size: 100%;
   block-size: auto;
-  border-radius: var(--radius-md);
+  border-radius: var(--radius-card);
 }
-.rich-text .event-content-image figcaption {
+.rich-text .rich-text-image figcaption {
   margin-block-start: var(--space-xs);
   font-family: var(--font-sans);
   font-size: var(--font-size-sm);
@@ -546,24 +586,6 @@ html:has(.page-banners > :not([hidden])) {
   padding-block-start: var(--space-lg);
   border-block-start: 1px solid var(--color-soft);
 }
-.content-list {
-  display: grid;
-  gap: var(--space-sm);
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-.content-list article {
-  border-block-start: 1px solid var(--color-soft);
-  padding-block: var(--space-md);
-}
-.content-list h2 {
-  margin-block: 0 var(--space-2xs);
-  font-size: var(--font-size-xl);
-}
-.content-list p {
-  max-width: 46rem;
-}
 footer {
   padding-block: var(--space-lg)
     calc(var(--space-lg) + env(safe-area-inset-bottom, 0px));
@@ -579,6 +601,8 @@ footer {
     order: 3;
     width: 100%;
   }
+}
+@media (max-width: 51.99rem) {
   .content-grid {
     grid-template-columns: 1fr;
   }
@@ -595,94 +619,82 @@ footer {
 }
 
 /* Homepage: a quiet reading space, with the poem as the visual centre. */
-.homepage {
-  max-width: 76rem;
-  padding-block: var(--space-lg-xl) var(--space-xl);
+main.homepage {
+  --page-width: 76rem;
 }
 .home-feature {
   display: grid;
-  gap: var(--space-lg-xl);
-  padding-block-end: var(--space-xl-xxl);
-  align-items: center;
+  gap: var(--space-md);
 }
 .home-feature h1 {
-  font-size: var(--font-size-xxxl);
-  line-height: 1.09;
-  margin-block: var(--space-sm) var(--space-md);
-  max-width: 12ch;
+  margin-block: 0;
 }
 .home-feature .lede {
+  max-width: 40ch;
+}
+/* Text and feature share one rhythm: same lines, same step between the parts,
+   measured from letter to letter. */
+.home-feature-intro,
+.featured-poem,
+.featured-poem > div,
+.featured-event {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  align-content: start;
+  gap: var(--space-md);
+}
+.home-feature > * > [data-variant="standalone"] {
+  justify-self: start;
+  line-height: var(--leading-heading);
+}
+.home-feature :is(p.lede, blockquote) {
   font-size: var(--font-size-md);
-  max-width: 36ch;
-  margin-block-end: var(--space-md-lg);
+  line-height: var(--leading-lead);
 }
-.feature-note {
-  font-size: var(--font-size-sm);
-  margin-block: 0 var(--space-sm-md);
-  color: var(--secondary-text);
-  font-weight: 600;
+.home-feature :is(.lede, blockquote, h2) {
+  margin: 0;
+  text-box: trim-both cap alphabetic;
 }
-.secondary-link {
-  color: var(--secondary-text);
-  display: block;
-  width: fit-content;
-  padding-block: var(--space-xs);
-  margin-block-start: var(--space-2xs);
+/* The featured poem, event or announcement stands out on a quiet grey. */
+.featured-poem,
+.featured-event {
+  --secondary: var(--card);
+  background: var(--featured);
+  color: var(--foreground);
 }
 .featured-poem {
-  background: var(--color-white);
-  padding: var(--space-md-lg);
-  border-radius: 1rem 1rem 3rem 1rem;
-  corner-shape: squircle;
+  padding: var(--space-panel);
+  border-radius: var(--radius-card);
   box-shadow: var(--shadow-card);
   min-width: 0;
 }
 .featured-poem h2 {
   font-size: var(--font-size-lg);
-  margin-block: var(--space-sm);
-  line-height: 1.35;
 }
 .featured-poem blockquote {
   font-family: var(--font-serif);
-  font-size: var(--font-size-lg);
-  line-height: 1.6;
-  margin: 0;
   white-space: pre-wrap;
 }
-.feature-author {
-  font-weight: 600;
-  margin-block: var(--space-md) var(--space-3xs);
-}
-.feature-read {
-  display: inline-block;
-  padding-block: var(--space-2xs);
-}
 .featured-event {
-  padding: var(--space-md);
-  background: var(--color-white);
-  border-radius: 1rem;
-  corner-shape: squircle;
+  padding: var(--space-panel);
+  border-radius: var(--radius-card);
 }
 .featured-event h2 {
   font-size: var(--font-size-xl);
-  line-height: 1.2;
-}
-.featured-event .feature-note {
-  margin-block-start: var(--space-md);
+  line-height: var(--leading-heading);
 }
 .home-section {
-  padding-block: var(--space-section);
+  margin-block-start: var(--space-section);
   scroll-margin-block-start: var(--space-lg);
 }
 .home-section h2 {
-  font-size: var(--font-size-xxl);
-  line-height: 1.18;
+  font-size: var(--font-size-xl);
   margin-block: 0 var(--space-sm);
   inline-size: 100%;
 }
 .home-section h3 {
   font-size: var(--font-size-lg);
-  line-height: 1.35;
+  line-height: var(--leading-heading);
   margin-block: var(--space-sm) var(--space-2xs);
 }
 .home-section p {
@@ -690,9 +702,8 @@ footer {
 }
 .section-introduction {
   background: var(--color-white);
-  padding: var(--space-md-xl);
-  border-radius: 1.25rem;
-  corner-shape: squircle;
+  padding: var(--space-panel);
+  border-radius: var(--radius-card);
 }
 .introduction-layout {
   display: grid;
@@ -700,28 +711,176 @@ footer {
   align-items: center;
 }
 .section-prose {
+  margin-block-end: var(--space-sm);
   font-size: var(--font-size-md);
-  line-height: 1.8;
+  line-height: var(--leading-lead);
   white-space: pre-wrap;
 }
 .section-heading {
-  display: flex;
-  flex-direction: column;
-  align-items: stretch;
-  gap: var(--space-3xs);
   margin-block-end: var(--space-md);
-}
-.section-heading > div {
-  flex: 1;
-  min-inline-size: 0;
 }
 .section-heading p {
   margin-block: var(--space-2xs);
 }
-.text-link {
-  display: inline-block;
-  padding-block: var(--space-xs);
-  flex-shrink: 0;
+.collection-intro {
+  margin-block: 0 var(--space-md);
+}
+.collection-intro > p {
+  margin: 0;
+  max-inline-size: 36ch;
+  font-size: var(--font-size-md);
+  line-height: var(--leading-lead);
+}
+.collection-intro:not(:has(img)) > p {
+  max-inline-size: 55ch;
+}
+.section-intro {
+  --editorial-image-ratio: 2 / 1;
+}
+.section-intro:has(img) > p {
+  font-size: var(--font-size-md);
+  line-height: var(--leading-lead);
+}
+.section-intro > p + figure {
+  margin-block-start: var(--space-sm);
+}
+.section-intro:has(img) {
+  margin-block-start: var(--space-sm);
+}
+/* A book in an order: the shop's card in small, with the cover up to its edge.
+   Title and author have a line each; the last row, with the price, stands at the bottom. */
+.book-line {
+  --book-line-cover: 7rem;
+  display: flex;
+  flex-direction: column;
+  align-items: start;
+  gap: var(--space-3xs);
+  position: relative;
+  isolation: isolate;
+  overflow: clip;
+  min-block-size: 9rem;
+  overflow-wrap: anywhere;
+  padding: var(--space-xs) var(--space-sm);
+  padding-inline-start: calc(var(--book-line-cover) + var(--space-sm));
+  border: 1px solid var(--border);
+  border-radius: var(--radius-card-small);
+  background: var(--card);
+  box-shadow: var(--shadow-card);
+}
+.book-line-cover {
+  position: absolute;
+  inset-block: 0;
+  inset-inline-start: 0;
+  inline-size: var(--book-line-cover);
+  background: var(--shelf);
+}
+.book-line-cover img {
+  display: block;
+  inline-size: 100%;
+  block-size: 100%;
+  object-fit: cover;
+}
+.book-line-title {
+  font-family: var(--font-serif);
+  line-height: var(--leading-heading);
+}
+.book-line-meta {
+  color: var(--muted-foreground);
+  font-size: var(--font-size-sm);
+}
+.book-line-price {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--space-2xs);
+  inline-size: 100%;
+  margin: auto 0 0;
+  font-weight: 600;
+}
+.book-line-price .book-line-meta {
+  font-weight: 400;
+}
+.book-line-price .price {
+  margin-inline-start: auto;
+}
+/* The line stays compact; the tap area extends to 44px. */
+/* Beside the text, an info card stays in view until the text ends, on every page. */
+@media (min-width: 52rem) {
+  aside.info-card,
+  aside:has(> .info-card) {
+    position: sticky;
+    inset-block-start: 8rem;
+  }
+  aside.info-card {
+    max-block-size: calc(100dvh - 9rem);
+    overflow-y: auto;
+  }
+}
+/* Above or below the text, an info card is no box: both share one edge. */
+@media (max-width: 51.99rem) {
+  .info-card[data-slot="card"] {
+    max-inline-size: none;
+    border-inline: 0;
+    border-radius: 0;
+    background: none;
+    box-shadow: none;
+  }
+  .info-card > [data-slot] {
+    padding-inline: 0;
+  }
+}
+/* On phones a tinted box runs from edge to edge and its content shares one
+   edge with the text around it. The colour is painted outside the box, so nothing scrolls.
+   `[class]` lets this win over the styles of the single pages. */
+@media (max-width: 47.99rem) {
+  main
+    :is(
+      .featured-poem,
+      .featured-event,
+      .section-introduction,
+      .section-newsletter,
+      .poem-author,
+      .author-no-poems,
+      .empty-state
+    )[class] {
+    --box: var(--featured);
+    padding-inline: 0;
+    border-radius: 0;
+    background: none;
+    border-image: conic-gradient(var(--box) 0 0) fill 0 / 0 / 0 100vw;
+    box-shadow: none;
+  }
+  main .section-introduction[class] {
+    --box: var(--card);
+  }
+  main .section-newsletter[class] {
+    --box: var(--newsletter-background);
+  }
+  main .poem-author[class] {
+    --box: var(--accent);
+  }
+  main :is(.author-no-poems, .empty-state)[class] {
+    --box: var(--muted);
+  }
+}
+/* A heading with the link to its overview at the end of the line. */
+.heading-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3xs) var(--space-sm);
+}
+.heading-row .ui-heading {
+  flex: 1 1 9rem;
+  margin-block: 0;
+}
+/* On phones the link stands below the title rather than squeezing it. */
+@media (max-width: 40rem) {
+  .heading-row .ui-heading {
+    flex-basis: 100%;
+  }
 }
 .participation-grid,
 .event-list {
@@ -731,58 +890,41 @@ footer {
   display: grid;
   gap: var(--space-md);
 }
-.section-events {
-  border-block-start: 1px solid var(--color-soft);
-}
 .event-list {
   gap: 0;
 }
-.event-list article {
-  display: grid;
-  gap: var(--space-2xs) var(--space-lg);
-  padding-block: var(--space-md);
+/* The line between the rows stays still when a row grows. */
+.event-list > li {
   border-block-start: 1px solid var(--color-soft);
 }
-.event-date {
-  font-weight: 600;
-  max-width: 20ch;
-  font-size: var(--font-size-sm);
+.event-list article {
+  padding-block: var(--space-md);
 }
-.event-copy h3 {
-  margin-block: var(--space-2xs);
-  font-size: var(--font-size-lg);
+.event-list h3 {
+  margin-block: 0 var(--space-2xs);
+  color: var(--primary);
+  font-size: max(1.5rem, var(--font-size-lg));
 }
-.event-copy p {
-  margin-block: var(--space-2xs);
-}
-.event-details {
-  align-self: center;
-  padding-block: var(--space-xs);
-  width: fit-content;
+.event-list p {
+  margin-block: var(--space-2xs) 0;
 }
 .participation-grid {
   margin-block-start: var(--space-lg);
 }
 .participation-grid > li {
   padding: var(--space-md);
-  border-radius: 0.75rem;
-  corner-shape: squircle;
-  background: var(--color-white);
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-card);
 }
 .participation-grid h3 {
   margin-block: 0 var(--space-sm);
 }
-.participation-grid h3 a {
-  display: inline-block;
-  padding-block: 0.3rem;
-}
 .section-newsletter {
   background: var(--newsletter-background);
   color: var(--newsletter-foreground);
-  border-radius: 1.25rem;
-  corner-shape: squircle;
-  padding: var(--space-md-xl);
-  margin-block: var(--space-sm) var(--space-lg);
+  border-radius: var(--radius-card);
+  padding: var(--space-xl) var(--space-lg);
 }
 .newsletter-layout {
   display: flex;
@@ -790,19 +932,22 @@ footer {
   gap: var(--space-md);
   align-items: start;
 }
-.newsletter-link {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  min-height: 3rem;
-  padding: var(--space-xs) var(--space-md);
-  background: var(--primary);
-  color: var(--primary-foreground);
-  border-radius: var(--control-radius);
-  corner-shape: squircle;
-  font-weight: 600;
-  text-align: center;
-  flex-shrink: 0;
+/* Fills each line before it wraps, so a short text stays on one line. */
+.newsletter-layout > div {
+  flex: 1;
+  min-inline-size: 0;
+}
+.newsletter-layout h2 {
+  font-size: var(--font-size-xl);
+  margin-block-end: var(--space-2xs);
+  text-wrap: pretty;
+}
+.newsletter-layout p {
+  max-width: none;
+  margin: 0;
+  font-size: var(--font-size-base);
+  line-height: var(--leading-text);
+  text-wrap: pretty;
 }
 .section-newsletter :focus-visible {
   outline-color: var(--newsletter-foreground);
@@ -840,7 +985,7 @@ footer {
 @media (min-width: 48rem) {
   .site-header {
     --header-padding-expanded: var(--space-xs);
-    gap: var(--space-md-lg);
+    gap: var(--space-md);
   }
   .site-header .brand {
     --brand-logo-size: 4.25rem;
@@ -852,33 +997,41 @@ footer {
   }
   .home-feature.has-feature {
     grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr);
-    gap: var(--space-lg-xxl);
+    gap: var(--space-lg) var(--space-xl);
     align-items: start;
   }
-  .home-feature.has-feature .home-feature-intro {
-    padding-block-start: var(--space-md);
+  /* The title runs across the page; text and feature share the row below. */
+  .home-feature.has-feature > .ui-heading {
+    grid-column: 1 / -1;
   }
   .introduction-layout.has-image {
     grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
     gap: var(--space-xl);
   }
-  .section-heading {
-    flex-direction: row;
-    align-items: end;
-    justify-content: space-between;
-    gap: var(--space-lg);
+  /* The picture shares its row with the description only. */
+  .section-intro:has(> p):has(img) {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    gap: var(--space-xl);
+    align-items: start;
   }
-  .event-list article {
-    grid-template-columns: minmax(8rem, 0.6fr) minmax(0, 2fr) auto;
+  /* The first line starts level with the top edge of the picture. */
+  .section-intro:has(img) > p {
+    text-box: trim-start cap alphabetic;
+  }
+  .section-intro > p + figure {
+    margin-block-start: 0;
   }
   .participation-grid {
     grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+  .section-newsletter {
+    padding-block: var(--space-xl);
   }
   .newsletter-layout {
     flex-direction: row;
     align-items: center;
     justify-content: space-between;
-    gap: var(--space-xl);
   }
 }
 @media (max-width: 24rem) {
@@ -905,7 +1058,7 @@ footer {
 .featured-layout {
   display: grid;
   align-items: start;
-  gap: var(--space-md-lg);
+  gap: var(--space-md);
 }
 @media (min-width: 48rem) {
   .featured-layout:has(> figure) {
@@ -917,8 +1070,9 @@ footer {
 }
 
 .events-page {
-  --event-date-width: 10rem;
-  --event-column-gap: var(--space-md-lg);
+  /* The longest date with its time stays on one line. */
+  --event-date-width: 16.5rem;
+  --event-column-gap: var(--space-md);
 }
 .events-page :is(.event-summary, .hero-introduction, .hero-copy) .ui-heading {
   color: var(--primary);
@@ -926,8 +1080,8 @@ footer {
 .events-page .event-summary .ui-heading {
   view-transition-class: event-text;
   margin-block: 0 var(--space-md);
-  font-size: var(--font-size-xxxl);
-  line-height: 1.12;
+  font-size: var(--font-size-xxl);
+  line-height: var(--leading-heading);
   font-weight: 500;
 }
 .events-page .event-summary {
@@ -938,21 +1092,35 @@ footer {
   margin: 0;
   max-inline-size: 55ch;
   font-size: var(--font-size-md);
-  line-height: 1.6;
+  line-height: var(--leading-lead);
 }
 /* Scale width with type to keep identical line breaks during the transition. */
 .events-page .event-row-copy .ui-heading {
-  inline-size: 56%;
-  font-size: calc(var(--font-size-xxxl) * 0.56);
+  inline-size: min(75%, 54rem * 0.75);
+  font-size: calc(var(--font-size-xxl) * 0.75);
   margin-block-end: var(--space-xs);
+}
+.events-page .event-row-copy {
+  max-inline-size: none;
 }
 .events-page .event-row-copy p {
   inline-size: 75%;
   font-size: calc(var(--font-size-md) * 0.75);
 }
+/* 75% of the event page's text column, two thirds of the whole row. */
+@media (min-width: 48.001rem) {
+  .events-page .event-row-copy p {
+    inline-size: calc(
+      (
+          100% + var(--event-date-width) + var(--event-column-gap) -
+            var(--space-lg)
+        ) *
+        0.5
+    );
+  }
+}
 @media (max-width: 48rem) {
   .events-page {
-    --event-date-width: 8rem;
     --event-column-gap: var(--space-sm);
   }
 }
@@ -961,7 +1129,7 @@ footer {
     --event-date-width: 0px;
     --event-column-gap: 0px;
   }
-  .events-page .event-row-link {
+  .events-page .event-row {
     gap: var(--space-sm);
   }
 }
@@ -970,8 +1138,7 @@ footer {
   min-block-size: 2.75rem;
   padding-inline: var(--space-xs);
   border: 1px solid var(--input);
-  border-radius: var(--control-radius);
-  corner-shape: squircle;
+  border-radius: var(--radius-control);
   background: var(--background);
   color: var(--foreground);
   font: inherit;
@@ -996,7 +1163,7 @@ footer {
     mix-blend-mode: normal;
   }
   &::view-transition-new(root) {
-    animation: theme-reveal var(--motion-theme) var(--motion-ease) both;
+    animation: theme-reveal var(--motion-large) var(--ease-move) both;
   }
 }
 /* The toggle sets --theme-origin-x/y to its centre before each switch. */
@@ -1012,10 +1179,10 @@ footer {
 }
 @media (prefers-reduced-motion: reduce) {
   :root:active-view-transition-type(theme)::view-transition-old(root) {
-    animation: theme-fade-out var(--motion-page) ease both;
+    animation: theme-fade-out var(--motion-medium) var(--ease-fade) both;
   }
   :root:active-view-transition-type(theme)::view-transition-new(root) {
-    animation: theme-fade-in var(--motion-page) ease both;
+    animation: theme-fade-in var(--motion-medium) var(--ease-fade) both;
   }
 }
 @keyframes theme-fade-in {
@@ -1050,11 +1217,12 @@ html[data-cart-transition] .book-card {
 
 /* Poems and authors: the pink bar of the logo's indent marks where a poem starts. */
 :root {
-  --verse-line-height: 1.65;
+  --leading-verse: 1.65;
 }
 :lang(ar),
 :lang(fa) {
-  --verse-line-height: 2;
+  --leading-lead: 1.8;
+  --leading-verse: 2;
 }
 :is(.excerpt, .poem-verse) {
   font-family: var(--font-serif);
@@ -1066,45 +1234,22 @@ html[data-cart-transition] .book-card {
   padding-inline-start: 1.25em;
   text-indent: -1.25em;
 }
-.poem-note {
-  display: flex;
-  align-items: center;
-  gap: var(--space-2xs);
-  font-size: var(--font-size-sm);
-  color: var(--muted-foreground);
-}
-.poem-note svg {
-  flex: none;
-  inline-size: 1.15em;
-  block-size: 1.15em;
-}
-.collection-intro {
-  max-inline-size: 36ch;
-  font-family: var(--font-serif);
-  font-size: var(--font-size-md);
-  line-height: 1.45;
-}
-.collection-count {
-  margin-block: var(--space-md) var(--space-sm);
-  font-size: var(--font-size-sm);
-  color: var(--muted-foreground);
-}
-/* Cards in a row share title, byline, excerpt and note rows. */
+/* Cards in a row share title, tags and excerpt rows. */
 .poem-cards {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
-  gap: 0 var(--space-sm);
+  gap: 0 var(--space-xs);
   margin: 0;
   padding: 0;
   list-style: none;
 }
 .poem-cards > li {
   display: grid;
-  grid-row: span 4;
+  grid-row: span 3;
   grid-template-rows: subgrid;
   row-gap: 0;
   min-inline-size: 0;
-  padding-block-end: var(--space-sm);
+  padding-block-end: var(--space-xs);
 }
 @media (min-width: 40rem) {
   .poem-cards {
@@ -1114,9 +1259,6 @@ html[data-cart-transition] .book-card {
 @media (min-width: 62rem) {
   .poem-cards {
     grid-template-columns: repeat(3, minmax(0, 1fr));
-  }
-  .poem-cards.compact {
-    grid-template-columns: repeat(4, minmax(0, 1fr));
   }
 }
 .pagination ul {
@@ -1134,16 +1276,13 @@ html[data-cart-transition] .book-card {
   min-inline-size: 2.75rem;
   min-block-size: 2.75rem;
   padding-inline: var(--space-2xs);
-  border-radius: var(--control-radius);
-  corner-shape: squircle;
+  border-radius: var(--radius-control);
   font-weight: 600;
   text-decoration: none;
 }
-.pagination a:hover {
-  background: var(--accent);
-}
 .pagination a[aria-current] {
-  background: var(--primary);
+  --hover-fill: transparent;
+  background: var(--primary-fill);
   color: var(--primary-foreground);
 }
 .empty-state {
@@ -1154,8 +1293,7 @@ html[data-cart-transition] .book-card {
   padding: var(--space-xl) var(--space-sm);
   text-align: center;
   background: var(--muted);
-  border-radius: var(--panel-radius);
-  corner-shape: squircle;
+  border-radius: var(--radius-card);
 }
 .empty-state svg {
   inline-size: min(14rem, 70%);
@@ -1171,7 +1309,19 @@ html[data-cart-transition] .book-card {
 .flip-rtl:dir(rtl) {
   transform: scaleX(-1);
 }
-/* Author cards share tile, name, country and count rows from two columns. */
+/* The arrow of a link to another page moves a step ahead when pointed at. */
+a[data-variant="standalone"] > .flip-rtl {
+  transition: translate var(--motion-small) var(--ease-move);
+}
+@media (hover: hover) {
+  a[data-variant="standalone"]:hover > .flip-rtl {
+    translate: var(--space-3xs);
+  }
+  a[data-variant="standalone"]:hover > .flip-rtl:dir(rtl) {
+    translate: calc(-1 * var(--space-3xs));
+  }
+}
+/* Author cards share picture, name and tag rows from two columns. */
 .author-cards {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
@@ -1184,13 +1334,22 @@ html[data-cart-transition] .book-card {
   display: grid;
   min-inline-size: 0;
 }
+/* Neighbouring drawn figures stand on different colours. */
+.author-cards > li:nth-child(3n + 2),
+.avatar-tone-2 {
+  --avatar-background: var(--avatar-background-2);
+}
+.author-cards > li:nth-child(3n),
+.avatar-tone-3 {
+  --avatar-background: var(--avatar-background-3);
+}
 @media (min-width: 30rem) {
   .author-cards {
     grid-template-columns: repeat(2, minmax(0, 1fr));
     row-gap: 0;
   }
   .author-cards > li {
-    grid-row: span 4;
+    grid-row: span 3;
     grid-template-rows: subgrid;
     padding-block-end: var(--space-xs);
   }

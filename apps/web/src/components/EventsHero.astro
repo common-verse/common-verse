@@ -1,0 +1,71 @@
+---
+import { recordPath, localizedPath, type Locale } from '@poetry/i18n'
+import type { Event } from '@poetry/types'
+import EventFacts from '$lib/components/sections/EventFacts.svelte'
+import { Heading } from '$lib/components/ui/heading'
+import { Link } from '$lib/components/ui/link'
+import { eventRelativeDate } from '$lib/event-date'
+import { mediaObject } from '$lib/homepage'
+import * as m from '../paraglide/messages.js'
+import Carousel from './Carousel.astro'
+
+interface Props {
+  events: Event[]
+  locale: Locale
+  title: string
+  introduction?: string
+  cmsUrl: string
+  now: Date
+}
+const { events, locale, title, introduction, cmsUrl, now } = Astro.props
+const slides = events.map((event) => ({
+  event,
+  media: mediaObject(event.image),
+  status: eventRelativeDate(event.startDate, locale, now),
+}))
+---
+
+<section class:list={['events-hero', { 'without-features': !events.length }]} aria-labelledby="events-heading">
+  <header class="hero-introduction">
+    <Heading level={1} variant="display" id="events-heading">{title}</Heading>
+    {introduction && <p>{introduction}</p>}
+  </header>
+  {events.length > 0 && <div class="hero-events">
+    <Carousel single names={events.map((event) => ({ name: event.title, lang: locale }))} label={m.events_featured({}, { locale })}>
+      {slides.map(({ event, media, status }, index) => <li data-current={index === 0 ? '' : undefined}>
+        <article class="hero-slide hover-grow">
+          {media?.url && <img src={new URL(media.url, cmsUrl).href} alt={media.alt} width={media.width ?? 1200} height={media.height ?? 800} loading={index === 0 ? 'eager' : 'lazy'} decoding="async" style={`--morph: event-image-${event.id}`} />}
+          <div class="hero-copy">
+            {status && <span class="hero-status">{status}</span>}
+            <Heading level={2} style={`--morph: event-title-${event.id}`}>
+              <Link variant="heading" href={localizedPath(locale, recordPath('events', event, locale))}>{event.title}</Link>
+            </Heading>
+            {event.description && <p style={`--morph: event-description-${event.id}`}>{event.description}</p>}
+            <div class="hero-meta"><EventFacts {event} {locale} size="sm" /></div>
+          </div>
+        </article>
+      </li>)}
+    </Carousel>
+  </div>}
+</section>
+
+<style>
+  .events-hero { display: grid; grid-template-columns: minmax(0, 1.3fr) minmax(0, .85fr); column-gap: var(--space-xl); align-items: start; margin-block-end: var(--space-section); padding-block-end: var(--space-lg); border-block-end: 1px solid var(--border); min-inline-size: 0; }
+  .hero-introduction { overflow-wrap: anywhere; }
+  .hero-introduction :global(h1) { margin: 0; line-height: var(--leading-heading); font-weight: 500; text-wrap: pretty; }
+  .hero-introduction p { margin-block: var(--space-md) 0; font-size: var(--font-size-md); line-height: var(--leading-lead); max-inline-size: 38ch; }
+  .without-features { grid-template-columns: minmax(0, 1fr); }
+  .hero-events { min-inline-size: 0; }
+  .hero-slide { min-inline-size: 0; display: flex; flex-direction: column; overflow-wrap: anywhere; }
+  img { display: block; inline-size: 100%; block-size: auto; aspect-ratio: 16 / 10; object-fit: cover; object-position: center 35%; border-radius: var(--radius-card); }
+  .hero-copy { padding-block-start: var(--space-sm); min-inline-size: 0; }
+  .hero-status { display: inline-block; margin-block-end: var(--space-xs); font-size: var(--font-size-sm); }
+  .hero-copy :global(h2) { view-transition-class: event-text; margin: 0; font-size: var(--font-size-lg); line-height: var(--leading-heading); font-weight: 500; }
+  .hero-copy p { view-transition-class: event-text; margin-block: var(--space-xs) var(--space-sm); font-size: var(--font-size-sm); line-height: var(--leading-text); }
+  .hero-meta { display: flex; flex-direction: column; font-size: var(--font-size-sm); line-height: var(--leading-text); color: var(--muted-foreground); }
+  /* Only the event in view moves to its own page: a name may exist only once. */
+  [data-current] :is(img, .hero-copy > :global(h2), .hero-copy > p) { view-transition-name: var(--morph); }
+  @media (max-width: 56rem) {
+    .events-hero { grid-template-columns: minmax(0, 1fr); row-gap: var(--space-lg); }
+  }
+</style>

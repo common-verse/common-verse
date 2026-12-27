@@ -1,0 +1,9 @@
+---
+import type { MediaReference } from '@poetry/types'
+import type { Locale } from '@poetry/i18n'
+import EditorialImage from './EditorialImage.astro'
+/** Opens an overview page: the introduction with its picture on the same row. */
+interface Props { text: string; image?: MediaReference | number | string | null; locale: Locale }
+const { text, image, locale } = Astro.props
+---
+<div class="section-intro collection-intro"><p>{text}</p><EditorialImage {image} {locale} eager /></div>

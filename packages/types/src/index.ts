@@ -52,10 +52,17 @@ export interface Author extends LocaleSlugs {
   id: number;
   name?: string | null;
   portrait?: MediaReference | number | null;
+  /** The drawn figure for cards without a portrait; empty is neutral. */
+  avatar?: "feminine" | "masculine" | "diverse" | null;
   /** ISO 3166-1 alpha-2. */
   country: string;
   city?: City | number | null;
-  biography?: string | null;
+  /** Shown everywhere instead of the name, which the CMS then keeps private. */
+  pseudonym?: string | null;
+  birthYear?: number | null;
+  languages?: Locale[] | null;
+  website?: string | null;
+  biography?: FixedPage["content"];
   awards: { id?: string | null; name: string; year: number }[];
   _status?: "draft" | "published";
 }
@@ -65,7 +72,8 @@ export interface Poem extends LocaleSlugs {
   title?: string | null;
   content?: string | null;
   originalLanguage: Locale;
-  translator?: string | null;
+  /** Of the translation in this locale; empty in the original language. */
+  translators?: (Author | number)[] | null;
   description?: string | null;
   year?: number | null;
   snippet?: string | null;
@@ -174,6 +182,8 @@ export interface Product {
   id: number | string;
   title: string;
   titleLanguage?: string | null;
+  /** As printed on the cover; editors for an anthology. */
+  author?: string | null;
   slug: string;
   image?: MediaReference | number | string | null;
   description?: FixedPage["content"];
@@ -185,6 +195,12 @@ export interface Product {
   pages?: number | null;
   publisher?: string | null;
   year?: number | null;
+}
+
+/** The picture beside the introduction of the poems and authors overviews. */
+export interface OverviewImages {
+  poems?: MediaReference | number | null;
+  authors?: MediaReference | number | null;
 }
 
 export interface ShopSettings {
@@ -207,8 +223,12 @@ export interface OrderLookup {
   code: string;
   status: OrderLookupStatus;
   createdAt: string;
-  /** `title` is null when the book was deleted. */
-  items: { title: string | null; quantity: number }[];
+  /** Null until an editor marks the order as shipped, and for orders shipped before this was stored. */
+  shippedAt: string | null;
+  /** `product` is the book's ID; both are null when the book was deleted. */
+  items: { product: number | null; title: string | null; quantity: number }[];
+  /** What was paid, in cents: one price per item, in the same order. Null when it was not stored. */
+  paid: { prices: number[]; shipping: number } | null;
   /** Cents, including shipping. */
   amount: number | null;
   currency: string | null;

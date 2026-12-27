@@ -3,17 +3,18 @@ import { Heading } from '$lib/components/ui/heading'
 import { AuthorCard } from '$lib/components/sections'
 import { isLocale } from '@poetry/i18n'
 import BaseLayout from '../../../layouts/BaseLayout.astro'
+import CollectionIntro from '../../../components/CollectionIntro.astro'
 import EmptyState from '../../../components/EmptyState.astro'
-import { authorCards, getPoemCounts, getPublishedAuthors } from '../../../lib/cms'
+import { authorCards, getOverviewImage, getPublishedAuthors } from '../../../lib/cms'
 import * as m from '../../../paraglide/messages.js'
 
 const { locale: rawLocale } = Astro.params
 if (!isLocale(rawLocale)) return new Response('Not found', { status: 404 })
 const locale = rawLocale
 const o = { locale }
-const [authors, counts] = await Promise.all([getPublishedAuthors(locale), getPoemCounts()])
+const [authors, image] = await Promise.all([getPublishedAuthors(locale), getOverviewImage('authors', locale)])
 const collator = new Intl.Collator(locale)
-const cards = (await authorCards(authors, locale, counts)).sort((a, b) => collator.compare(a.name, b.name))
+const cards = (await authorCards(authors, locale)).sort((a, b) => collator.compare(a.name, b.name))
 const title = m.authors_title({}, o)
 const description = m.authors_intro({}, o)
 ---
@@ -23,8 +24,7 @@ const description = m.authors_intro({}, o)
     <Heading level={1} class="page-title">{title}</Heading>
     {cards.length ? (
       <>
-        <p class="collection-intro">{description}</p>
-        <p class="collection-count">{m.authors_count({ count: cards.length }, o)}</p>
+        <CollectionIntro text={description} {image} {locale} />
         <ul class="author-cards">{cards.map(({ id, ...card }) => <li><AuthorCard {...card} {locale} /></li>)}</ul>
       </>
     ) : (

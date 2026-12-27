@@ -14,7 +14,7 @@ const requiredInOriginal = (field: string) =>
   );
 
 /** Translators credit translations; the original has none. */
-export const translatorOutsideOriginal: FieldHook = ({
+export const translatorsOutsideOriginal: FieldHook = ({
   value,
   siblingData,
   req,
@@ -81,13 +81,16 @@ export const Poems: CollectionConfig = {
       validate: requiredInOriginal("content"),
     },
     {
-      name: "translator",
-      label: label("translator"),
-      type: "text",
+      name: "translators",
+      label: label("translators"),
+      type: "relationship",
+      relationTo: "authors",
+      hasMany: true,
       localized: true,
-      hooks: { afterRead: [translatorOutsideOriginal] },
+      hooks: { afterRead: [translatorsOutsideOriginal] },
       admin: {
-        components: { Field: "./components/ContentField#TranslatorText" },
+        description: label("translators_help"),
+        components: { Field: "./components/ContentField#TranslatorsField" },
       },
     },
     {

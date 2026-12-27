@@ -43,27 +43,35 @@ export function formatPrice(cents: number, locale: Locale): string {
 /** Keeps a title's own direction inside a translated sentence, where markup like <bdi> cannot go. */
 export const isolate = (text: string) => `\u2068${text}\u2069`;
 
-/** Language, pages and year, for the shop list and the order summary. */
-export function bookMeta(
+/** Language, pages and year, as far as the CMS knows them. */
+export function bookFacts(
   product: Pick<Product, "titleLanguage" | "pages" | "year">,
   locale: Locale,
 ) {
-  const options = { locale };
-  return [
-    product.titleLanguage &&
+  return {
+    language:
+      product.titleLanguage &&
       new Intl.DisplayNames([locale], { type: "language" }).of(
         product.titleLanguage,
       ),
-    product.pages &&
+    pages:
+      product.pages &&
       m.shop_book_pages(
         { count: formatNumber(product.pages, locale) },
-        options,
+        { locale },
       ),
-    product.year && formatNumber(product.year, locale),
-  ]
-    .filter(Boolean)
-    .join(m.shop_list_separator({}, options));
+    year: product.year && formatNumber(product.year, locale),
+  };
 }
+
+/** The facts in one line, for the checkout: the law wants them there before the order. */
+export const bookMeta = (
+  product: Parameters<typeof bookFacts>[0],
+  locale: Locale,
+) =>
+  Object.values(bookFacts(product, locale))
+    .filter(Boolean)
+    .join(m.shop_list_separator({}, { locale }));
 
 /** Book titles are not translated; declare the edition's own language. */
 export const titleAttributes = ({
@@ -81,10 +89,10 @@ export interface SummaryLine {
   id: string;
   title: string | null;
   titleLanguage: string | null;
+  author: string | null;
   quantity: number;
   unitPrice?: number;
   total?: number;
-  meta?: string;
   cover?: string | null;
 }
 
@@ -94,21 +102,34 @@ export function summaryLine(
   product: Product | null,
   quantity: number,
   unitPrice: number,
-  locale: Locale,
   cmsUrl: string,
-): SummaryLine {
+): SummaryLine & { total: number } {
   const media = mediaObject(product?.image);
   return {
     id,
     title: product?.title ?? null,
     titleLanguage: product?.titleLanguage ?? null,
+    author: product?.author ?? null,
     quantity,
     unitPrice,
     total: unitPrice * quantity,
-    meta: product ? bookMeta(product, locale) : undefined,
     cover: media?.url ? new URL(media.url, cmsUrl).href : null,
   };
 }
+
+/** "2 × 20,00 €", always left to right and on one line; a single book needs no quantity. */
+export const quantityPrice = (
+  quantity: number,
+  unitPrice: number | undefined,
+  locale: Locale,
+) =>
+  quantity > 1
+    ? [
+        formatNumber(quantity, locale),
+        "×",
+        ...(unitPrice ? [formatPrice(unitPrice, locale)] : []),
+      ].join("\u00a0")
+    : null;
 
 /** Shop settings stay empty until an editor saves them; checkout needs a rate. */
 export const shippingRate = (settings: Partial<ShopSettings>) =>
@@ -156,6 +177,7 @@ export interface CartViewLine {
   product: string | null;
   title: string | null;
   titleLanguage: string | null;
+  author: string | null;
   slug: string | null;
   /** Language, pages and year. */
   meta: string;
@@ -200,6 +222,7 @@ export function cartView(
         product: relationID(line.product),
         title: product?.title ?? null,
         titleLanguage: product?.titleLanguage ?? null,
+        author: product?.author ?? null,
         slug: product?.slug ?? null,
         meta: product ? bookMeta(product, locale) : "",
         cover: media?.url

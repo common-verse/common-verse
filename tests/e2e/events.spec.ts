@@ -8,9 +8,9 @@ for (const locale of ["de", "ar"] as const) {
     await page.setViewportSize({ width: 320, height: 844 });
     await page.goto(base);
     await expect(
-      page.locator(".hero-track article, .events-section article"),
+      page.locator(".events-hero .dots button, .events-section article"),
     ).toHaveCount(7);
-    const link = page.locator(`a.event-row-link[href="${base}/test"]`);
+    const link = page.locator(`.event-row a[href="${base}/test"]`);
     await link.focus();
     await page.keyboard.press("Enter");
     await expect(page).toHaveURL(`${base}/test`);
@@ -34,10 +34,10 @@ test("events work without JavaScript and missing translations stay omitted", asy
   const page = await context.newPage();
   await page.goto("/fa/events");
   await expect(
-    page.locator(".hero-track article, .events-section article"),
+    page.locator(".hero-slide, .events-section article"),
   ).toHaveCount(1);
   await expect(page.locator('a[href="/fa/events/reading"]')).toHaveCount(0);
-  await page.locator(".hero-track a").click();
+  await page.locator(".hero-slide a").click();
   await expect(page.locator("aside time")).toHaveCount(1);
   await context.close();
 });
@@ -47,7 +47,7 @@ test("event details render the current fields and rich text", async ({
 }) => {
   await page.goto("/en/events/reading");
   await expect(page.locator(".prose strong")).toBeVisible();
-  const inlineImage = page.locator(".event-content-image img");
+  const inlineImage = page.locator(".rich-text-image img");
   await inlineImage.scrollIntoViewIfNeeded();
   await expect(inlineImage).toHaveAttribute(
     "alt",
@@ -62,7 +62,7 @@ test("event details render the current fields and rich text", async ({
       inlineImage.evaluate((image: HTMLImageElement) => image.naturalWidth),
     )
     .toBeGreaterThan(0);
-  await expect(page.locator(".event-content-image figcaption")).toHaveText(
+  await expect(page.locator(".rich-text-image figcaption")).toHaveText(
     "The Poetry Project",
   );
   await expect(page.locator("aside")).toContainText(
@@ -75,7 +75,7 @@ test("event details render the current fields and rich text", async ({
       .locator("aside")
       .getByRole("link", { name: "Register now", exact: true }),
   ).toHaveAttribute("href", "https://example.org/register");
-  await expect(page.locator(".back-link")).toHaveAttribute(
+  await expect(page.locator(".breadcrumbs a")).toHaveAttribute(
     "href",
     "/en/events",
   );
@@ -121,9 +121,9 @@ for (const locale of ["de", "ar"]) {
         fullPage: true,
       });
     }
-    await page.locator(".back-link").focus();
+    await page.locator(".breadcrumbs a").focus();
     await page.keyboard.press("Enter");
-    await expect(page.locator(".hero-track img")).toHaveCount(5);
+    await expect(page.locator(".events-hero .dots button")).toHaveCount(5);
     await expect(
       page.locator(".events-section img, #past-events img"),
     ).toHaveCount(0);
@@ -183,10 +183,10 @@ for (const locale of ["en", "ar"]) {
     await expect(page.locator(".hero-introduction")).toContainText(
       `Editorial introduction ${locale}`,
     );
-    await expect(page.locator(".hero-slide h2").first()).toHaveText(
+    await expect(page.locator("[data-current] h2")).toHaveText(
       `Reading ${locale}`,
     );
-    await expect(page.locator(".hero-status")).not.toBeEmpty();
+    await expect(page.locator(".hero-status").first()).not.toBeEmpty();
     await expect(page.locator(".events-section article")).toHaveCount(2);
     await page.screenshot({
       path: testInfo.outputPath("events-desktop.png"),
@@ -219,7 +219,7 @@ for (const locale of ["en", "ar"]) {
         () => document.documentElement.scrollWidth <= innerWidth,
       ),
     ).toBe(true);
-    await expect(page.locator(".hero-slide h2").first()).toBeVisible();
+    await expect(page.locator("[data-current] h2")).toBeVisible();
   });
 }
 
@@ -232,7 +232,9 @@ test("events page copy is previewable only with the runtime secret", async ({
   await expect(page.getByRole("heading", { level: 1 })).toHaveText(
     "Events programme en — draft",
   );
-  await expect(page.locator(`[data-slot="banner"]:not([data-update-banner])`)).toHaveAttribute("lang", "uk");
+  await expect(
+    page.locator(`[data-slot="banner"]:not([data-update-banner])`),
+  ).toHaveAttribute("lang", "uk");
   await expect(page.locator('meta[name="robots"]')).toHaveAttribute(
     "content",
     "noindex,nofollow",
@@ -309,47 +311,43 @@ for (const theme of ["light", "dark"]) {
 }
 
 for (const locale of ["en", "ar"]) {
-  test(`${locale} hero supports five manual features with keyboard controls`, async ({
+  test(`${locale} featured events turn with dots and swipes, one at a time and without arrows`, async ({
     page,
   }) => {
     await page.emulateMedia({ reducedMotion: "reduce" });
-    await page.goto(`/${locale}/events`);
-    const track = page.locator(".hero-track");
-    await expect(track.locator("article")).toHaveCount(5);
-    const controls = page.locator(".hero-controls");
-    const previous = controls.getByRole("button").first();
-    const next = controls.getByRole("button").last();
-    await expect(previous).toBeDisabled();
-    // Previous sits at the reading start and its arrow points back in Arabic too.
-    const rtl = locale === "ar";
-    const [previousBox, nextBox] = [
-      (await previous.boundingBox())!,
-      (await next.boundingBox())!,
-    ];
-    expect(rtl ? previousBox.x > nextBox.x : previousBox.x < nextBox.x).toBe(
-      true,
-    );
-    const flipped = rtl ? "matrix(-1, 0, 0, 1, 0, 0)" : "none";
-    await expect(previous.locator("svg")).toHaveCSS("transform", flipped);
-    await expect(next.locator("svg")).toHaveCSS("transform", flipped);
-    await next.focus();
-    await page.keyboard.press("Enter");
-    await expect(page.locator(".hero-position")).toContainText("2");
-    await expect(previous).toBeEnabled();
-    await expect(track.locator("article").nth(1)).toBeInViewport();
-    await previous.focus();
-    await page.keyboard.press("Enter");
-    await expect(previous).toBeDisabled();
-    for (let i = 0; i < 4; i++) await next.click();
-    await expect(next).toBeDisabled();
-    await expect(page.locator(".hero-position")).toContainText("5");
-    await page.setViewportSize({ width: 320, height: 844 });
-    await expect(page.locator(".events-section img")).toHaveCount(0);
-    expect(
-      await page.evaluate(
-        () => document.documentElement.scrollWidth <= innerWidth,
-      ),
-    ).toBe(true);
+    for (const width of [1280, 700, 320]) {
+      await page.setViewportSize({ width, height: 900 });
+      await page.goto(`/${locale}/events`);
+      const carousel = page.locator(".events-hero .carousel");
+      const dots = carousel.locator(".dots button");
+      await expect(dots).toHaveCount(5);
+      await expect(carousel.locator(".side")).toHaveCount(0);
+      const visible = carousel.locator(".track > li:not([aria-hidden])");
+      await expect(visible).toHaveCount(1);
+      // Beside the text, the event is as wide as the dots below it: the neighbours need no room.
+      if (width === 1280)
+        expect((await visible.boundingBox())!.width).toBeCloseTo(
+          (await carousel.boundingBox())!.width,
+          0,
+        );
+      await dots.nth(1).focus();
+      await page.keyboard.press("Enter");
+      await expect(dots.nth(1)).toHaveAttribute("aria-current", "true");
+      await expect(carousel.locator("[data-current] h2")).toHaveText(
+        (await dots.nth(1).getAttribute("aria-label"))!,
+      );
+      await expect(carousel.getByRole("status")).not.toBeEmpty();
+      await expect(visible).toHaveCount(1);
+      // From the first straight to the last: the row has no end.
+      await dots.nth(0).click();
+      await dots.nth(4).click();
+      await expect(dots.nth(4)).toHaveAttribute("aria-current", "true");
+      expect(
+        await page.evaluate(
+          () => document.documentElement.scrollWidth <= innerWidth,
+        ),
+      ).toBe(true);
+    }
   });
 }
 
@@ -363,7 +361,7 @@ for (const locale of ["de", "en", "ar", "fa", "uk", "ku"]) {
     const introduction = (await page
       .locator(".hero-introduction")
       .boundingBox())!;
-    const feature = (await page.locator(".hero-track").boundingBox())!;
+    const feature = (await page.locator(".hero-events").boundingBox())!;
     // The introduction comes first in reading order, the featured event after it.
     if (rtl)
       expect(introduction.x).toBeGreaterThanOrEqual(feature.x + feature.width);
@@ -375,49 +373,24 @@ for (const locale of ["de", "en", "ar", "fa", "uk", "ku"]) {
       "direction",
       rtl ? "rtl" : "ltr",
     );
-    const counter = page.locator(".hero-position bdi");
-    if (await counter.count()) {
-      // Counts keep Latin digits in every locale.
-      await expect(counter).toHaveText("1/5");
-      await expect(counter).toHaveCSS("direction", "ltr");
-      const counterParts = counter.locator("span");
-      expect((await counterParts.first().boundingBox())!.x).toBeLessThan(
-        (await counterParts.last().boundingBox())!.x,
-      );
-    }
     await page.setViewportSize({ width: 320, height: 844 });
     const mobileIntroduction = await page
       .locator(".hero-introduction")
       .boundingBox();
-    const mobileFeature = await page.locator(".hero-track").boundingBox();
+    const mobileFeature = await page.locator(".hero-events").boundingBox();
     expect(mobileFeature!.y).toBeGreaterThanOrEqual(
       mobileIntroduction!.y + mobileIntroduction!.height,
     );
-    const facts = page.locator(".hero-copy .event-date").first();
-    const date = await facts.getAttribute("datetime");
-    const expected = await page.evaluate(
-      ({ locale, date }) => {
-        // Latin digits in every locale.
-        const time = new Intl.DateTimeFormat(`${locale}-u-nu-latn`, {
-          weekday: "short",
-          hour: "2-digit",
-          minute: "2-digit",
-          timeZone: "Europe/Berlin",
-        }).format(new Date(date!));
-        return locale === "de" ? `${time} Uhr` : time;
-      },
-      { locale, date },
-    );
-    await expect(facts.locator(".date-time")).toHaveText(expected);
-    expect(
-      await facts
-        .locator(".date-time")
-        .evaluate(
-          (el) =>
-            el.getBoundingClientRect().height <=
-            parseFloat(getComputedStyle(el).lineHeight) + 1,
-        ),
-    ).toBe(true);
+    // Date and time are a pair and never wrap.
+    const when = page.locator("[data-current] .event-meta li").last();
+    const tops = await when
+      .locator("svg")
+      .evaluateAll((icons) =>
+        icons.map((icon) => Math.round(icon.getBoundingClientRect().top)),
+      );
+    expect(tops).toHaveLength(2);
+    expect(tops[1]).toBe(tops[0]);
+    if (locale === "de") await expect(when).toContainText(/\d{2}:\d{2} Uhr$/);
     expect(
       await page.evaluate(
         () => document.documentElement.scrollWidth <= innerWidth,
@@ -470,20 +443,22 @@ for (const locale of ["en", "ar"]) {
                 sessionStorage.setItem(
                   "event-transition-content",
                   JSON.stringify(
-                    ["event-back-link", "event-detail-content"].map((name) => {
-                      const style = getComputedStyle(
-                        document.documentElement,
-                        `::view-transition-new(${name})`,
-                      );
-                      return {
-                        name,
-                        animation: style.animationName,
-                        delay: style.animationDelay,
-                        duration: style.animationDuration,
-                        opacity: style.opacity,
-                        transform: style.transform,
-                      };
-                    }),
+                    ["event-breadcrumbs", "event-detail-content"].map(
+                      (name) => {
+                        const style = getComputedStyle(
+                          document.documentElement,
+                          `::view-transition-new(${name})`,
+                        );
+                        return {
+                          name,
+                          animation: style.animationName,
+                          delay: style.animationDelay,
+                          duration: style.animationDuration,
+                          opacity: style.opacity,
+                          transform: style.transform,
+                        };
+                      },
+                    ),
                   ),
                 );
                 const name = getComputedStyle(heading).viewTransitionName;
@@ -512,7 +487,9 @@ for (const locale of ["en", "ar"]) {
       });
       const base = `/${locale}/events`;
       await page.goto(base);
-      const link = page.locator(`.event-row-link[href="${base}/test"]`);
+      const link = page.locator(".event-row", {
+        has: page.locator(`a[href="${base}/test"]`),
+      });
       const name = await link
         .locator("h3")
         .evaluate((el) => getComputedStyle(el).viewTransitionName);
@@ -537,20 +514,18 @@ for (const locale of ["en", "ar"]) {
         "font-weight",
         "500",
       );
-      const detailLayout = await page
-        .locator(".event-heading")
-        .evaluate((el) => ({
-          titleWidth: el.querySelector("h1")!.getBoundingClientRect().width,
-          titleHeight: el.querySelector("h1")!.getBoundingClientRect().height,
-          titleFont: getComputedStyle(el.querySelector("h1")!).fontSize,
-          descriptionWidth: el.querySelector("p")!.getBoundingClientRect()
-            .width,
-          descriptionHeight: el.querySelector("p")!.getBoundingClientRect()
-            .height,
-          descriptionFont: getComputedStyle(el.querySelector("p")!).fontSize,
-        }));
+      const detailLayout = await page.locator(".event-page").evaluate((el) => ({
+        titleWidth: el.querySelector("h1")!.getBoundingClientRect().width,
+        titleHeight: el.querySelector("h1")!.getBoundingClientRect().height,
+        titleFont: getComputedStyle(el.querySelector("h1")!).fontSize,
+        descriptionWidth: el.querySelector(".lede")!.getBoundingClientRect()
+          .width,
+        descriptionHeight: el.querySelector(".lede")!.getBoundingClientRect()
+          .height,
+        descriptionFont: getComputedStyle(el.querySelector(".lede")!).fontSize,
+      }));
       for (const [part, scale] of [
-        ["title", 0.56],
+        ["title", 0.75],
         ["description", 0.75],
       ] as const) {
         expect(parseFloat(summaryLayout[`${part}Font`])).toBeLessThan(
@@ -563,7 +538,7 @@ for (const locale of ["en", "ar"]) {
           summaryLayout[`${part}Height`] / detailLayout[`${part}Height`],
         ).toBeCloseTo(scale, 2);
       }
-      await expect(page.locator(".event-heading .lede")).toHaveCSS(
+      await expect(page.locator(".event-story .lede")).toHaveCSS(
         "view-transition-name",
         descriptionName,
       );
@@ -596,11 +571,11 @@ for (const locale of ["en", "ar"]) {
         ).toEqual({
           oldOpacity: "0",
           newAnimation: "none",
-          duration: "0.2s",
+          duration: "0.25s",
         });
         for (const motion of motions) {
           expect(motion.delay).toBeCloseTo(150, 3);
-          expect(motion.duration).toBeCloseTo(160, 3);
+          expect(motion.duration).toBeCloseTo(150, 3);
         }
         const content = await page.evaluate(() =>
           JSON.parse(
@@ -611,7 +586,7 @@ for (const locale of ["en", "ar"]) {
         for (const layer of content) {
           expect(layer.animation).toBe("event-content-in");
           expect(layer.delay).toBe("0.15s");
-          expect(layer.duration).toBe("0.16s");
+          expect(layer.duration).toBe("0.15s");
           expect(layer.opacity).toBe("0");
           expect(layer.transform).not.toBe("none");
         }
@@ -629,23 +604,24 @@ for (const locale of ["en", "ar"]) {
           animated: reducedMotion === "no-preference",
           ready: reducedMotion === "no-preference",
         });
-      const featuredImage = page.locator(".hero-slide img").first();
+      const featuredImage = page.locator("[data-current] .hero-slide img");
       const imageName = await featuredImage.evaluate(
         (el) => getComputedStyle(el).viewTransitionName,
       );
       expect(imageName).toMatch(/^event-image-/);
-      await page.locator(".hero-copy h2 a").first().click();
+      await page.locator("[data-current] h2 a").click();
       await expect(page.locator(".event-story .editorial-image img")).toHaveCSS(
         "view-transition-name",
         imageName,
       );
-      await page.locator(".back-link").click();
+      await page.locator(".breadcrumbs a").click();
       await expect(page).toHaveURL(base);
-      await expect(page.locator(".hero-slide img").first()).toHaveCSS(
+      await expect(page.locator("[data-current] .hero-slide img")).toHaveCSS(
         "view-transition-name",
         imageName,
       );
-      await expect(page.locator(".hero-controls button").last()).toBeEnabled();
+      // Only one of the copies in the carousel carries the names.
+      await expect(page.locator("[data-current]")).toHaveCount(1);
     });
   }
 }

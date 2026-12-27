@@ -1,7 +1,7 @@
 import { message } from "@poetry/cms-ui";
 import type { Validate } from "payload";
 import { expect, it, vi } from "vitest";
-import { Poems, translatorOutsideOriginal } from "./Poems";
+import { Poems, translatorsOutsideOriginal } from "./Poems";
 
 const required = message("poem_required_in_original", "en");
 const validate = (name: string) =>
@@ -40,13 +40,13 @@ it("requires title and text in the original language on publish", async () => {
   }
 });
 
-it("hides the translator in the original language", () => {
+it("hides the translators in the original language", () => {
   const read = (locale: string) =>
-    translatorOutsideOriginal({
-      value: "Sara",
+    translatorsOutsideOriginal({
+      value: [7],
       siblingData: { originalLanguage: "fa" },
       req: { locale },
     } as never);
   expect(read("fa")).toBeNull();
-  expect(read("de")).toBe("Sara");
+  expect(read("de")).toEqual([7]);
 });

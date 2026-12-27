@@ -7,13 +7,7 @@ import {
   getPoemCounts,
   poemVersions,
 } from "./cms";
-import {
-  byYear,
-  displayName,
-  excerptLines,
-  selectVersion,
-  versionOrder,
-} from "./poems";
+import { byYear, displayName, excerptLines, selectVersion } from "./poems";
 
 afterEach(() => vi.unstubAllGlobals());
 
@@ -55,32 +49,34 @@ it("sorts the newest year first and poems without a year last", () => {
 });
 
 describe("poem versions", () => {
-  it("lists the original first, then the site locales in order", () => {
-    expect(versionOrder("fa", ["en", "de", "fa"])).toEqual(["fa", "de", "en"]);
+  it("selects the page language, else the original", () => {
+    expect(selectVersion(["ar", "de"], "de", "ar")).toBe("de");
+    expect(selectVersion(["ar", "de"], "fa", "ar")).toBe("ar");
   });
 
-  it("selects the requested version, else the page language, else the original", () => {
-    const versions = versionOrder("ar", ["ar", "de"]);
-    expect(selectVersion(versions, "ar", "de", "ar")).toBe("ar");
-    expect(selectVersion(versions, "en", "de", "ar")).toBe("de");
-    expect(selectVersion(versions, null, "fa", "ar")).toBe("ar");
-  });
-
-  it("never defaults to a third language", () => {
-    // The original is missing: only an explicit request shows English.
-    expect(selectVersion(["en"], null, "de", "ar")).toBeUndefined();
-    expect(selectVersion(["en"], "en", "de", "ar")).toBe("en");
+  it("never falls back to a third language", () => {
+    expect(selectVersion(["en"], "de", "ar")).toBeUndefined();
   });
 });
 
 it("shows the German name when the page language has none", () => {
-  expect(displayName(" ", "Nachtfalter", "en")).toEqual({
+  expect(displayName({ name: " " }, "Nachtfalter", "en")).toEqual({
     name: "Nachtfalter",
     lang: "de",
   });
-  expect(displayName("Moth", "Nachtfalter", "en")).toEqual({
+  expect(displayName({ name: "Moth" }, "Nachtfalter", "en")).toEqual({
     name: "Moth",
     lang: "en",
+  });
+});
+
+it("shows a pseudonym instead of the name in every language", () => {
+  expect(
+    displayName({ name: "Mira", pseudonym: "Nachtfalter" }, "Mira", "en"),
+  ).toEqual({ name: "Nachtfalter", lang: "de" });
+  expect(displayName({ name: "Mira", pseudonym: " " }, "Mira", "de")).toEqual({
+    name: "Mira",
+    lang: "de",
   });
 });
 
@@ -121,10 +117,13 @@ it("requests German names only for authors without a local name", async () => {
   const authors = [
     { id: 1, name: "نور" },
     { id: 2, name: null },
+    // The CMS withholds the name behind a pseudonym.
+    { id: 3, pseudonym: "Windrose" },
   ] as Author[];
   expect([...(await authorNames(authors, "ar"))]).toEqual([
     [1, { name: "نور", lang: "ar" }],
     [2, { name: "Nachtfalter", lang: "de" }],
+    [3, { name: "Windrose", lang: "de" }],
   ]);
 });
 

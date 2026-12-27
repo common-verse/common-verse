@@ -6,11 +6,12 @@ for (const locale of ["en", "ar"]) {
   }, testInfo) => {
     await page.goto(`/${locale}`);
     for (const [width, gutter, panel] of [
-      [320, 16, 24],
-      [400, 16, 24],
-      [840, 22.25, 40.5],
-      [1280, 28.5, 57],
-      [1600, 28.5, 57],
+      // On phones the tinted box runs edge to edge and its text shares the page's edge.
+      [320, 16, 0],
+      [400, 16, 0],
+      [840, 22.25, 26.25],
+      [1280, 28.5, 28.5],
+      [1600, 28.5, 28.5],
     ]) {
       await page.setViewportSize({ width, height: 900 });
       const spacing = await page.locator(".homepage").evaluate((element) => ({

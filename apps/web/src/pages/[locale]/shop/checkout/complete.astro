@@ -1,13 +1,17 @@
 ---
 import { STRIPE_API_URL } from 'astro:env/server'
+import { ChevronRight } from 'lucide-svelte'
+import { Fact, Facts } from '$lib/components/ui/facts'
 import { Button } from '$lib/components/ui/button'
 import { Heading } from '$lib/components/ui/heading'
+import { Link } from '$lib/components/ui/link'
 import { Text } from '$lib/components/ui/text'
 import { isLocale, localizedPath } from '@poetry/i18n'
 import type { ShopSettings } from '@poetry/types'
 import OrderCode from '../../../../components/OrderCode.svelte'
 import OrderLayout from '../../../../components/OrderLayout.astro'
 import OrderSteps from '../../../../components/OrderSteps.astro'
+import PaymentLogo, { hasLogo } from '../../../../components/PaymentLogo.svelte'
 import ShopTotals from '../../../../components/ShopTotals.svelte'
 import BaseLayout from '../../../../layouts/BaseLayout.astro'
 import { cmsUrl, confirmOrder, getCart, getProductByID, getShopSettings } from '../../../../lib/cms'
@@ -15,7 +19,7 @@ import { decodeCheckout, type CheckoutAccess } from '../../../../lib/checkout'
 import { decodeReceipt, orderSteps, returnOutcome, type Receipt } from '../../../../lib/order'
 import { formatCode } from '../../../../lib/order-code'
 import { stripePublishableKey } from '../../../../lib/stripe-key'
-import { paymentLabel, retrievePayment, stripeApiUrl } from '../../../../lib/payment'
+import { paymentLabel, paymentLogo, retrievePayment, stripeApiUrl } from '../../../../lib/payment'
 import { cartCookie, cartCountCookie, checkoutCookie, cookieOptions, decodeCart, lineProduct, orderCookie, parseCheckoutKey, shippingRate, summaryLine, type SummaryLine } from '../../../../lib/shop'
 import * as m from '../../../../paraglide/messages.js'
 
@@ -77,11 +81,11 @@ let shipping: number | null = null
 if (receipt) {
   const paid = parseCheckoutKey(receipt.cart)
   const products = await Promise.all((paid?.lines ?? []).map(({ product }) => getProductByID(product, locale).catch(() => null)))
-  lines = (paid?.lines ?? []).map((line, index) => summaryLine(line.product, products[index] ?? null, line.quantity, line.unitPrice, locale, cmsUrl))
+  lines = (paid?.lines ?? []).map((line, index) => summaryLine(line.product, products[index] ?? null, line.quantity, line.unitPrice, cmsUrl))
   shipping = paid?.shipping ?? null
 } else if (access) {
   const items = (await getCart(access, locale).catch(() => null))?.items ?? []
-  lines = items.map((item) => summaryLine(item.id, lineProduct(item), item.quantity, lineProduct(item)?.priceInEUR ?? 0, locale, cmsUrl))
+  lines = items.map((item) => summaryLine(item.id, lineProduct(item), item.quantity, lineProduct(item)?.priceInEUR ?? 0, cmsUrl))
   shipping = shippingRate(settings)
 }
 const subtotal = lines.reduce((sum, line) => sum + (line.total ?? 0), 0)
@@ -102,6 +106,7 @@ const address = contact
     ].filter(Boolean)
   : []
 const payment = receipt?.payment ? paymentLabel(receipt.payment, locale) : null
+const logo = receipt?.payment ? paymentLogo(receipt.payment) : ''
 ---
 
 <BaseLayout {locale} title={`${title} · ${m.site_title({}, options)}`} canonicalPath="shop/checkout/complete" noIndex alternateLocales={[]} mainClass={lines.length ? 'checkout-page' : undefined}>
@@ -114,17 +119,17 @@ const payment = receipt?.payment ? paymentLabel(receipt.payment, locale) : null
           <>
             <OrderCode client:load {locale} code={formatCode(receipt.code)} statusHref={localizedPath(locale, `order-status?code=${receipt.code}`)} />
             {(contact || payment) && (
-              <dl class="order-facts">
-                {contact && <div><dt>{m.shop_confirm_to({}, options)}</dt><dd><bdi>{contact.email}</bdi></dd></div>}
-                {payment && <div><dt>{m.shop_payment({}, options)}</dt><dd><bdi>{payment.label}</bdi>{payment.detail && <bdi class="order-facts-detail">{payment.detail}</bdi>}</dd></div>}
-                {contact && <div><dt>{m.shop_ship_to({}, options)}</dt><dd>{address.map((part) => <bdi>{part}</bdi>)}</dd></div>}
-              </dl>
+              <Facts as="dl" class="order-facts">
+                {contact && <Fact kind="email" term={m.shop_confirm_to({}, options)}><bdi>{contact.email}</bdi></Fact>}
+                {payment && <Fact term={m.shop_payment({}, options)}><bdi>{hasLogo(logo) ? <><PaymentLogo {logo} name={payment.name} />{payment.label.replace(payment.name, '')}</> : payment.label}</bdi>{payment.detail && <> <bdi class="order-facts-detail">{payment.detail}</bdi></>}</Fact>}
+                {contact && <Fact kind="place" term={m.shop_ship_to({}, options)}>{address.map((part) => <bdi class="order-facts-line">{part}</bdi>)}</Fact>}
+              </Facts>
             )}
             <section class="next-steps" aria-labelledby="next-steps">
               <Heading level={2} id="next-steps" class="next-steps-heading">{m.shop_next_steps({}, options)}</Heading>
               <OrderSteps steps={orderSteps(receipt.status, receipt.at, locale)} status={receipt.status} />
             </section>
-            <Button variant="outline" href={localizedPath(locale, 'shop')} class="justify-self-start">{m.shop_continue({}, options)}</Button>
+            <Link variant="standalone" class="justify-self-start" href={localizedPath(locale, 'shop')}>{m.shop_continue({}, options)}<ChevronRight class="flip-rtl" aria-hidden="true" /></Link>
           </>
         ) : outcome === 'failed' ? (
           <>
@@ -135,7 +140,7 @@ const payment = receipt?.payment ? paymentLabel(receipt.payment, locale) : null
           <>
             <Text variant="lead" role="status">{m.shop_pending_text({}, options)}</Text>
             {pendingCode && <OrderCode client:load {locale} code={formatCode(pendingCode)} statusHref={localizedPath(locale, `order-status?code=${pendingCode}`)} />}
-            <Button variant="outline" href={localizedPath(locale, 'shop')} class="justify-self-start">{m.shop_continue({}, options)}</Button>
+            <Link variant="standalone" class="justify-self-start" href={localizedPath(locale, 'shop')}>{m.shop_continue({}, options)}<ChevronRight class="flip-rtl" aria-hidden="true" /></Link>
           </>
         )}
       </div>
@@ -154,7 +159,7 @@ const payment = receipt?.payment ? paymentLabel(receipt.payment, locale) : null
           {pendingCode && <OrderCode client:load {locale} code={formatCode(pendingCode)} statusHref={localizedPath(locale, `order-status?code=${pendingCode}`)} />}
         </>
       )}
-      <Button variant="outline" href={localizedPath(locale, 'shop')} class="justify-self-start">{m.shop_continue({}, options)}</Button>
+      <Link variant="standalone" class="justify-self-start" href={localizedPath(locale, 'shop')}>{m.shop_continue({}, options)}<ChevronRight class="flip-rtl" aria-hidden="true" /></Link>
     </section>
   )}
   <!-- A reload shows the receipt from its cookie, so Stripe's parameters (and the client secret) can leave the address bar. -->
@@ -166,17 +171,9 @@ const payment = receipt?.payment ? paymentLabel(receipt.payment, locale) : null
 <style>
   .complete { display: grid; gap: var(--space-md); max-inline-size: 36rem; }
   .complete :global(h1), .complete :global(.ui-text) { margin: 0; }
-  .order-facts {
-    display: grid; grid-template-columns: auto minmax(0, 1fr); margin: 0; overflow: hidden;
-    border: 1px solid var(--border); border-radius: var(--panel-radius); corner-shape: squircle; background: var(--card);
-  }
-  .order-facts > div { display: grid; grid-template-columns: subgrid; grid-column: 1 / -1; column-gap: var(--space-md); padding: var(--space-xs) var(--space-sm); }
-  .order-facts > div + div { border-block-start: 1px solid var(--border); }
-  .order-facts dt { color: var(--muted-foreground); }
-  /* One grid row per line: address lines, or the payment and its IBAN. */
-  .order-facts dd { display: grid; justify-items: end; margin: 0; text-align: end; overflow-wrap: anywhere; }
+  /* One row per line: address lines, or the payment and its IBAN. */
+  .order-facts-line { display: block; }
   .order-facts-detail { color: var(--muted-foreground); }
   .next-steps { display: grid; gap: var(--space-sm); }
-  /* A small label in the design, but still the section's heading. */
-  .next-steps :global(.next-steps-heading) { margin: 0; font-family: var(--font-sans); font-size: 1.0625rem; font-weight: 700; }
+  .next-steps :global(.next-steps-heading) { margin: 0; font-size: var(--font-size-md); }
 </style>

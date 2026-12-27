@@ -34,12 +34,13 @@
 <style>
   .ui-text {
     font-size: var(--font-size-base);
-    line-height: 1.6;
+    line-height: var(--leading-text);
     overflow-wrap: anywhere;
   }
   [data-variant='lead'] {
     max-width: 44rem;
     font-size: var(--font-size-md);
+    line-height: var(--leading-lead);
   }
   [data-variant='small'] {
     font-size: var(--font-size-sm);

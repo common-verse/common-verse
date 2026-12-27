@@ -60,6 +60,7 @@ for (const locale of ["en", "ar"]) {
       ),
     ).toContainText(locale === "en" ? "A Shared Morning" : "صبح");
     await expect(page.locator("#upcoming time")).toBeVisible();
+    await expect(page.locator("#upcoming .section-intro img")).toBeVisible();
     await expect(page.getByText("Hidden section")).toHaveCount(0);
     const accessibility = await new AxeBuilder({ page })
       .withTags(["wcag2a", "wcag2aa", "wcag21aa"])
@@ -170,7 +171,7 @@ test("homepage remains useful without JavaScript", async ({ browser }) => {
   await page.goto("/en");
   await expect(page.locator(".featured-poem")).toBeVisible();
   await expect(page.locator("#upcoming time")).toBeVisible();
-  await page.getByRole("link", { name: "Read the full poem" }).click();
+  await page.locator(".featured-poem h2 a").click();
   await expect(page).toHaveURL(/\/en\/poems\/test-poem$/);
   await context.close();
 });
@@ -202,8 +203,13 @@ for (const locale of ["en", "ar"]) {
     page,
   }) => {
     await page.goto(`/${locale}`);
-    const automatic = page.locator("#home-poems-2 .poem-card");
+    // The four cards themselves, between their copies.
+    const automatic = page.locator(
+      "#home-poems-2 .track > li:nth-child(n + 5):nth-child(-n + 8) .poem-card",
+    );
     await expect(automatic).toHaveCount(4);
+    // Four cards make a row without an end, here and with the authors.
+    await expect(page.locator("#home-poems-2 .dots button")).toHaveCount(4);
     // The page language where it exists, else the original with a note.
     await expect(automatic.first()).toHaveAttribute(
       "lang",
@@ -216,7 +222,11 @@ for (const locale of ["en", "ar"]) {
       "قواعد الوصول",
       "Elbe, Februar",
     ]);
-    await expect(selected.last().locator(".poem-note")).toBeVisible();
+    await expect(
+      selected.last().locator(".poem-card-meta li").last(),
+    ).toHaveText(
+      locale === "en" ? /Not available in English$/ : /غير متوفرة بالعربية$/,
+    );
     await expect(page.locator("#home-poems-10 .poem-cards")).toHaveCount(0);
     await expect(page.locator("#home-featured-6")).toContainText(
       "The biography comes from the poet profile.",
@@ -232,8 +242,8 @@ for (const locale of ["en", "ar"]) {
     );
     await expect(poem).toBeVisible();
     await expect(
-      page.locator(".section-authors .text-link").first(),
-    ).toContainText(locale === "en" ? "Meet all authors" : "تعرّف");
+      page.locator(".section-authors .heading-action").first(),
+    ).toHaveText(locale === "en" ? "All authors" : "كل الكتّاب");
     const response = page.waitForResponse((entry) =>
       entry.url().endsWith(`/${locale}/poems/test-poem`),
     );
@@ -242,12 +252,101 @@ for (const locale of ["en", "ar"]) {
   });
 }
 
-test("authors without an uploaded portrait show a monogram, never a generated face", async ({
+test("authors without an uploaded portrait show a drawn figure", async ({
   page,
 }) => {
   await page.goto("/en");
   const cards = page.locator("#home-authors-1 .author-card");
   await expect(cards.first().locator("img")).toHaveAttribute("alt", "");
-  await expect(cards.last().locator("img")).toHaveCount(0);
-  await expect(cards.last().locator(".monogram")).toHaveText("M");
+  await expect(cards.last().locator("img")).toHaveAttribute(
+    "src",
+    "/api/avatars/neutral-masked/13.svg",
+  );
+});
+
+test("the introduction and the featured poem share one rhythm", async ({
+  page,
+}) => {
+  for (const width of [390, 1280]) {
+    await page.setViewportSize({ width, height: 900 });
+    await page.goto("/en");
+    const { gaps, lines } = await page.evaluate(() => {
+      const box = (selector: string) =>
+        document.querySelector(selector)!.getBoundingClientRect();
+      const card = box(".featured-poem");
+      const title = box(".featured-poem h2");
+      const poem = box(".featured-poem blockquote");
+      const tags = box(".featured-poem .facts");
+      return {
+        gaps: [
+          box(".home-feature-intro > a").top -
+            box(".home-feature .lede").bottom,
+          title.top - card.top,
+          poem.top - title.bottom,
+          tags.top - poem.bottom,
+          card.bottom - tags.bottom,
+        ],
+        lines: [".home-feature .lede", ".featured-poem blockquote"].map(
+          (selector) =>
+            getComputedStyle(document.querySelector(selector)!).lineHeight,
+        ),
+      };
+    });
+    expect(Math.max(...gaps) - Math.min(...gaps)).toBeLessThan(1);
+    expect(lines[0]).toBe(lines[1]);
+  }
+});
+
+test("on phones the text of a tinted box is as wide as the text around it", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 390, height: 900 });
+  const edges = (selector: string) =>
+    page
+      .locator(selector)
+      .first()
+      .evaluate((element) => {
+        const { left, right } = element.getBoundingClientRect();
+        return [Math.round(left), Math.round(right)];
+      });
+  for (const [path, texts] of [
+    ["/en", [".featured-poem blockquote", ".section-newsletter p"]],
+    ["/gedichte/test-poem", [".poem-author .author-bio"]],
+  ] as const) {
+    await page.goto(path);
+    const heading = await edges("main h1");
+    for (const text of texts) expect(await edges(text)).toEqual(heading);
+  }
+});
+
+test("everything clickable grows as a whole on hover, the inner button without its card", async ({
+  page,
+}) => {
+  const scale = (selector: string) =>
+    expect(page.locator(selector).first(), selector);
+  await page.goto("/veranstaltungen");
+  for (const [selector, grown] of [
+    [".site-header nav a:not([aria-current])", "1.03"],
+    [".theme-button", "1.1"],
+    [".event-row", "1.01"],
+  ] as const) {
+    await scale(selector).toHaveCSS("scale", "none");
+    await page.locator(selector).first().hover();
+    await scale(selector).toHaveCSS("scale", grown);
+    await scale(selector).toHaveCSS("text-decoration-line", "none");
+  }
+  await page.goto("/shop");
+  await page.locator(".book-card .book-title a").first().hover();
+  await scale(".book-card").toHaveCSS("scale", "1.01");
+  const add = '.book-card .book-add [data-slot="button"]';
+  await page.locator(add).first().hover();
+  await scale(add).toHaveCSS("scale", "1.1");
+  await expect(
+    page.locator(".book-card", { has: page.locator(".book-add") }).first(),
+  ).toHaveCSS("scale", "none");
+  expect(
+    await page.evaluate(
+      () => document.documentElement.scrollWidth <= innerWidth,
+    ),
+  ).toBe(true);
 });

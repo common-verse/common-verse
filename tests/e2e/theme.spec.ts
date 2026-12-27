@@ -74,16 +74,16 @@ for (const locale of ["de", "ar"] as const) {
     await expect(html).toHaveAttribute("data-theme", "dark");
     // A hold that starts during the reveal still fills the ring over time.
     await page.keyboard.down("Enter");
-    const ring = page.locator(".theme-toggle .hold path");
+    const ring = page.locator(".theme-toggle .hold");
     const reveal = await page.evaluate(() =>
       document.documentElement.matches(":active-view-transition"),
     );
     if (reveal)
       expect(
-        await ring.evaluate((path) =>
-          parseFloat(getComputedStyle(path).strokeDashoffset),
+        await ring.evaluate((element) =>
+          parseFloat(getComputedStyle(element).getPropertyValue("--turn")),
         ),
-      ).toBeGreaterThan(50);
+      ).toBeLessThan(50);
     await page.waitForTimeout(700);
     await page.keyboard.up("Enter");
     await expect(html).toHaveAttribute("data-theme", "system");
@@ -204,8 +204,7 @@ test.describe("server-rendered themes", () => {
             ["foreground", "background", 4.5],
             ["card-foreground", "card", 4.5],
             ["popover-foreground", "popover", 4.5],
-            ["primary-foreground", "primary", 4.5],
-            ["primary-foreground", "primary-hover", 4.5],
+            ["primary-foreground", "primary-fill", 4.5],
             ["primary-text", "background", 4.5],
             ["primary-text", "card", 4.5],
             ["secondary-foreground", "secondary", 4.5],
@@ -220,6 +219,7 @@ test.describe("server-rendered themes", () => {
             ["input", "background", 3],
             ["input", "card", 3],
             ["primary", "background", 3],
+            ["primary-fill", "background", 3],
             ["error", "background", 3],
             ["error-text", "background", 4.5],
             ["error-text", "card", 4.5],
@@ -310,8 +310,8 @@ test.describe("server-rendered themes", () => {
           const primary = rgb(getComputedStyle(probe).color);
           probe.style.color = "var(--primary-foreground)";
           const primaryForeground = rgb(getComputedStyle(probe).color);
-          probe.style.color = "var(--black)";
-          const black = rgb(getComputedStyle(probe).color);
+          probe.style.color = "var(--white)";
+          const white = rgb(getComputedStyle(probe).color);
           probe.style.color = "var(--header-background)";
           const headerColor = getComputedStyle(probe).color;
           const header = rgb(headerColor);
@@ -322,7 +322,7 @@ test.describe("server-rendered themes", () => {
             backgroundLuminance,
             primary,
             primaryForeground,
-            black,
+            white,
             header,
             headerAlpha,
             nested,
@@ -357,7 +357,7 @@ test.describe("server-rendered themes", () => {
           }
         }
         expect(results.primary).toEqual([255, 61, 94]);
-        expect(results.primaryForeground).toEqual(results.black);
+        expect(results.primaryForeground).toEqual(results.white);
         expect(results.headerAlpha).toBe(1);
         for (const result of results.pairs) {
           expect(result.ratio, result.pair).toBeGreaterThanOrEqual(
@@ -376,10 +376,12 @@ test.describe("server-rendered themes", () => {
           const probe = document.createElement("span");
           document.body.append(probe);
           const colours = () =>
-            ["primary", "primary-text", "accent"].map((token) => {
-              probe.style.color = `var(--${token})`;
-              return getComputedStyle(probe).color;
-            });
+            ["primary", "primary-fill", "primary-text", "accent"].map(
+              (token) => {
+                probe.style.color = `var(--${token})`;
+                return getComputedStyle(probe).color;
+              },
+            );
           const before = colours();
           root.style.setProperty("--pink", "#37684a");
           const after = colours();

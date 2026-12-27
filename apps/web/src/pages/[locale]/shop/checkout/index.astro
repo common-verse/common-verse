@@ -57,7 +57,7 @@ const view = cartView(items, settings, Boolean(publishableKey), cmsUrl, locale)
 // More books to add on the way; without them the checkout still works.
 const books = (await getProducts(locale).catch((error) => { console.error(error); return [] }))
   .filter(isPurchasable)
-  .map((product) => summaryLine(String(product.id), product, 1, product.priceInEUR ?? 0, locale, cmsUrl))
+  .map((product) => summaryLine(String(product.id), product, 1, product.priceInEUR ?? 0, cmsUrl))
 const title = t(m.shop_checkout_title)
 ---
 

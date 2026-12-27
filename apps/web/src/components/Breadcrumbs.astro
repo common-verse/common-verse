@@ -1,0 +1,25 @@
+---
+import { localizedPath, type Locale } from '@poetry/i18n'
+import { ChevronRight } from 'lucide-svelte'
+import { Link } from '$lib/components/ui/link'
+import * as m from '../paraglide/messages.js'
+/** Path from the section, named as in the main navigation, to the current page. */
+interface Props { section: keyof typeof labels; title: string; titleLang?: string; locale: Locale }
+const labels = { events: m.nav_events, articles: m.nav_articles, poems: m.nav_poems, authors: m.authors_title, shop: m.nav_shop }
+const { section, title, titleLang, locale } = Astro.props
+---
+<nav class="breadcrumbs" aria-label={m.breadcrumbs_label({}, { locale })}>
+  <ol>
+    <li><Link href={localizedPath(locale, section)}>{labels[section]({}, { locale })}</Link><ChevronRight class="flip-rtl" aria-hidden="true" /></li>
+    <li class="current" aria-current="page"><bdi lang={titleLang}>{title}</bdi></li>
+  </ol>
+</nav>
+<style>
+  .breadcrumbs { margin-block-end: var(--space-sm); }
+  ol { display: flex; align-items: center; gap: var(--space-2xs); margin: 0; padding: 0; list-style: none; }
+  li { display: flex; flex: none; align-items: center; gap: var(--space-2xs); }
+  li :global(a) { display: inline-flex; align-items: center; min-block-size: 2.75rem; }
+  li :global(svg) { inline-size: 1rem; block-size: 1rem; color: var(--muted-foreground); }
+  /* A long title ends in an ellipsis; the heading below shows it in full. */
+  .current { display: block; flex: 0 1 auto; min-inline-size: 0; overflow: hidden; color: var(--muted-foreground); text-overflow: ellipsis; white-space: nowrap; }
+</style>

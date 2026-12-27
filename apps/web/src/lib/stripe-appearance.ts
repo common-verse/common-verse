@@ -52,7 +52,7 @@ export function tokenAppearance(host: HTMLElement): Appearance {
       fontFamily,
       fontSizeBase: fontSize,
       // The control radius without squircles; the iframes cannot use corner-shape.
-      borderRadius: "12px",
+      borderRadius: "6px",
     },
     rules: {
       ".Input, .AccordionItem": {

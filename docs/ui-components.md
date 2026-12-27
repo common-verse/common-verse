@@ -5,17 +5,16 @@ Import each component from its folder barrel, using `$lib/components/ui/...`.
 They render server-side from Astro; add hydration only when browser events or state
 require it. They use the existing semantic tokens in `src/styles/token.css`.
 
-| Component   | Props                                                                                                       | Default                                                           |
-| ----------- | ----------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------- |
-| `Button`    | `variant`: default, secondary, outline, ghost, destructive; `size`: default, sm, lg, icon, icon-sm, icon-lg | Primary, 44px minimum height                                      |
-| `Link`      | Required `href`; `variant`: inline, standalone, subtle, heading                                             | Underlined inline link                                            |
-| `Heading`   | Required `level`: 1–6; optional `variant`: display, title, subtitle                                         | Visual size follows the native heading and existing editorial CSS |
-| `Text`      | `as`: p, span, div; `variant`: body, lead, small, caption; `tone`: default, muted                           | Body paragraph                                                    |
-| `Eyebrow`   | `as`: p, span                                                                                               | Small introductory paragraph                                      |
-| `Card.Root` | `as`: div, article, section, aside; `variant`: default, accent; `size`: default, sm                         | Neutral card surface                                              |
-| `Badge`     | `variant`: default, secondary, outline, destructive; optional `href`                                        | Primary badge rendered as a span                                  |
-| `Field`     | Required `id`, `label`; optional `hint`, `messages`, `error`, `control` snippet                             | Label, input and one reserved line for hint or error              |
-| `Banner`    | `tone`: info, success, warning, error; optional `action` (`icon`, `label`), `animate`, `locale`             | Info, static, in the page language                                |
+| Component   | Props                                                                                                                                       | Default                                                           |
+| ----------- | ------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------- |
+| `Button`    | `variant`: default, secondary, outline, ghost, destructive; `size`: default, sm, lg, cta (one large call to action), icon, icon-sm, icon-lg | Primary, 44px minimum height                                      |
+| `Link`      | Required `href`; `variant`: inline, standalone, subtle, heading                                                                             | Underlined, in every variant                                      |
+| `Heading`   | Required `level`: 1–6; optional `variant`: display, title, subtitle                                                                         | Visual size follows the native heading and existing editorial CSS |
+| `Text`      | `as`: p, span, div; `variant`: body, lead, small, caption; `tone`: default, muted                                                           | Body paragraph                                                    |
+| `Card.Root` | `as`: div, article, section, aside; `variant`: default, accent; `size`: default, sm                                                         | Neutral card surface                                              |
+| `Badge`     | `variant`: default, secondary, outline, destructive; optional `href`                                                                        | Primary badge rendered as a span                                  |
+| `Field`     | Required `id`, `label`; optional `hint`, `messages`, `error`, `control` snippet                                                             | Label, input and one reserved line for hint or error              |
+| `Banner`    | `tone`: neutral, info, success, warning, error; optional `action` (`icon`, `label`), `animate`, `locale`                                    | Info, static, in the page language                                |
 
 Native HTML attributes, including `id`, `lang`, `dir`, ARIA attributes and event
 handlers, are forwarded. Use `class` for layout; use component props for typography
@@ -27,8 +26,10 @@ with Bits UI triggers.
 Icon sizes are Button variations and require `aria-label`; hide decorative icons
 from assistive technology. The default icon target is 44px square.
 
-Heading levels express document structure independently of visual size. Text and
-Eyebrow do not replace headings. Content language and direction must remain
+Heading levels express document structure independently of visual size. Text
+does not replace headings. Do not put a small label line (eyebrow) above a heading,
+and leave out text that repeats a heading, a link or a neighbouring fact. A label
+that is only needed for context becomes an `aria-label` or `sr-only` text. Content language and direction must remain
 explicit when they differ from the page locale. Links accept already-resolved
 URLs: routes still use `localizedPath`, and editorial URLs still use `safeHref`.
 
@@ -60,7 +61,7 @@ record checks actually performed rather than claiming accessibility from a scan.
 select) and one line below it for the hint or the error. `messages` lists every
 error the field can show and `error` names the current one. All of them sit in
 the same grid cell, so the field keeps its height in all states; the error fades
-over the hint in `motion-fast` without an icon. The invalid border is `error`
+over the hint in `motion-small` without an icon. The invalid border is `error`
 plus a 1px shadow, the text `error-text`. The control gets `aria-invalid` and
 `aria-describedby` pointing to the error or the hint.
 
@@ -120,6 +121,13 @@ text without a box.
 
 ## Cart drawer
 
+The shop list shows each cover beside the title, the author, the start of the
+description (from tablets up) and the price. Only a book that cannot be bought is grey: the card has the `shelf` ground, title and price are muted like the cover. On the shop list a click anywhere on a book's card opens its page, and the small
+button beside the price adds it to the cart. The cover reaches the card's edges.
+Below it stand the title (at most two lines), the author (one line) and the price;
+a subgrid keeps each on the same line across a row, and the line limits keep a
+long title from leaving gaps in the other cards.
+
 The shop list and product pages render `CartDrawer`, one island with the floating
 cart button and the drawer. From 40rem the drawer is non-modal and pushes the
 page aside below the full-width sticky header; below 40rem it is a modal bottom
@@ -156,9 +164,12 @@ isolates to keep their own direction.
 ## Checkout
 
 The checkout is a split screen like Stripe's: a grey, read-only order summary
-(covers with quantity badge, title, language, pages and year, subtotal, shipping,
+(covers, title, language, pages and year, subtotal, shipping,
 total and price note) on the left and the inputs on the right. The split stays
-physical in every language; only the text mirrors. Below 60rem the summary folds
+physical in every language; only the text mirrors. Every book is a `.book-line`: the shop's
+card in small, the cover up to its edge. Title and author have a line each, the
+prices share the last one: "2 × 20,00 €" and the total, and for a single copy only the total. The cart and
+its drawer use the same card. Below 60rem the summary folds
 into a bar at the top ("Details anzeigen" with the total), a native `<details>`
 that opens without JavaScript; from 60rem it is always open and sticks below the
 header. The right column starts with the delivery and payment-method lines, the
@@ -193,27 +204,30 @@ field, a pick or new typing abort the running search; a late answer never reopen
 the list. See
 [shop](shop.md#address-suggestions) for the data source.
 
-The confirmation and a found order status use the same split (`OrderLayout`), so
+The confirmation and a found order status use the same split (`OrderLayout`), without
+the language, pages and year that the law wants before an order, so
 the summary stays where it was. On the right: the heading without an icon, the
 order code (`OrderCode`: the code left-to-right in large type, a copy button that
 says „Kopiert“ for 2 s and is announced politely, hidden without JavaScript, and a
-link to the status page), an Apple-like fact list (Bestätigung an, Zahlung such as
-„Visa •••• 4242“ or „SEPA-Lastschrift“ with „IBAN •••• 3000“ on a muted second
-line, Lieferung an) and the timeline (`OrderSteps`: circles, done in success
+link to the status page), the facts as on an event page (Bestätigung an, Zahlung, Lieferung an; the payment
+shows the method's original logo in its own colours from `PaymentLogo` (in the dark theme on a white plate), such as Visa with „•••• 4242“ or SEPA with
+„IBAN •••• •••• •••• •••• 3000“; methods without a logo keep their name) and the timeline (`OrderSteps`: circles, done in success
 colour, the current step `aria-current="step"` in the status colour: success when
-paid or shipped, error when the payment failed, otherwise ink; in forced colours it
-keeps a thicker Highlight circle and the connector is a border). The right column
+paid or shipped, error when the payment failed, otherwise neutral; open steps are
+neutral too, and each step has its own icon; in forced colours it
+keeps a thicker Highlight circle; reached circles have the banner's light green, and the
+line runs from one step's colour to the next one's, so it fades to neutral grey towards an open step). The right column
 is full width up to its maximum (about 480 px of content) on every split page. The
-summary's quantity badge is a squircle; circles are only in the timeline. The status form is a narrow column
+only circles are in the timeline. The status form is a narrow column
 with two `Field`s; its one-line answers share a grid cell, so the longest sets the
 height and no answer moves the page. Server-rendered field errors focus the first
 field; an answer below the button takes focus.
 
 The order code field (`CodeInput`) is one real text input, invisible over eight
-drawn cells (4 + dash + 4, each group joined like shadcn's input-otp), so it is
-one tab stop and one textbox for screen readers. Cells are 48 × 56 px at most and
-shrink only as far as a 320 px screen needs; the code stays left-to-right in
-every language and uses a monospace face whose zero is slashed. Typing and paste
+drawn cells (4 + bar + 4, joined and slim like the Bits UI pin input), so it is
+one tab stop and one textbox for screen readers. Cells are 40 × 56 px and
+narrower only where the screen is too small for them; the code stays left-to-right in
+every language and its zero is slashed. Typing and paste
 read the code as the CMS does (O as 0, I and L as 1) without a message; a pasted
 sentence or status link fills all cells. A caret inside the code marks one
 character, which typing replaces; ←/→ move one cell, Home/End jump. The one focus
@@ -259,12 +273,86 @@ brings it back on scrolling up or keyboard focus; browsers without that query
 keep it visible. The theme button is described in
 [design tokens](design-tokens.md#preferences-and-verification).
 
+## Poem and event facts
+
+Small facts stand as plain text behind a decorative icon, never as tags or joined by
+a middle dot. One component draws them everywhere: `Facts` is the list, `Fact` a
+line of it (`ui/facts`). `kind` picks the icon, so the same kind of fact has the same icon on every page
+(a calendar for a day, a clock for a time, a finished book for the year a poem was written or a book came
+out), and the component alone sizes the icon and centres it on the capitals.
+Never build such a line by hand. Date and time of an event are always a pair on one line
+(the `second` fact of a `Fact`; in lists and cards `EventFacts` adds the place), on every page. In poem and event cards they share one line at the foot
+(`<Facts row>`). A whole card is one link. Author cards and the facts cards of a poem, an author and an event
+(`.info-card`, with a title) list one fact per
+line, icons in one column and texts in the next, the place before the time; a book's card lists language, pages,
+year, publisher and ISBN this way below the button; an author's awards follow with a trophy each; on the poem page the author
+links to the profile. Beside the text, an info card stays in view while scrolling (`global.css`, for every
+page). Where the page has one column, it loses its box,
+so that its content shares one edge with the text around it. A feather marks the language a poem was written in. A poem without the page
+language names its language with the feather in both places. Screen readers also hear that the poem is
+not available in the page language. The poem page always says "Original in Arabic". There are no tooltips.
+The event list on the homepage shows place and date the same way, below the title: side by side from tablets up,
+one below the other on phones, where date and time still share a line.
+The whole row is one link without a chevron; pointing at it makes the row grow a little, like everything clickable
+(see [design tokens](design-tokens.md)).
+
+## Articles
+
+The overview shows two `ArticleCard`s per row, one on phones: picture, pink title, description,
+and the day at the foot, each on the same line across the row. An article opens like an event:
+title, description, picture with its credit, then the text, and the day in the info card.
+Every page title is pink, apart from the homepage; `tests/e2e/hover.spec.ts` checks it.
+
+## Pictures in cards
+
+A picture in a card touches the card's edges; it never has a frame of padding.
+
+## Poem and author rows
+
+A poem card's title stays on one line; a longer one ends in an ellipsis.
+
+On the homepage and below a poem, up to three poems stand in the `.poem-cards` grid,
+and so do up to three authors on the homepage in `.author-cards`.
+From four on they form a `Carousel`: three in view (two on tablets, one on
+phones), and a piece of the next ones always shows on both sides, at every width. Scrolling, snapping,
+shrinking and fading are CSS; a short script adds a copy of the cards on either side
+so that the row never ends. Below it stands one dot per card, named after the poem or author; the
+dots of all cards in view have the active colour, the one of the middle card is wider, and a click brings a card to the middle the short way. With a mouse, from tablets up,
+the neighbours are previous and next buttons over the whole height, each with an arrow; pointing at one tints
+the whole button, and the fade stays still. Touch screens swipe. Keyboards and screen readers get the cards in view, then the two buttons, then the dots; cards out of view are skipped. Once the row rests,
+a status line tells screen readers the middle card. The featured events use the same
+`Carousel` with `single`: one at a time beside the introduction, with dots and swipes and
+without side buttons. Without
+JavaScript the row simply ends; with reduced motion the cards neither shrink nor glide.
+
+## Breadcrumbs
+
+Every detail page (poem, author, event, article, book) opens with `Breadcrumbs`: the
+section, named as in the main navigation and linked to its overview, then the
+current title. It stays on one line; a long title ends in an ellipsis.
+
+## Heading with an overview link
+
+`.heading-row` puts a heading and one standalone `Link` with the class `heading-action`
+on one line. The link ends level with the content, is underlined, and carries a chevron
+(`flip-rtl`), which on this site means that a link leads to the next page.
+
 ## Author portraits
 
-Author cards show an uploaded portrait or, without one, a pink monogram tile with
-the name's first letter and the logo's bar (`aria-hidden`, the name follows).
-Author and poem pages show no image at all without an upload. Never a generated
-face or silhouette.
+Author cards show an uploaded portrait or, without one, a drawn figure, up to the
+card's edge, then the name, and as `Facts` the place and the languages the author
+writes in. The figures come from DiceBear's Notionists style (by Zoish, CC0) and are
+generated on our own server (`/api/avatars/…`), so no author data goes to another
+service. An author always keeps the same figure; hair, clothes, direction and
+background differ from card to card. Editors choose a feminine, masculine
+or diverse one with the author's `avatar` field; without a choice it is neutral. An author
+with a pseudonym wears a mask. The website never guesses the look from the name and never
+adds a head covering; only diverse figures can have a small beard.
+Author and poem pages show no image without an upload.
+
+On the author page the word for the year of birth follows the number, as with a book's
+year of publication. The languages stand beside their icon; only screen readers hear
+„Schreibt auf“. Award years stand on a square tile in the primary colour.
 
 ## Event page transitions
 
@@ -273,9 +361,9 @@ transitions, outside draft previews. Matching event titles and descriptions shar
 the detail heading use proportional text widths and font sizes
 to preserve line wrapping while compact list text scales into the detail heading. Matched text uses a single visible
 snapshot rather than a crossfade between duplicate glyphs;
-the title and description move for 200 ms while the site header stays steady.
-The remaining content fades in with a `space-xs` downward shift, starting at 75%
-of `motion-page` (150 ms) and lasting `motion-fast` (160 ms) so it overlaps the end of the text transition. The detail body and back link have their own entrance layers. Only the
+the title and description move in `motion-medium` while the site header stays steady.
+The remaining content fades in with a `space-xs` downward shift, starting after
+`motion-small` and lasting `motion-small`, so it overlaps the end of the text transition. The detail body and back link have their own entrance layers. Only the
 active featured title, description, and image participate, avoiding hidden carousel content
 in the transition. Browser Back and ordinary links retain native navigation behaviour.
 Reduced motion disables the transition, and unsupported browsers navigate normally.

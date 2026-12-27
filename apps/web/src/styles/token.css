@@ -6,8 +6,8 @@
   --color-popover: var(--popover);
   --color-popover-foreground: var(--popover-foreground);
   --color-primary: var(--primary);
+  --color-primary-fill: var(--primary-fill);
   --color-primary-foreground: var(--primary-foreground);
-  --color-primary-hover: var(--primary-hover);
   --color-primary-text: var(--primary-text);
   --color-secondary: var(--secondary);
   --color-secondary-foreground: var(--secondary-foreground);
@@ -50,26 +50,22 @@
   --spacing-fluid-md: var(--space-md);
   --spacing-fluid-lg: var(--space-lg);
   --spacing-fluid-xl: var(--space-xl);
-  --spacing-fluid-xxl: var(--space-xxl);
-  --spacing-fluid-xxxl: var(--space-xxxl);
   --spacing-fluid-sm-md: var(--space-sm-md);
-  --spacing-fluid-md-lg: var(--space-md-lg);
-  --spacing-fluid-md-xl: var(--space-md-xl);
-  --spacing-fluid-lg-xl: var(--space-lg-xl);
-  --spacing-fluid-lg-xxl: var(--space-lg-xxl);
-  --spacing-fluid-xl-xxl: var(--space-xl-xxl);
-  --radius-sm: calc(var(--radius) * 0.5);
-  --radius-md: calc(var(--radius) * 0.75);
-  --radius-lg: var(--radius);
 }
 
 /* Edit these HEX inputs; all theme colours derive from them. */
 :root {
-  --motion-fast: 160ms;
-  --motion-page: 200ms;
-  --motion-ease: cubic-bezier(0.2, 0, 0, 1);
-  /* Circular theme reveal from the toggle: 2 × motion-page. */
-  --motion-theme: 400ms;
+  /* Three durations by how much moves, two curves by how it changes; see docs/design-tokens.md. */
+  --motion-small: 150ms;
+  --motion-medium: 250ms;
+  --motion-large: 400ms;
+  --ease-fade: ease;
+  --ease-move: cubic-bezier(0.2, 0, 0, 1);
+  /* The smaller something clickable is, the more it grows on hover: about 4px each. */
+  --grow-icon: 1.1;
+  --grow-label: 1.03;
+  --grow-large: 1.015;
+  --grow-box: 1.01;
 
   /* Fluid type: 400–1280px, 16–19px base, 1.25–1.333 ratios; 1rem = 16px. */
   --font-size-sm: clamp(0.8rem, 0.17vw + 0.76rem, 0.89rem);
@@ -80,6 +76,12 @@
   --font-size-xxl: clamp(2.44rem, 2.38vw + 1.85rem, 3.75rem);
   --font-size-xxxl: clamp(3.05rem, 3.54vw + 2.17rem, 5rem);
 
+  /* Line heights: the larger the type, the tighter. Headings, large running text
+     (font-size-md), running text, and poems in base size. */
+  --leading-heading: 1.2;
+  --leading-lead: 1.4;
+  --leading-text: 1.6;
+
   /* Fluid space: 400–1280px, scaled from the 16–19px type base. */
   --space-3xs: clamp(0.25rem, 0.22869rem + 0.08523vw, 0.296875rem);
   --space-2xs: clamp(0.5rem, 0.45739rem + 0.17045vw, 0.59375rem);
@@ -88,14 +90,8 @@
   --space-md: clamp(1.5rem, 1.37216rem + 0.51136vw, 1.78125rem);
   --space-lg: clamp(2rem, 1.82955rem + 0.68182vw, 2.375rem);
   --space-xl: clamp(3rem, 2.74432rem + 1.02273vw, 3.5625rem);
-  --space-xxl: clamp(4rem, 3.65909rem + 1.36364vw, 4.75rem);
-  --space-xxxl: clamp(6rem, 5.48864rem + 2.04545vw, 7.125rem);
+  --space-2xl: clamp(4.5rem, 4.11648rem + 1.53409vw, 5.34375rem);
   --space-sm-md: clamp(1rem, 0.64489rem + 1.42045vw, 1.78125rem);
-  --space-md-lg: clamp(1.5rem, 1.10227rem + 1.59091vw, 2.375rem);
-  --space-md-xl: clamp(1.5rem, 0.5625rem + 3.75vw, 3.5625rem);
-  --space-lg-xl: clamp(2rem, 1.28977rem + 2.84091vw, 3.5625rem);
-  --space-lg-xxl: clamp(2rem, 0.75rem + 5vw, 4.75rem);
-  --space-xl-xxl: clamp(3rem, 2.20455rem + 3.18182vw, 4.75rem);
 
   --black: #101010;
   --white: #fdfdfc;
@@ -116,100 +112,127 @@
   --card-foreground: var(--foreground);
   --popover: light-dark(var(--white), var(--surface-floating-dark));
   --popover-foreground: var(--foreground);
-  /* Pink fills carry ink labels; small pink text uses the darker/lighter text role. */
+  /* Large text and marks use the brand pink. Fills with a label use the deeper pink with white,
+     and small pink text the darker/lighter text role. */
   --primary: var(--pink);
-  --primary-foreground: var(--black);
-  --primary-hover: color-mix(in oklch, var(--pink) 92%, var(--white));
+  --primary-fill: oklch(from var(--pink) calc(l - 0.08) c h);
+  --primary-foreground: var(--white);
   --primary-text: light-dark(
-    color-mix(in oklch, var(--pink) 70%, var(--black)),
-    color-mix(in oklch, var(--pink) 75%, var(--white))
+    color-mix(in oklab, var(--pink) 70%, var(--black)),
+    color-mix(in oklab, var(--pink) 75%, var(--white))
   );
   --muted: light-dark(
-    color-mix(in oklch, var(--black) 5%, var(--white)),
+    color-mix(in oklab, var(--black) 5%, var(--white)),
     var(--surface-raised-overlay)
   );
   --muted-foreground: light-dark(
-    color-mix(in oklch, var(--black) 67%, var(--white)),
-    color-mix(in oklch, var(--white) 78%, var(--black))
+    color-mix(in oklab, var(--black) 67%, var(--white)),
+    color-mix(in oklab, var(--white) 78%, var(--black))
   );
   /* Secondary is the quiet neutral control; accent is the soft pink hover/selection. */
   --secondary: var(--muted);
   --secondary-foreground: var(--foreground);
   --secondary-text: var(--primary-text);
   --accent: light-dark(
-    color-mix(in oklch, var(--pink) 20%, var(--white)),
+    color-mix(in oklab, var(--pink) 20%, var(--white)),
     color-mix(in srgb, var(--pink) 16%, var(--black))
   );
   --accent-foreground: var(--foreground);
+  /* The quiet grey behind featured content, apart from the pink of actions. */
+  --featured: var(--muted);
+  /* Behind sold-out books: the grey that the photographs of their covers stand on. */
+  --shelf: light-dark(
+    color-mix(in oklab, var(--black) 12%, var(--white)),
+    var(--card)
+  );
+  /* Behind the black line drawings, so light in both modes. */
+  --avatar-background: color-mix(in oklab, var(--pink) 20%, var(--white));
+  --avatar-background-2: color-mix(in oklab, var(--black) 12%, var(--white));
+  --avatar-background-3: color-mix(in oklab, var(--pink) 60%, var(--white));
   --border: light-dark(
-    color-mix(in oklch, var(--black) 12%, var(--white)),
+    color-mix(in oklab, var(--black) 12%, var(--white)),
     oklch(from var(--white) l c h / 18%)
   );
   --input: light-dark(
-    color-mix(in oklch, var(--black) 60%, var(--white)),
-    color-mix(in oklch, var(--white) 65%, var(--black))
+    color-mix(in oklab, var(--black) 60%, var(--white)),
+    color-mix(in oklab, var(--white) 65%, var(--black))
   );
   --ring: var(--foreground);
-  --success: var(--green);
-  --success-foreground: var(--black);
+  /* The calm green of the success banner's text, for fills, borders and icons. */
+  --success: var(--success-banner-foreground);
+  --success-foreground: var(--background);
   /* Error red fills, borders and icons; error-text is the readable text role. */
   --error: var(--red);
   --error-foreground: var(--white);
   --error-text: light-dark(
     var(--red),
-    color-mix(in oklch, var(--red) 65%, var(--white))
+    color-mix(in oklab, var(--red) 65%, var(--white))
   );
 
   /* Banners: the tone's colour mixed into the page colour at 90% opacity (the
      banner blurs what scrolls behind it), text in a deep or light shade of the
      same colour, and one stronger step for the action's hover. */
+  --neutral-banner-background: light-dark(
+    oklch(from color-mix(in oklab, var(--black) 6%, var(--white)) l c h / 90%),
+    oklch(from color-mix(in oklab, var(--white) 14%, var(--black)) l c h / 90%)
+  );
+  --neutral-banner-foreground: light-dark(
+    color-mix(in oklab, var(--black) 70%, var(--white)),
+    color-mix(in oklab, var(--white) 78%, var(--black))
+  );
+  --neutral-banner-hover: light-dark(
+    color-mix(in oklab, var(--black) 16%, var(--white)),
+    color-mix(in oklab, var(--white) 30%, var(--black))
+  );
   --info-banner-background: light-dark(
-    oklch(from color-mix(in oklch, var(--blue) 14%, var(--white)) l c h / 90%),
-    oklch(from color-mix(in oklch, var(--blue) 32%, var(--black)) l c h / 90%)
+    oklch(from color-mix(in oklab, var(--blue) 14%, var(--white)) l c h / 90%),
+    oklch(from color-mix(in oklab, var(--blue) 32%, var(--black)) l c h / 90%)
   );
   --info-banner-foreground: light-dark(
-    color-mix(in oklch, var(--blue) 60%, var(--black)),
-    color-mix(in oklch, var(--blue) 30%, var(--white))
+    color-mix(in oklab, var(--blue) 60%, var(--black)),
+    color-mix(in oklab, var(--blue) 30%, var(--white))
   );
   --info-banner-hover: light-dark(
-    color-mix(in oklch, var(--blue) 26%, var(--white)),
-    color-mix(in oklch, var(--blue) 46%, var(--black))
+    color-mix(in oklab, var(--blue) 26%, var(--white)),
+    color-mix(in oklab, var(--blue) 46%, var(--black))
   );
   --success-banner-background: light-dark(
-    oklch(from color-mix(in oklch, var(--green) 14%, var(--white)) l c h / 90%),
-    oklch(from color-mix(in oklch, var(--green) 26%, var(--black)) l c h / 90%)
+    oklch(from color-mix(in oklab, var(--green) 14%, var(--white)) l c h / 90%),
+    oklch(from color-mix(in oklab, var(--green) 26%, var(--black)) l c h / 90%)
   );
   --success-banner-foreground: light-dark(
-    color-mix(in oklch, var(--green) 50%, var(--black)),
-    color-mix(in oklch, var(--green) 35%, var(--white))
+    color-mix(in oklab, var(--green) 50%, var(--black)),
+    color-mix(in oklab, var(--green) 35%, var(--white))
   );
   --success-banner-hover: light-dark(
-    color-mix(in oklch, var(--green) 26%, var(--white)),
-    color-mix(in oklch, var(--green) 40%, var(--black))
+    color-mix(in oklab, var(--green) 26%, var(--white)),
+    color-mix(in oklab, var(--green) 40%, var(--black))
   );
   --warning-banner-background: light-dark(
-    oklch(from color-mix(in oklch, var(--yellow) 24%, var(--white)) l c h / 90%),
-    oklch(from color-mix(in oklch, var(--yellow) 24%, var(--black)) l c h / 90%)
+    oklch(
+      from color-mix(in oklab, var(--yellow) 24%, var(--white)) l c h / 90%
+    ),
+    oklch(from color-mix(in oklab, var(--yellow) 24%, var(--black)) l c h / 90%)
   );
   --warning-banner-foreground: light-dark(
-    color-mix(in oklch, var(--yellow) 40%, var(--black)),
-    color-mix(in oklch, var(--yellow) 45%, var(--white))
+    color-mix(in oklab, var(--yellow) 40%, var(--black)),
+    color-mix(in oklab, var(--yellow) 45%, var(--white))
   );
   --warning-banner-hover: light-dark(
-    color-mix(in oklch, var(--yellow) 40%, var(--white)),
-    color-mix(in oklch, var(--yellow) 38%, var(--black))
+    color-mix(in oklab, var(--yellow) 40%, var(--white)),
+    color-mix(in oklab, var(--yellow) 38%, var(--black))
   );
   --error-banner-background: light-dark(
-    oklch(from color-mix(in oklch, var(--red) 12%, var(--white)) l c h / 90%),
-    oklch(from color-mix(in oklch, var(--red) 30%, var(--black)) l c h / 90%)
+    oklch(from color-mix(in oklab, var(--red) 12%, var(--white)) l c h / 90%),
+    oklch(from color-mix(in oklab, var(--red) 30%, var(--black)) l c h / 90%)
   );
   --error-banner-foreground: light-dark(
-    color-mix(in oklch, var(--red) 75%, var(--black)),
-    color-mix(in oklch, var(--red) 30%, var(--white))
+    color-mix(in oklab, var(--red) 75%, var(--black)),
+    color-mix(in oklab, var(--red) 30%, var(--white))
   );
   --error-banner-hover: light-dark(
-    color-mix(in oklch, var(--red) 22%, var(--white)),
-    color-mix(in oklch, var(--red) 44%, var(--black))
+    color-mix(in oklab, var(--red) 22%, var(--white)),
+    color-mix(in oklab, var(--red) 44%, var(--black))
   );
 
   /* Opaque in both modes so scrolling content cannot show through. */
@@ -222,11 +245,23 @@
   --newsletter-background: var(--accent);
   --newsletter-foreground: var(--accent-foreground);
 
-  --radius: 1rem;
-  /* Squircles look squarer than circles at the same radius, so they get larger values. */
-  --control-radius: 0.75rem;
-  --panel-radius: 1.125rem;
-  --space-section: var(--space-xl-xxl);
+  /* The corner follows the shorter side of the box, so all look equally sharp: large cards
+     and pictures, small cards up to about 9rem high, and controls. tests/e2e/corners.spec.ts
+     measures every box on every kind of page. */
+  --radius-card: 0.75rem;
+  --radius-card-small: 0.5rem;
+  --radius-control: 0.375rem;
+  /* The focus ring: outside a box with a gap, or inside it by its own width. The browser
+     draws it along the box's own corners. */
+  --ring-width: 3px;
+  --ring-gap: 4px;
+  /* The smallest tap target. */
+  --control-size: 2.75rem;
+  /* Roles: page edge to content, block to block, and the inside of boxes. */
+  --space-page: var(--space-lg);
+  --space-section: var(--space-xl);
+  --space-card: var(--space-sm);
+  --space-panel: var(--space-md);
   --space-gutter: var(--space-sm-md);
   --shadow-color: light-dark(oklch(from var(--black) l c h / 8%), transparent);
   --shadow-card: 0 2px 6px var(--shadow-color);
@@ -236,8 +271,10 @@
 }
 @supports (corner-shape: squircle) {
   :root {
-    --control-radius: 1.375rem;
-    --panel-radius: 2rem;
+    /* A squircle looks squarer than a circle at the same radius. */
+    --radius-card: 1.375rem;
+    --radius-card-small: 0.875rem;
+    --radius-control: 0.5625rem;
   }
 }
 :root[data-theme="light"] {

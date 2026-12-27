@@ -1,0 +1,21 @@
+---
+import type { Product } from '@poetry/types'
+import type { Locale } from '@poetry/i18n'
+import { isSoldOut } from '../lib/shop'
+import * as m from '../paraglide/messages.js'
+import EditorialImage from './EditorialImage.astro'
+/** A book's cover; a sold-out book is greyed out under a slanted banner. */
+interface Props { product: Product; locale: Locale; eager?: boolean }
+const { product, locale, eager } = Astro.props
+const soldOut = isSoldOut(product)
+---
+<div class:list={['book-cover', { 'sold-out': soldOut }]}>
+  <EditorialImage image={product.image} {locale} context="cover" {eager} />
+  {soldOut && <strong>{m.shop_sold_out({}, { locale })}</strong>}
+</div>
+<style>
+  .book-cover { position: relative; display: grid; place-items: center; overflow: hidden; background: var(--muted); border-radius: var(--radius-card); }
+  .sold-out :global(img) { filter: grayscale(1); opacity: 0.45; }
+  strong { position: absolute; inset-block-start: 50%; inset-inline: -20%; padding-block: var(--space-2xs); background: var(--foreground); color: var(--background); font-size: var(--font-size-base); line-height: var(--leading-heading); text-align: center; transform: translateY(-50%) rotate(-18deg); }
+  strong:dir(rtl) { transform: translateY(-50%) rotate(18deg); }
+</style>

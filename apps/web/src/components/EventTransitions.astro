@@ -12,13 +12,13 @@
     }
 
     ::view-transition-group(*) {
-      animation-duration: var(--motion-page);
-      animation-timing-function: var(--motion-ease);
+      animation-duration: var(--motion-medium);
+      animation-timing-function: var(--ease-move);
     }
 
     ::view-transition-old(*),
     ::view-transition-new(*) {
-      animation-duration: calc(var(--motion-fast) * .5);
+      animation-duration: var(--motion-small);
     }
 
     ::view-transition-old(*.event-text) {
@@ -35,13 +35,13 @@
 
     ::view-transition-old(root),
     ::view-transition-old(*):only-child {
-      animation: event-content-out calc(var(--motion-fast) * .5) var(--motion-ease) both;
+      animation: event-content-out var(--motion-small) var(--ease-fade) both;
     }
 
     ::view-transition-new(root),
     ::view-transition-new(*):only-child,
     ::view-transition-new(*.event-text):only-child {
-      animation: event-content-in var(--motion-fast) var(--motion-ease) calc(var(--motion-page) * .75) both;
+      animation: event-content-in var(--motion-small) var(--ease-move) var(--motion-small) both;
       mix-blend-mode: normal;
     }
 

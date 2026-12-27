@@ -1,10 +1,11 @@
-import type { OrderLookup } from "@poetry/types";
+import type { OrderLookup, Product } from "@poetry/types";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { rateLimiter } from "./address";
 import {
   decodeReceipt,
   limitedLookup,
   orderSteps,
+  orderSummary,
   parseLookup,
   returnOutcome,
 } from "./order";
@@ -31,6 +32,35 @@ describe("status form", () => {
     expect(parseLookup(form({ code: "", email: "reader@" }))).toMatchObject({
       errors: { code: "required", email: "invalid" },
     });
+  });
+});
+
+describe("order summary", () => {
+  const items = [{ product: 1, title: "Die Zeit", quantity: 2 }];
+  const paid = { prices: [1000], shipping: 400 };
+
+  it.each([
+    ["the book costs more today", { title: "Die Zeit", priceInEUR: 1200 }],
+    ["the book was deleted", null],
+  ])("shows the prices paid when %s", (_, product) => {
+    expect(
+      orderSummary({ items, paid }, [product as Product | null], "http://cms"),
+    ).toMatchObject({
+      lines: [{ title: "Die Zeit", quantity: 2, unitPrice: 1000, total: 2000 }],
+      subtotal: 2000,
+    });
+  });
+
+  it("shows the books without prices when none were stored", () => {
+    const { lines, subtotal } = orderSummary(
+      { items, paid: null },
+      [null],
+      "http://cms",
+    );
+    expect(subtotal).toBeNull();
+    expect(lines).toMatchObject([{ title: "Die Zeit", quantity: 2 }]);
+    expect(lines[0]).not.toHaveProperty("total");
+    expect(lines[0]).not.toHaveProperty("unitPrice");
   });
 });
 
@@ -148,9 +178,30 @@ describe("timeline", () => {
       "done: Wir packen deine Bücher",
       "now: Versendet",
     ]);
+    expect(
+      orderSteps(
+        "shipped",
+        "2026-10-30T23:30:00.000Z",
+        "de",
+        "2026-11-01T23:30:00.000Z",
+      ).at(-1)?.title,
+    ).toBe("Versendet am 2. November 2026");
     expect(states("cancelled").at(-1)).toBe("stop: Storniert");
     expect(states("payment_failed").at(-1)).toBe(
       "stop: Zahlung fehlgeschlagen",
     );
+  });
+
+  it.each([
+    "payment_processing",
+    "paid",
+    "shipped",
+    "cancelled",
+    "payment_failed",
+  ] as const)("gives every step its own icon (%s)", (status) => {
+    const icons = orderSteps(status, "2026-10-30T23:30:00.000Z", "de").map(
+      ({ icon }) => icon,
+    );
+    expect(new Set(icons).size).toBe(icons.length);
   });
 });

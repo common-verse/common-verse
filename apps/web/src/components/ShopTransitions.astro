@@ -48,18 +48,18 @@
     @view-transition { navigation: auto; }
 
     :root:active-view-transition-type(checkout-in, checkout-out) {
-      &::view-transition-group(*) { animation-duration: var(--motion-theme); animation-timing-function: var(--motion-ease); }
+      &::view-transition-group(*) { animation-duration: var(--motion-large); animation-timing-function: var(--ease-move); }
       &::view-transition-group(site-header),
       &::view-transition-new(site-header) { animation: none; }
       &::view-transition-old(site-header) { animation: none; opacity: 0; }
     }
     :root:active-view-transition-type(checkout-in) {
-      &::view-transition-old(root) { animation: var(--motion-theme) var(--motion-ease) both shop-out-left; }
-      &::view-transition-new(root) { animation: var(--motion-theme) var(--motion-ease) both shop-in-right; }
+      &::view-transition-old(root) { animation: var(--motion-large) var(--ease-move) both shop-out-left; }
+      &::view-transition-new(root) { animation: var(--motion-large) var(--ease-move) both shop-in-right; }
     }
     :root:active-view-transition-type(checkout-out) {
-      &::view-transition-old(root) { z-index: 1; animation: var(--motion-theme) var(--motion-ease) both shop-out-right; }
-      &::view-transition-new(root) { animation: var(--motion-theme) var(--motion-ease) both shop-in-left; }
+      &::view-transition-old(root) { z-index: 1; animation: var(--motion-large) var(--ease-move) both shop-out-right; }
+      &::view-transition-new(root) { animation: var(--motion-large) var(--ease-move) both shop-in-left; }
     }
     @keyframes shop-in-right { from { translate: 100% 0; } }
     @keyframes shop-out-right { to { translate: 100% 0; } }

@@ -50,7 +50,7 @@ Vorstand und Finanzen`,
     en: {
       title: "Contact",
       description:
-        "Get in touch about writing events, collaborations, press enquiries and our poetry project.",
+        "Get in touch about writing workshops, collaborations, press enquiries and our poetry project.",
       content: `Would you like to join a writing group, organise a workshop or work with us? We would love to hear from you. You can also contact us about readings, publications and our educational work.
 
 Example Poetry Association
@@ -61,7 +61,7 @@ contact@example.invalid
 
 Contact areas
 Project management and coordination
-Writing events and fundraising
+Writing workshops and fundraising
 Communications and social media
 Education, research and publications
 Board and finance`,

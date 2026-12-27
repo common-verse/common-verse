@@ -41,21 +41,25 @@
   a[data-variant='standalone'] {
     display: inline-flex;
     align-items: center;
-    gap: 0.5rem;
-    font-weight: 700;
+    gap: var(--space-3xs);
+    font-weight: 600;
+  }
+  a[data-variant='standalone'] > :global(svg) {
+    inline-size: 1.25rem;
+    block-size: 1.25rem;
   }
   a[data-variant='subtle'] {
     color: var(--muted-foreground);
   }
+  /* A box of its own, so that it can grow; stretched over a card, the card grows instead. */
   a[data-variant='heading'] {
-    text-decoration: none;
+    display: inline-block;
   }
-  a:hover {
-    text-decoration: underline;
-    text-decoration-thickness: 0.14em;
+  :global(.hover-grow) a[data-variant='heading'] {
+    display: inline;
   }
   a:focus-visible {
-    outline: 3px solid var(--ring);
-    outline-offset: 4px;
+    outline: var(--ring-width) solid var(--ring);
+    outline-offset: var(--ring-gap);
   }
 </style>

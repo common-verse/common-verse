@@ -129,7 +129,7 @@
 <div class="theme-toggle" data-holding={holding || undefined}>
   <button
     bind:this={button}
-    class="theme-button"
+    class="theme-button hover-fade"
     type="button"
     disabled={!hydrated}
     aria-label={`${m.theme_label({}, options)}: ${names[theme]}`}
@@ -143,8 +143,7 @@
     onpointercancel={endPointerHold}
     onpointerleave={endPointerHold}
   >
-    <!-- Lucide's squircle, starting at the top centre and running clockwise. -->
-    <svg class="hold" viewBox="2.4 2.4 19.2 19.2" aria-hidden="true" focusable="false"><path d="M12 3c7.2 0 9 1.8 9 9s-1.8 9-9 9-9-1.8-9-9 1.8-9 9-9" pathLength="100" /></svg>
+    <span class="hold" aria-hidden="true"></span>
     <svg class="theme-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
       <mask id="theme-icon-mask" maskUnits="userSpaceOnUse" x="-4" y="-4" width="32" height="32">
         <rect x="-4" y="-4" width="32" height="32" fill="#fff" />
@@ -165,12 +164,12 @@
 
 <style>
   .theme-toggle {
-    --morph: 520ms;
     /* Spring with 13% overshoot, sampled for linear(). */
     --spring: linear(0, 0.049, 0.172, 0.334, 0.508, 0.674, 0.819, 0.936, 1.023, 1.082, 1.114, 1.126, 1.122, 1.109, 1.089, 1.067, 1.046, 1.027, 1.011, 0.999, 0.991, 0.986, 0.984, 0.984, 0.986, 0.988, 0.991, 0.994, 0.996, 0.998, 1);
     position: relative;
   }
   .theme-button {
+    --hover-grow: var(--grow-icon);
     position: relative;
     display: inline-grid;
     place-items: center;
@@ -178,43 +177,36 @@
     block-size: 2.75rem;
     padding: 0;
     border: 0;
-    border-radius: var(--control-radius);
-    corner-shape: squircle;
+    /* Change the corner here only: the ring around the button follows. */
+    --corner: var(--radius-control);
+    border-radius: var(--corner);
     background: transparent;
     color: var(--header-foreground);
     cursor: pointer;
     -webkit-touch-callout: none;
     user-select: none;
   }
-  .theme-button:hover {
-    background: var(--accent);
-  }
-  /* A held button fills this ring in 500 ms, then the theme returns to System. */
+  @property --turn { syntax: '<percentage>'; inherits: false; initial-value: 0%; }
+  /* A held button fills this ring in 500 ms, then the theme returns to System. Its corner is
+     the button's, moved out by the distance between the two. */
   .hold {
+    --distance: 0.25rem;
     position: absolute;
-    inset: -0.25rem;
-    inline-size: calc(100% + 0.5rem);
-    block-size: calc(100% + 0.5rem);
+    inset: calc(-1 * var(--distance));
+    border: 3px solid var(--primary);
+    border-radius: calc(var(--corner) + var(--distance));
+    mask-image: conic-gradient(black var(--turn), transparent 0);
+    opacity: 0;
     pointer-events: none;
   }
-  /* 1.1 view-box units are 3px at the 52px size. */
-  .hold path {
-    fill: none;
-    stroke: var(--primary);
-    stroke-width: 1.1;
-    stroke-linecap: round;
-    stroke-dasharray: 100;
-    stroke-dashoffset: 100;
-    opacity: 0;
-  }
-  [data-holding] .hold path {
+  [data-holding] .hold {
+    --turn: 100%;
     opacity: 1;
-    stroke-dashoffset: 0;
-    transition: stroke-dashoffset 500ms linear;
+    transition: --turn 500ms linear;
   }
   /* The reveal switches transitions off; a hold started meanwhile would show the ring full at once. */
-  :global(:root:active-view-transition-type(theme)) [data-holding] .hold path {
-    transition: stroke-dashoffset 500ms linear !important;
+  :global(:root:active-view-transition-type(theme)) [data-holding] .hold {
+    transition: --turn 500ms linear !important;
   }
 
   /* One icon: System is a half-filled circle, Light a sun, Dark a moon. */
@@ -222,20 +214,20 @@
     inline-size: 1.5rem;
     block-size: 1.5rem;
     overflow: visible;
-    transition: rotate var(--morph) var(--spring);
+    transition: rotate var(--motion-large) var(--spring);
   }
   .theme-icon * {
     transform-box: view-box;
     transform-origin: 12px 12px;
     transition:
-      transform var(--morph) var(--spring),
-      opacity var(--motion-fast) var(--motion-ease);
+      transform var(--motion-large) var(--spring),
+      opacity var(--motion-small) var(--ease-fade);
   }
   @media (prefers-reduced-motion: no-preference) {
     :global(:root:active-view-transition-type(theme)) .theme-icon * {
       transition:
-        transform var(--morph) var(--spring),
-        opacity var(--motion-fast) var(--motion-ease) !important;
+        transform var(--motion-large) var(--spring),
+        opacity var(--motion-small) var(--ease-fade) !important;
     }
   }
   .bite {

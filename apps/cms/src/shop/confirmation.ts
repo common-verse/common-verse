@@ -1,12 +1,5 @@
-import { isLocale } from "@poetry/i18n";
 import type { Payload, PayloadHandler } from "payload";
-import { orderEmail, type Receipt } from "./orderEmail";
-
-const isReceipt = (value: unknown): value is Receipt =>
-  typeof value === "object" &&
-  value !== null &&
-  isLocale((value as Receipt).locale) &&
-  Array.isArray((value as Receipt).lines);
+import { isReceipt, orderEmail } from "./orderEmail";
 
 /**
  * Emails the buyer their order once. The return page and Stripe's webhook may both ask, so

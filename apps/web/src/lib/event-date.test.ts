@@ -4,8 +4,7 @@ import {
   eventDaysAway,
   eventRelativeDate,
   formatEventDate,
-  formatEventDay,
-  formatEventWeekdayTime,
+  formatEventTime,
   shopFormatLocale,
 } from "./event-date";
 
@@ -39,64 +38,25 @@ it("queries from Berlin midnight, using the offset before a clock change", () =>
   );
 });
 
-it("omits the current Berlin year while retaining other years and the time", () => {
-  const now = new Date("2026-10-24T12:00:00Z");
-  const current = formatEventDate("2026-10-31T18:00:00Z", "de", now);
-  expect(current).not.toContain("2026");
-  expect(current).toContain("31.");
-  expect(current).toMatch(/19:00 Uhr$/);
-  expect(formatEventDate("2026-10-31T18:00:00Z", "en", now)).not.toContain(
-    "Uhr",
-  );
-  expect(formatEventDate("2027-01-09T14:00:00Z", "de", now)).toContain("2027");
-  expect(formatEventDate("2025-12-01T14:00:00Z", "de", now)).toContain("2025");
-  expect(
-    formatEventDate(
-      "2026-12-31T23:30:00Z",
-      "en",
-      new Date("2026-12-31T23:00:00Z"),
-    ),
-  ).not.toContain("2027");
-});
-
 it.each([
-  ["de", "9.1.2027", "Sa., 19:00 Uhr"],
-  ["en", "1/9/2027", "Sat 07:00 PM"],
-  ["ar", "9\u200f/1\u200f/2027", "السبت 07:00 م"],
-  ["fa", "1405/10/19", "شنبه 19:00"],
-  ["uk", "09.01.2027", "сб 19:00"],
-  ["ku", "09.01.2027", "şem 19:00"],
+  ["de", "9. Januar 2027", "19:00 Uhr"],
+  ["en", "January 9, 2027", "7:00 PM"],
+  ["ar", "9 يناير 2027", "7:00 م"],
+  ["fa", "19 دی 1405", "19:00"],
+  ["uk", "9 січня 2027 р.", "19:00"],
+  ["ku", "9ê rêbendana 2027an", "19:00"],
 ] as const)(
-  "formats %s dates and weekday/time using the locale with Latin digits",
+  "formats %s dates and times using the locale with Latin digits",
   (locale, day, time) => {
     const date = "2027-01-09T18:00:00Z";
-    const now = new Date("2026-03-01T12:00:00Z");
-    expect(formatEventDay(date, locale, now)).toBe(day);
-    expect(formatEventWeekdayTime(date, locale)).toBe(time);
+    expect(formatEventDate(date, locale)).toBe(day);
+    expect(formatEventTime(date, locale)).toBe(time);
   },
 );
 
-it("compares Persian calendar years at Nowruz rather than January", () => {
-  const now = new Date("2026-12-31T12:00:00Z");
-  expect(formatEventDay("2027-01-09T18:00:00Z", "fa", now)).not.toContain(
-    "1405",
-  );
-  expect(formatEventDate("2027-01-09T18:00:00Z", "fa", now)).not.toContain(
-    "1405",
-  );
-  const beforeNowruz = new Date("2027-03-19T12:00:00Z");
-  expect(formatEventDay("2027-03-23T18:00:00Z", "fa", beforeNowruz)).toContain(
-    "1406",
-  );
-  expect(formatEventDate("2027-03-23T18:00:00Z", "fa", beforeNowruz)).toContain(
-    "1406",
-  );
-});
-
-it("uses Berlin summer time for the displayed weekday and hour", () => {
-  expect(formatEventWeekdayTime("2027-07-10T17:00:00Z", "de")).toBe(
-    "Sa., 19:00 Uhr",
-  );
+it("uses Berlin time, also in summer and past midnight", () => {
+  expect(formatEventTime("2027-07-10T17:00:00Z", "de")).toBe("19:00 Uhr");
+  expect(formatEventDate("2026-12-31T23:30:00Z", "de")).toBe("1. Januar 2027");
 });
 
 it.each([

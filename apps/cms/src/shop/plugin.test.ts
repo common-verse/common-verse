@@ -2,6 +2,7 @@ import { message } from "@poetry/cms-ui";
 import type { TextFieldSingleValidation } from "payload";
 import { expect, it } from "vitest";
 import configPromise from "../payload.config";
+import { stampShipped } from "./plugin";
 
 const request = (role?: string) =>
   ({
@@ -77,6 +78,17 @@ it("rejects product slugs that collide with shop routes or are not URL-safe", as
   expect(await validate("die zeit", options)).toBe(
     message("slug_format", "uk"),
   );
+});
+
+it("keeps the day an order was first marked as shipped", () => {
+  const stamp = (status: string, originalDoc?: object) =>
+    stampShipped({ siblingData: { status }, originalDoc } as never);
+  const day = "2026-11-02T10:00:00.000Z";
+  expect(stamp("processing")).toBeNull();
+  expect(stamp("shipped", { status: "processing" })).toMatch(/^\d{4}-/);
+  expect(stamp("shipped", { status: "shipped", shippedAt: day })).toBe(day);
+  // An order marked by mistake loses the day again.
+  expect(stamp("processing", { status: "shipped", shippedAt: day })).toBeNull();
 });
 
 it("answers refused payment starts on the real initiate endpoint with 409", async () => {

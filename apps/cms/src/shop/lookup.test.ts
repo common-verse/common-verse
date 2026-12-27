@@ -51,10 +51,30 @@ it("returns the order's public status for its code and email", async () => {
     code: "K7QD93FA",
     status: "paid",
     createdAt: order.createdAt,
-    items: [{ title: "Die Zeit", quantity: 2 }],
+    shippedAt: null,
+    items: [{ product: 2, title: "Die Zeit", quantity: 2 }],
+    paid: null,
     amount: 2950,
     currency: "EUR",
   });
+});
+
+it("adds the prices paid from the transaction, and nothing else of its receipt", async () => {
+  const receipt = {
+    locale: "de",
+    lines: [
+      { title: "Die Zeit", titleLanguage: "de", quantity: 2, price: 1275 },
+    ],
+    shipping: 400,
+    priceNote: null,
+  };
+  const { response } = lookup(
+    { code: order.code, email: order.customerEmail },
+    { transactions: [{ ...order, status: "succeeded", receipt }] },
+  );
+  const body = await (await response).json();
+  expect(body.paid).toEqual({ prices: [1275], shipping: 400 });
+  expect(body).not.toHaveProperty("receipt");
 });
 
 it.each([

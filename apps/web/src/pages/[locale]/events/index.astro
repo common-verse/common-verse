@@ -4,8 +4,8 @@ import { Heading } from '$lib/components/ui/heading'
 import { Text } from '$lib/components/ui/text'
 import { Link } from '$lib/components/ui/link'
 import EventRow from '$lib/components/sections/EventRow.svelte'
-import EventsHero from '$lib/components/sections/EventsHero.svelte'
 import { isLocale, localizedPath } from '@poetry/i18n'
+import EventsHero from '../../../components/EventsHero.astro'
 import BaseLayout from '../../../layouts/BaseLayout.astro'
 import { getEvents, getEventsPage } from '../../../lib/cms'
 import { eventProgramme } from '../../../lib/event-programme'
@@ -22,12 +22,13 @@ const [events, page] = await Promise.all([getEvents(locale), getEventsPage(local
 const now = new Date()
 const { features, upcoming, past } = eventProgramme(events, [page?.featuredEvent, ...(page?.additionalFeaturedEvents ?? [])], now)
 const title = page?.heading?.trim() || m.nav_events({}, { locale })
-const introduction = page?.introduction?.trim() || m.events_intro({}, { locale })
+// Only an editor's introduction is shown; the general one describes the page to search engines.
+const introduction = page?.introduction?.trim()
 const cmsUrl = import.meta.env.PUBLIC_CMS_URL ?? 'http://localhost:3001'
 ---
 
-<BaseLayout {locale} {title} description={introduction} canonicalPath="events" {preview} mainClass="events-page">
-  <EventsHero events={features} {locale} {title} {introduction} {cmsUrl} {now} client:load />
+<BaseLayout {locale} {title} description={introduction || m.events_intro({}, { locale })} canonicalPath="events" {preview} mainClass="events-page">
+  <EventsHero events={features} {locale} {title} {introduction} {cmsUrl} {now} />
   {upcoming.length > 0 && <section class="events-section" aria-labelledby="upcoming-heading">
     <Heading level={2} id="upcoming-heading">{m.events_upcoming({}, { locale })}</Heading>
     <ul class="event-programme">
@@ -48,12 +49,13 @@ const cmsUrl = import.meta.env.PUBLIC_CMS_URL ?? 'http://localhost:3001'
 </BaseLayout>
 
 <style>
-  .events-section, .events-empty { margin-block: var(--space-xl-xxl); }
+  .events-section, .events-empty { margin-block: var(--space-section); }
   .events-section :global(h2) { margin-block: 0 var(--space-sm); }
   .event-programme { list-style: none; padding: 0; margin: 0; }
-  li { min-inline-size: 0; }
-  .events-archive { margin-block-start: var(--space-xl-xxl); scroll-margin-block-start: 8rem; }
+  /* The line between the rows stays still when a row grows. */
+  li { min-inline-size: 0; border-block-start: 1px solid var(--border); }
+  .events-archive { margin-block-start: var(--space-section); scroll-margin-block-start: 8rem; }
   summary { inline-size: fit-content; padding-block: var(--space-sm); margin-block-end: var(--space-md); cursor: pointer; }
   summary :global(h2) { display: inline; }
-  summary:focus-visible { outline: 3px solid var(--ring); outline-offset: 4px; }
+  summary:focus-visible { outline: var(--ring-width) solid var(--ring); outline-offset: var(--ring-gap); }
 </style>

@@ -1,5 +1,6 @@
 ---
-import { ArrowLeft, ArrowRight, MapPin } from 'lucide-svelte'
+import { ChevronRight, Trophy } from 'lucide-svelte'
+import { Fact, Facts } from '$lib/components/ui/facts'
 import { Heading } from '$lib/components/ui/heading'
 import { Link } from '$lib/components/ui/link'
 import * as Card from '$lib/components/ui/card'
@@ -7,10 +8,12 @@ import { PoemCard } from '$lib/components/sections'
 import { getSecret } from 'astro:env/server'
 import { isLocale, localizedPath, recordPath, type Locale } from '@poetry/i18n'
 import EditorialImage from '../../../components/EditorialImage.astro'
-import { authorNames, getAuthor, getAuthorPoemTeasers } from '../../../lib/cms'
+import { authorNames, cmsUrl, getAuthor, getAuthorPoemTeasers } from '../../../lib/cms'
 import { mediaObject } from '../../../lib/homepage'
-import { authorPlace } from '../../../lib/poems'
+import { authorPlace, languageNames } from '../../../lib/poems'
+import { firstParagraph, richTextHTML } from '../../../lib/rich-text'
 import BaseLayout from '../../../layouts/BaseLayout.astro'
+import Breadcrumbs from '../../../components/Breadcrumbs.astro'
 import * as m from '../../../paraglide/messages.js'
 
 const { locale: rawLocale, slug } = Astro.params
@@ -25,67 +28,87 @@ const author = await getAuthor(slug, locale, preview ? suppliedSecret : undefine
 if (!author) return new Response('Not found', { status: 404 })
 const [names, poems] = await Promise.all([authorNames([author], locale), getAuthorPoemTeasers(author.id, locale)])
 const { name, lang } = names.get(author.id)!
-// Never a generated face: without an upload there is no image at all.
+// Drawn figures are for cards; without an upload this page shows no image.
 const portrait = mediaObject(author.portrait)?.url ? author.portrait : null
+const biography = richTextHTML(author.biography, cmsUrl)
+const languages = author.languages ?? []
+// Drafts are not validated, so a preview may hold an unfinished address.
+const website = /^https?:/.test(author.website ?? '') && URL.canParse(author.website!) ? new URL(author.website!) : null
 const awards = [...(author.awards ?? [])].sort((a, b) => b.year - a.year)
 const localePath = (target: Locale) => recordPath('authors', author, target)
 ---
 
-<BaseLayout {locale} title={`${name} · ${m.site_title({}, o)}`} description={author.biography || undefined} canonicalPath={localePath(locale)} {localePath} {preview} contentType="website">
-  <Link variant="standalone" class="back-link" href={localizedPath(locale, 'authors')}><ArrowLeft class="flip-rtl" aria-hidden="true" />{m.authors_all({}, o)}</Link>
+<BaseLayout {locale} title={`${name} · ${m.site_title({}, o)}`} description={firstParagraph(author.biography) || undefined} canonicalPath={localePath(locale)} {localePath} {preview} contentType="website">
+  <Breadcrumbs section="authors" title={name} titleLang={lang} {locale} />
   <header class:list={['author-head', { 'has-portrait': portrait }]}>
-    <div>
-      <Heading level={1} class="page-title" {lang}>{name}</Heading>
-      <p class="author-place"><MapPin aria-hidden="true" />{authorPlace(author, locale)}</p>
-    </div>
+    <Heading level={1} class="page-title" {lang}>{name}</Heading>
     {portrait && <EditorialImage image={portrait} {locale} context="portrait" eager />}
   </header>
-  {(author.biography || awards.length > 0) && (
-    <div class:list={['author-body', { 'has-awards': awards.length }]}>
-      {author.biography && <p class="author-bio">{author.biography}</p>}
-      {awards.length > 0 && (
-        <Card.Root as="section" size="sm" aria-labelledby="author-awards">
-          <Card.Header><Card.Title id="author-awards" level={2}>{m.author_awards({}, o)}</Card.Title></Card.Header>
-          <Card.Content>
-            <ul class="awards">{awards.map((award) => <li><bdi class="award-year">{award.year}</bdi><span>{award.name}</span></li>)}</ul>
-          </Card.Content>
-        </Card.Root>
-      )}
-    </div>
-  )}
+  <div class:list={['author-body', { 'has-biography': biography }]}>
+    <Card.Root as="aside" size="sm" class="author-facts info-card" aria-labelledby="author-facts">
+      <Card.Header><Card.Title id="author-facts" level={2}>{m.events_details({}, o)}</Card.Title></Card.Header>
+      <Card.Content>
+        <Facts>
+          <Fact kind="person"><bdi {lang}>{name}</bdi></Fact>
+          <Fact kind="place"><bdi>{authorPlace(author, locale)}</bdi></Fact>
+          {author.birthYear && <Fact kind="birth"><bdi>{author.birthYear}</bdi> {m.author_born({}, o)}</Fact>}
+          {languages.length > 0 && <Fact kind="languages"><span class="sr-only">{m.author_writes_in({}, o)} </span>{languageNames(languages, locale)}</Fact>}
+          {website && <Fact kind="website"><a href={website.href}><bdi dir="ltr">{website.hostname.replace(/^www\./, '')}</bdi></a></Fact>}
+        </Facts>
+        {awards.length > 0 && (
+          <section class="author-awards" aria-labelledby="author-awards">
+            <h3 id="author-awards">{m.author_awards({}, o)}</h3>
+            <ul class="awards">{awards.map((award) => <li><span class="award-year"><Trophy aria-hidden="true" /><bdi>{award.year}</bdi></span><span class="award-name">{award.name}</span></li>)}</ul>
+          </section>
+        )}
+      </Card.Content>
+    </Card.Root>
+    {biography && <section class="author-bio rich-text" aria-label={m.author_biography({}, o)} set:html={biography} />}
+  </div>
   {poems.length ? (
     <section aria-labelledby="author-poems">
-      <Heading level={2} variant="title" class="author-poems-title" id="author-poems">{m.author_poems({}, o)} <small>{poems.length}</small></Heading>
+      <Heading level={2} variant="title" class="author-poems-title" id="author-poems">{m.author_poems({}, o)}</Heading>
       <ul class="poem-cards">{poems.map((poem) => <li><PoemCard {poem} {locale} level={3} /></li>)}</ul>
     </section>
   ) : (
     <div class="author-no-poems">
       <p>{m.author_no_poems({ name }, o)}</p>
-      <Link variant="standalone" href={localizedPath(locale, 'poems')}>{m.poems_discover({}, o)}<ArrowRight class="flip-rtl" aria-hidden="true" /></Link>
+      <Link variant="standalone" href={localizedPath(locale, 'poems')}>{m.poems_discover({}, o)}<ChevronRight class="flip-rtl" aria-hidden="true" /></Link>
     </div>
   )}
 </BaseLayout>
 
 <style>
-  .author-head { display: grid; gap: var(--space-sm); margin-block: var(--space-sm) var(--space-lg); overflow-wrap: anywhere; }
+  .author-head { display: grid; gap: var(--space-sm); margin-block: 0 var(--space-md); overflow-wrap: anywhere; }
   .author-head :global(.page-title) { margin: 0; }
   .author-head :global(figure) { inline-size: 9rem; }
-  .author-place { display: flex; align-items: center; gap: var(--space-3xs); margin: var(--space-2xs) 0 0; }
-  .author-place :global(svg) { flex: none; inline-size: 1.15em; block-size: 1.15em; }
   .author-body { display: grid; gap: var(--space-lg); }
-  .author-bio { margin: 0; max-inline-size: 34em; font-family: var(--font-serif); font-size: var(--font-size-md); line-height: var(--verse-line-height); white-space: pre-line; }
-  .awards { display: grid; grid-template-columns: auto minmax(0, 1fr); column-gap: var(--space-xs); margin: 0; padding: 0; list-style: none; }
-  .awards li { display: grid; grid-column: 1 / -1; grid-template-columns: subgrid; padding-block: var(--space-2xs); border-block-start: 1px solid var(--border); }
-  .award-year { font-weight: 700; }
-  section :global(.author-poems-title) { margin-block: var(--space-xl) var(--space-sm); }
-  :global(.author-poems-title) small { margin-inline-start: var(--space-2xs); font-family: var(--font-sans); font-size: var(--font-size-base); color: var(--muted-foreground); }
-  .author-no-poems { display: grid; justify-items: start; gap: var(--space-2xs); max-inline-size: 40rem; margin-block-start: var(--space-xl); padding: var(--space-md); background: var(--muted); border-radius: var(--panel-radius); corner-shape: squircle; }
-  .author-no-poems p { margin: 0; font-family: var(--font-serif); font-size: var(--font-size-md); }
+  .author-body :global(.author-facts) { max-inline-size: 34rem; }
+  .author-bio { max-inline-size: 36em; font-family: var(--font-serif); line-height: var(--leading-verse); }
+  .author-bio > :global(:is(p, ul, ol, blockquote)) { margin-block: var(--space-sm); }
+  .author-bio > :global(:is(h2, h3)) { margin-block: var(--space-lg) var(--space-2xs); }
+  .author-bio > :global(:first-child) { margin-block-start: 0; }
+  .author-bio > :global(p:first-child) { font-size: var(--font-size-md); line-height: var(--leading-lead); }
+  .author-bio :global(h2) { font-size: var(--font-size-lg); }
+  .author-bio :global(h3) { font-size: var(--font-size-md); }
+  .author-awards { margin-block-start: var(--space-md); }
+  .author-awards h3 { margin: 0 0 var(--space-xs); font-size: var(--font-size-md); font-weight: 500; }
+  .awards { display: grid; gap: var(--space-xs); margin: 0; padding: 0; list-style: none; }
+  /* The trophy with its year on a square tile, the award beside it. */
+  .awards li { display: grid; grid-template-columns: auto minmax(0, 1fr); column-gap: var(--space-xs); align-items: center; line-height: var(--leading-heading); }
+  .award-year { display: grid; place-content: center; justify-items: center; gap: var(--space-3xs); inline-size: 3.75rem; aspect-ratio: 1; font-size: var(--font-size-sm); font-variant-numeric: tabular-nums; background: var(--accent); color: var(--primary-text); border-radius: var(--radius-control); }
+  .award-year :global(svg) { inline-size: 1.25rem; block-size: 1.25rem; stroke-width: 1.75; }
+  .award-name { font-weight: 600; text-wrap: balance; }
+  section :global(.author-poems-title) { margin-block: var(--space-section) var(--space-sm); }
+  .author-no-poems { display: grid; justify-items: start; gap: var(--space-2xs); max-inline-size: 40rem; margin-block-start: var(--space-section); padding: var(--space-panel); background: var(--muted); border-radius: var(--radius-card); }
+  .author-no-poems p { margin: 0; font-family: var(--font-serif); font-size: var(--font-size-md); line-height: var(--leading-lead); }
   @media (min-width: 44rem) {
     .author-head.has-portrait { grid-template-columns: minmax(0, 1fr) 14rem; align-items: end; }
     .author-head :global(figure) { inline-size: 100%; }
   }
   @media (min-width: 52rem) {
-    .author-body.has-awards { grid-template-columns: minmax(0, 1fr) 20rem; column-gap: var(--space-xl); align-items: start; }
+    .author-body.has-biography { grid-template-columns: minmax(0, 1fr) 20rem; column-gap: var(--space-xl); align-items: start; }
+    .has-biography :global(.author-facts) { grid-column: 2; grid-row: 1; }
+    .has-biography .author-bio { grid-column: 1; grid-row: 1; }
   }
 </style>

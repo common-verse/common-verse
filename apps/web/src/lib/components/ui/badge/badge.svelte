@@ -2,10 +2,10 @@
   import { tv, type VariantProps } from 'tailwind-variants'
   import type { HTMLAttributes, HTMLAnchorAttributes } from 'svelte/elements'
   export const badgeVariants = tv({
-    base: 'inline-flex max-w-full items-center gap-1 rounded-full [corner-shape:squircle] border px-2.5 py-0.5 text-sm font-semibold leading-relaxed whitespace-normal [&_svg]:size-3 [&_svg]:shrink-0',
+    base: 'inline-flex max-w-full items-center gap-fluid-3xs rounded-(--radius-control) border px-fluid-3xs py-fluid-3xs text-sm font-medium leading-normal whitespace-normal [&_svg]:size-[1em] [&_svg]:shrink-0',
     variants: {
       variant: {
-        default: 'border-transparent bg-primary text-primary-foreground',
+        default: 'border-transparent bg-primary-fill text-primary-foreground',
         secondary: 'border-transparent bg-secondary text-secondary-foreground',
         outline: 'border-border text-foreground',
         destructive:
@@ -37,7 +37,7 @@
     data-slot="badge"
     class={cn(
       badgeVariants({ variant }),
-      'focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-ring',
+      '',
       className
     )}>{@render children?.()}</a
   >

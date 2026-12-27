@@ -1,6 +1,10 @@
 import type { Locale } from "@poetry/i18n";
 import * as m from "../paraglide/messages.js";
 
+/** The key of the method's logo: the brand for cards. */
+export const paymentLogo = ({ method, brand }: PaymentFacts) =>
+  method === "card" ? brand! : method === "sepa_debit" ? "sepa" : method;
+
 /** What the confirmation shows about how the buyer paid; never more than the last four digits. */
 export interface PaymentFacts {
   method: "card" | "apple_pay" | "google_pay" | "sepa_debit" | "wero";
@@ -51,31 +55,50 @@ const brands: Record<string, string> = {
   visa: "Visa",
 };
 
-/** Apple-like: "Visa •••• 4242", or "SEPA-Lastschrift" with "IBAN •••• 3000" as its detail line. */
+/** The whole number in its printed groups, hidden up to the last four digits. */
+const cardNumber = (brand: string, last4: string) =>
+  brand === "amex"
+    ? `••••\u00a0••••••\u00a0•${last4}`
+    : brand === "diners"
+      ? `••••\u00a0••••••\u00a0${last4}`
+      : `••••\u00a0••••\u00a0••••\u00a0${last4}`;
+
+/** "Visa •••• •••• •••• 4242", or "SEPA-Lastschrift" with the hidden IBAN as its detail line. */
 export function paymentLabel(
   facts: PaymentFacts,
   locale: Locale,
-): { label: string; detail?: string } {
+): {
+  label: string;
+  detail?: string;
+  /** What the method's logo stands in for, at the start of the label. */
+  name: string;
+} {
   const options = { locale };
-  if (facts.method === "card")
+  if (facts.method === "card") {
+    const name = brands[facts.brand!] ?? facts.brand!;
     return {
-      label: m.shop_payment_card(
-        { brand: brands[facts.brand!] ?? facts.brand!, last4: facts.last4! },
-        options,
-      ),
+      label: `${name}\u00a0${cardNumber(facts.brand!, facts.last4!)}`,
+      name,
     };
-  if (facts.method === "sepa_debit")
+  }
+  if (facts.method === "sepa_debit") {
+    const label = m.shop_payment_sepa({}, options);
     return {
-      label: m.shop_payment_sepa({}, options),
+      label,
+      name: label,
       ...(facts.last4
-        ? { detail: m.shop_payment_iban({ last4: facts.last4 }, options) }
+        ? {
+            detail: `IBAN\u00a0••••\u00a0••••\u00a0••••\u00a0••••\u00a0${facts.last4}`,
+          }
         : {}),
     };
-  return {
-    label: { apple_pay: "Apple Pay", google_pay: "Google Pay", wero: "Wero" }[
-      facts.method
-    ],
-  };
+  }
+  const name = {
+    apple_pay: "Apple Pay",
+    google_pay: "Google Pay",
+    wero: "Wero",
+  }[facts.method];
+  return { label: name, name };
 }
 
 const stripeApi = "https://api.stripe.com/";

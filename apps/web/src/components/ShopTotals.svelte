@@ -32,7 +32,7 @@
 <style>
   .shop-totals { display: grid; gap: var(--space-2xs); margin: 0; }
   .shop-totals div { display: flex; justify-content: space-between; gap: var(--space-sm); }
-  .shop-totals div:last-child { padding-block-start: var(--space-2xs); border-block-start: 1px solid var(--border); font-weight: 700; }
+  .shop-totals div:last-child { padding-block-start: var(--space-2xs); border-block-start: 1px solid var(--border); font-weight: 600; }
   dd { margin: 0; }
   .shop-note { margin: var(--space-xs) 0 0; font-size: var(--font-size-sm); color: var(--muted-foreground); }
 </style>

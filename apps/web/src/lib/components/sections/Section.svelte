@@ -10,6 +10,7 @@
     missingMessage,
     children,
     headerAction,
+    media,
   }: {
     id: string;
     kind: string;
@@ -18,6 +19,8 @@
     missingMessage: string;
     children?: Snippet;
     headerAction?: Snippet;
+    /** A picture that shares its row with the description. */
+    media?: Snippet;
   } = $props();
   const headingId = $derived(`${id}-heading`);
 </script>
@@ -29,11 +32,14 @@
 >
   {#if heading}
     <div class="section-heading">
-      <div>
+      <div class="heading-row">
         <Heading level={2} id={headingId}>{heading}</Heading>
-        {#if description}<p>{description}</p>{/if}
+        {@render headerAction?.()}
       </div>
-      {@render headerAction?.()}
+      <div class="section-intro">
+        {#if description}<p>{description}</p>{/if}
+        {@render media?.()}
+      </div>
     </div>
     {@render children?.()}
   {:else}

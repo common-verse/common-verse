@@ -1,4 +1,5 @@
 ---
+import { Heading } from '$lib/components/ui/heading'
 import { getSecret } from 'astro:env/server'
 import { convertLexicalToHTML } from '@payloadcms/richtext-lexical/html'
 import { convertLexicalToPlaintext } from '@payloadcms/richtext-lexical/plaintext'
@@ -29,7 +30,7 @@ const html = document.content ? convertLexicalToHTML({ data: document.content, d
 
 <BaseLayout {locale} title={`${title} · ${m.site_title({}, { locale })}`} {description} canonicalPath={page} {preview} {alternateLocales}>
   <article lang={document.contentLocale} dir={getLocaleMetadata(document.contentLocale).direction}>
-    <h1>{title}</h1>
+    <Heading level={1} variant="display" class="page-title">{title}</Heading>
     <div class="prose rich-text" set:html={html} />
   </article>
 </BaseLayout>

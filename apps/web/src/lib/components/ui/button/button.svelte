@@ -6,25 +6,28 @@
   } from 'svelte/elements'
 
   export const buttonVariants = tv({
-    base: 'inline-flex shrink-0 items-center justify-center gap-2 rounded-(--control-radius) [corner-shape:squircle] text-sm font-semibold transition focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-ring disabled:cursor-not-allowed disabled:opacity-50 aria-disabled:cursor-not-allowed aria-disabled:opacity-50 [&_svg]:pointer-events-none [&_svg]:size-4 [&_svg]:shrink-0',
+    base: 'hover-fade inline-flex shrink-0 items-center justify-center gap-fluid-2xs rounded-(--radius-control) text-sm font-semibold disabled:cursor-not-allowed disabled:opacity-50 aria-disabled:cursor-not-allowed aria-disabled:opacity-50 [&_svg]:pointer-events-none [&_svg]:size-4 [&_svg]:shrink-0',
     variants: {
       variant: {
-        default: 'bg-primary text-primary-foreground hover:bg-primary-hover',
+        default: 'bg-primary-fill text-primary-foreground [--hover-fill:transparent]',
         secondary:
-          'bg-secondary text-secondary-foreground hover:bg-accent hover:text-accent-foreground',
+          'bg-secondary text-secondary-foreground',
         outline:
-          'border border-input bg-background text-foreground hover:bg-accent',
-        ghost: 'text-foreground hover:bg-accent',
+          'border border-input bg-background text-foreground',
+        ghost: 'text-foreground',
         destructive:
-          'bg-destructive text-destructive-foreground hover:opacity-90'
+          'bg-destructive text-destructive-foreground [--hover-fill:transparent]'
       },
       size: {
-        default: 'min-h-11 px-5 py-2',
-        sm: 'min-h-9 px-3 py-1.5',
-        lg: 'min-h-12 px-6 py-3',
-        icon: 'size-11 p-0',
-        'icon-sm': 'size-9 p-0',
-        'icon-lg': 'size-12 p-0'
+        // 2px more above: centers capital letters, which the font sets slightly high.
+        default: 'min-h-11 px-fluid-sm pt-[calc(0.5rem+2px)] pb-2',
+        sm: 'min-h-9 px-fluid-xs pt-[calc(0.375rem+2px)] pb-1.5',
+        lg: 'min-h-12 px-fluid-md pt-[calc(0.75rem+2px)] pb-3 [--hover-grow:var(--grow-large)]',
+        // The one large call to action of a page, such as the newsletter.
+        cta: 'text-md min-h-14 px-fluid-md pt-[calc(0.75rem+2px)] pb-3 [--hover-grow:var(--grow-large)]',
+        icon: 'size-11 p-0 [--hover-grow:var(--grow-icon)]',
+        'icon-sm': 'size-9 p-0 [--hover-grow:var(--grow-icon)]',
+        'icon-lg': 'size-12 p-0 [--hover-grow:var(--grow-icon)]'
       }
     },
     defaultVariants: { variant: 'default', size: 'default' }
@@ -41,7 +44,7 @@
     ref?: HTMLButtonElement | HTMLAnchorElement | null
   } & (
       | { size: 'icon' | 'icon-sm' | 'icon-lg'; 'aria-label': string }
-      | { size?: 'default' | 'sm' | 'lg' }
+      | { size?: 'default' | 'sm' | 'lg' | 'cta' }
     )
 </script>
 

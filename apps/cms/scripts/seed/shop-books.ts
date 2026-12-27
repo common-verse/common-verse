@@ -10,6 +10,7 @@ export interface ShopBook {
   slug: string;
   title: string;
   titleLanguage: "de" | "en";
+  author: string;
   /** Cents; 0 only for books that can no longer be bought. */
   priceInEUR: number;
   soldOut?: true;
@@ -31,6 +32,7 @@ export const shopBooks: ShopBook[] = [
     slug: "sei-neben-mir-und-sieh-was-mir-geschehen-ist",
     title: "Sei neben mir und sieh, was mir geschehen ist",
     titleLanguage: "de",
+    author: "The Poetry Project & PEN Berlin (Hrsg.)",
     priceInEUR: 2000,
     isbn: "978-3-95732-607-2",
     pages: 240,
@@ -60,6 +62,7 @@ export const shopBooks: ShopBook[] = [
     slug: "ich-wollte-bleiben-ich-ging",
     title: "Ich wollte bleiben. Ich ging.",
     titleLanguage: "de",
+    author: "The Poetry Project",
     priceInEUR: 2200,
     isbn: "978-3-9821512-0-5",
     pages: 256,
@@ -87,6 +90,7 @@ export const shopBooks: ShopBook[] = [
     slug: "i-wanted-to-stay-i-left",
     title: "I wanted to stay. I left.",
     titleLanguage: "en",
+    author: "The Poetry Project",
     priceInEUR: 2200,
     isbn: "978-3-9821512-1-2",
     pages: 256,
@@ -112,6 +116,7 @@ export const shopBooks: ShopBook[] = [
     slug: "allein-nach-europa",
     title: "Allein nach Europa",
     titleLanguage: "de",
+    author: "The Poetry Project",
     priceInEUR: 800,
     pages: 64,
     publisher: "The Poetry Project",
@@ -141,7 +146,9 @@ export const shopBooks: ShopBook[] = [
     slug: "berliner-anthologie",
     title: "The Poetry Project – Berliner Anthologie",
     titleLanguage: "de",
-    priceInEUR: 0,
+    author: "The Poetry Project & Ulrich Schreiber (Hrsg.)",
+    // Placeholder: the real price is not known.
+    priceInEUR: 1000,
     soldOut: true,
     pages: 32,
     coverAlt: {
@@ -161,6 +168,7 @@ export function productData(book: ShopBook) {
   return {
     title: book.title,
     titleLanguage: book.titleLanguage,
+    author: book.author,
     slug: book.slug,
     generateSlug: false,
     priceInEUR: book.priceInEUR,

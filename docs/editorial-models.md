@@ -5,10 +5,11 @@ blocks over unrestricted visual configuration. Add a field only when editors can
 understand when to use it and the frontend has a clear rendering contract.
 
 A poem's original language is one of the six site locales. Title, text,
-description, snippet and translator are localized: the original locale holds the
+description, snippet and translators are localized: the original locale holds the
 original, other locales hold optional translations. Publishing requires an author,
 the original language, and title and text in the original locale; translations
-stay optional. The translator is hidden in the original locale, also publicly.
+stay optional. Translators are authors chosen, or created on the spot, per
+translation; the poem page names them with that translation only.
 The text is plain text with its line breaks. The year written is optional (four
 digits); the snippet is optional, and cards fall back to the first four lines.
 The German/English slug follows the German title; poems without one need a typed
@@ -26,21 +27,24 @@ not need a byline; events describe activities rather than authored texts.
 
 Keep Payload’s native dashboard and cards. Organize the editorial sidebar as
 Content (Articles, Events, Locations, Poems, Authors, Cities), Media (Images & Files), Administration (Users),
-Pages (Home, About, Contact, Privacy, Legal Notice, Terms of sale), then Shop
+Pages (Home, Events page, Overview page images, About, Contact, Privacy, Legal Notice, Terms of sale), then Shop
 (Products, Orders, Shop settings). Collection IDs, route identities and labels use the same editorial names, including `locations`.
 
 Home, the Events page, About, Contact, Privacy, Legal Notice, and Terms of sale & withdrawal are fixed Payload globals. Event,
 author, and poem detail pages come from their collections. Articles are an MVP collection with localized native rich text, drafts, preview
 and public article routes. Do not add arbitrary pages. The legacy `pages` collection remains
-hidden to preserve existing records and is not used by public routing or bulk seeding.
+hidden to preserve existing records and is not used by public routing or seeding.
 
-Authors have a localized name, written once in German in Latin script; a
-pseudonym is fine. Publishing requires the German name. The CMS returns stored
+Authors have a localized name, written once in German in Latin script. Publishing requires the German name. The CMS returns stored
 values only; the website shows the German name (marked `lang="de"`) in locales
 without their own spelling.
-The German/English slug follows the German name. Portrait, city, biography
-(localized) and awards (name and year) are optional; the country (ISO code) is
-required. The city picker offers only cities of the chosen country, clears the
+The German/English slug follows the pseudonym, else the German name. Portrait, pseudonym, year
+of birth, city, writing languages, website, biography (localized) and awards (name
+and year) are optional; the country (ISO code) is required. A pseudonym
+replaces the name everywhere on the website. The name is then private: the public API
+neither returns it nor filters or sorts by it, and adding a pseudonym to a published
+author replaces slugs made from the name, so the old address stops working. A pseudonym
+without Latin letters needs slugs written by hand. The city picker offers only cities of the chosen country, clears the
 city when the country changes, and creates a city with the country prefilled.
 Authors have drafts with autosave; the public sees published authors only.
 
@@ -70,6 +74,13 @@ are shown once in a manually browsed, non-rotating feature beside the main page 
 shows past events newest first. The page supports drafts and authorized Live
 Preview; missing introduction translations use UI copy in the visitor’s language,
 never another language’s editorial text.
+
+**Pages → Overview page images** holds one optional picture each for the poems
+and authors overview; the shop has none. It appears beside the page's introduction, or below it
+on small screens; without a picture the introduction stands alone. The introductions
+themselves are interface text. An author's biography is rich text with the same editor
+as event content; an opening paragraph is set larger. The poem page, the homepage and
+metadata use its first paragraph as plain text.
 
 Event titles have an 80-character maximum and descriptions a 160-character maximum, enforced by Payload’s native validation with translated editor guidance. Events-page headings allow 80 characters and introductions 180. The content
 editor supports headings, lists, quotes, alignment, indentation, emphasis, links,
@@ -125,8 +136,8 @@ same fields as the Locations page, and its save action returns to the event form
 Events keep their own location snapshots, so later bookmark edits do not automatically change other events. The same structured value is used by the field, collection, search, and public website. The development experiment has been removed.
 
 Products are books in the shop. A product has one unlocalized title (the
-edition's title) with an optional title language for `lang`/`dir`, a slug, a
-required cover, an optional localized description, a price, stock, and optional
+edition's title) with an optional title language for `lang`/`dir`, an optional
+author as printed on the cover (the editors for an anthology), a slug, a required cover, an optional localized description, a price, stock, and optional
 ISBN, page count, publisher and year. Products have no drafts. See [shop](shop.md).
 
 ## Naming contracts
