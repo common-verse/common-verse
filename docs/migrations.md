@@ -17,7 +17,7 @@ content; cloning Git does not transfer local data.
 Poems and authors were rebuilt; the old experimental records are not migrated.
 With the CMS stopped, run `pnpm --filter @poetry/cms reset:poems` once against the
 local Compose database, then start the CMS: its schema push recreates empty poem
-and author tables. Afterwards `pnpm --filter @poetry/cms seed` adds the demo poems.
+and author tables. Afterwards `pnpm --filter @poetry/cms seed --replace` adds the showcase.
 
 The reset (`apps/cms/scripts/reset-poems-authors.sql`) runs in one transaction. It
 drops all poem and author records, versions and tables, and clears the homepage

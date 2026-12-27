@@ -52,7 +52,7 @@
 
   function leave(_node: Element) {
     const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches
-    return { duration: 200, css: (t: number) => (reduce ? `opacity: ${t}` : `translate: 0 ${(t - 1) * 100}%`) }
+    return { duration: 250, css: (t: number) => (reduce ? `opacity: ${t}` : `translate: 0 ${(t - 1) * 100}%`) }
   }
 
   const squircle = 'M22.5 12L22.48 15.1L22.42 16.38L22.32 17.34L22.18 18.14L22 18.83L21.77 19.42L21.5 19.95L21.19 20.42L20.83 20.83L20.42 21.19L19.95 21.5L19.42 21.77L18.83 22L18.14 22.18L17.34 22.32L16.38 22.42L15.1 22.48L12 22.5L8.9 22.48L7.62 22.42L6.66 22.32L5.86 22.18L5.17 22L4.58 21.77L4.05 21.5L3.58 21.19L3.17 20.83L2.81 20.42L2.5 19.95L2.23 19.42L2 18.83L1.82 18.14L1.68 17.34L1.58 16.38L1.52 15.1L1.5 12L1.52 8.9L1.58 7.62L1.68 6.66L1.82 5.86L2 5.17L2.23 4.58L2.5 4.05L2.81 3.58L3.17 3.17L3.58 2.81L4.05 2.5L4.58 2.23L5.17 2L5.86 1.82L6.66 1.68L7.62 1.58L8.9 1.52L12 1.5L15.1 1.52L16.38 1.58L17.34 1.68L18.14 1.82L18.83 2L19.42 2.23L19.95 2.5L20.42 2.81L20.83 3.17L21.19 3.58L21.5 4.05L21.77 4.58L22 5.17L22.18 5.86L22.32 6.66L22.42 7.62L22.48 8.9Z'
@@ -97,9 +97,9 @@
               {#if current.relay}<span class="sr-only">{current.text}</span>{/if}
               <!-- Native controls: the shared Button would add its styling runtime to every page. -->
               {#if hydrated}
-                <button class="notice-close" type="button" aria-label={m.notice_close({}, options)} onclick={() => close(tone)}>{@render cross()}</button>
+                <button class="notice-close hover-fade" type="button" aria-label={m.notice_close({}, options)} onclick={() => close(tone)}>{@render cross()}</button>
               {:else}
-                <a class="notice-close" href={closeHref} aria-label={m.notice_close({}, options)}>{@render cross()}</a>
+                <a class="notice-close hover-fade" href={closeHref} aria-label={m.notice_close({}, options)}>{@render cross()}</a>
               {/if}
             </div>
           </div>
@@ -134,10 +134,10 @@
     color: var(--foreground);
     border-block-end: 1px solid var(--header-border);
     box-shadow: var(--shadow-raised);
-    transition: translate var(--motion-page) var(--motion-ease);
+    transition: translate var(--motion-medium) var(--ease-move);
   }
   .notice:focus-visible {
-    outline-offset: -3px;
+    outline-offset: calc(-1 * var(--ring-width));
   }
   @starting-style {
     .notice {
@@ -174,14 +174,11 @@
     block-size: 2.75rem;
     padding: 0;
     border: 0;
-    border-radius: var(--control-radius);
-    corner-shape: squircle;
+    border-radius: var(--radius-card-small);
     background: transparent;
     color: var(--foreground);
     cursor: pointer;
-  }
-  .notice-close:hover {
-    background: var(--accent);
+    --hover-grow: var(--grow-icon);
   }
   .notice-close svg {
     inline-size: 1.25rem;
@@ -236,13 +233,13 @@
   @keyframes notice-life {
     0% {
       translate: 0 -100%;
-      animation-timing-function: var(--motion-ease);
+      animation-timing-function: var(--ease-move);
     }
-    3.5%,
-    96% {
+    4.2%,
+    95.8% {
       translate: 0 0;
       visibility: visible;
-      animation-timing-function: ease-in;
+      animation-timing-function: var(--ease-move);
     }
     100% {
       translate: 0 -100%;
@@ -251,7 +248,7 @@
   }
   @media (prefers-reduced-motion: reduce) {
     .notice {
-      transition: opacity var(--motion-page) ease;
+      transition: opacity var(--motion-medium) var(--ease-fade);
     }
     /* The global reduced-motion rule shortens every animation; this one is also the 6 s timer. */
     .notice[data-tone='success'] {

@@ -229,14 +229,14 @@
   .cart-fab {
     position: fixed; z-index: 15; right: max(var(--space-sm), var(--safe-right)); bottom: max(var(--space-sm), env(safe-area-inset-bottom, 0px));
     display: inline-flex; align-items: center; gap: var(--space-2xs); min-block-size: 3.5rem; padding-inline: var(--space-sm) var(--space-xs);
-    border: 1px solid transparent; border-radius: var(--panel-radius); corner-shape: squircle; background: var(--foreground); color: var(--background);
-    font: inherit; font-weight: 700; text-decoration: none; box-shadow: var(--shadow-floating); cursor: pointer;
+    border: 1px solid transparent; border-radius: var(--radius-control); background: var(--foreground); color: var(--background);
+    font: inherit; font-weight: 600; text-decoration: none; box-shadow: var(--shadow-floating); cursor: pointer;
   }
   .cart-fab[hidden] { display: none; }
   .cart-badge {
-    min-inline-size: 1.625rem; padding-inline: var(--space-3xs); border-radius: var(--control-radius); corner-shape: squircle;
-    background: var(--primary); color: var(--primary-foreground); font-size: var(--font-size-sm); line-height: 1.625rem; text-align: center;
-    animation: badge-bump 380ms var(--motion-ease);
+    min-inline-size: 1.625rem; padding-inline: var(--space-3xs); border-radius: var(--radius-control);
+    background: var(--primary-fill); color: var(--primary-foreground); font-size: var(--font-size-sm); line-height: 1.625rem; text-align: center;
+    animation: badge-bump var(--motion-medium) var(--ease-move);
   }
   @keyframes badge-bump { 40% { scale: 1.25; } }
   /* Keep focused content and the page end clear of the floating button. */
@@ -261,16 +261,16 @@
     .cart-drawer:not(.sheet) { bottom: calc(4.75rem + env(safe-area-inset-bottom, 0px)); }
   }
   :global(html[data-cart-transition]) .cart-drawer { view-transition-name: cart-drawer; }
-  :global(::view-transition-new(cart-drawer)) { animation: var(--motion-page) var(--motion-ease) both cart-in; }
-  :global(::view-transition-old(cart-drawer)) { animation: var(--motion-page) var(--motion-ease) both cart-out; }
+  :global(::view-transition-new(cart-drawer)) { animation: var(--motion-medium) var(--ease-move) both cart-in; }
+  :global(::view-transition-old(cart-drawer)) { animation: var(--motion-medium) var(--ease-move) both cart-out; }
   @keyframes -global-cart-in { from { translate: 100% 0; } }
   @keyframes -global-cart-out { to { translate: 100% 0; } }
 
   /* Bottom sheet below 40rem: modal, 90 % high, swipe down to close. */
   .cart-drawer.sheet {
-    top: auto; left: 0; inline-size: 100%; block-size: 90dvh; border: 0; border-radius: var(--panel-radius) var(--panel-radius) 0 0;
-    corner-shape: squircle; box-shadow: var(--shadow-floating);
-    transition: translate var(--motion-page) var(--motion-ease), overlay var(--motion-page) allow-discrete, display var(--motion-page) allow-discrete;
+    top: auto; left: 0; inline-size: 100%; block-size: 90dvh; border: 0; border-radius: var(--radius-card) var(--radius-card) 0 0;
+    box-shadow: var(--shadow-floating);
+    transition: translate var(--motion-medium) var(--ease-move), overlay var(--motion-medium) allow-discrete, display var(--motion-medium) allow-discrete;
   }
   .cart-drawer.sheet:not([open]) { translate: 0 100%; }
   @starting-style { .cart-drawer.sheet[open] { translate: 0 100%; } }
@@ -280,12 +280,12 @@
 
   .cart-head { position: relative; display: flex; align-items: center; gap: var(--space-2xs); padding: var(--space-xs) var(--space-2xs) var(--space-xs) var(--space-sm); border-block-end: 1px solid var(--border); }
   .sheet .cart-head { padding-block-start: var(--space-md); touch-action: none; cursor: grab; }
-  .cart-grabber { position: absolute; top: var(--space-2xs); left: calc(50% - 1.25rem); inline-size: 2.5rem; block-size: 0.3rem; border-radius: 1rem; background: var(--input); }
+  .cart-grabber { position: absolute; top: var(--space-2xs); left: calc(50% - 1.25rem); inline-size: 2.5rem; block-size: 0.3rem; border-radius: 1rem; corner-shape: round; background: var(--input); }
   .cart-head h2 { flex: 1; margin: 0; font-family: var(--font-serif); font-size: var(--font-size-lg); font-weight: 400; }
   /* Focus lands here only to start reading; the heading is not a control. */
   .cart-head h2:focus { outline: none; }
   .cart-count { font-family: var(--font-sans); font-size: var(--font-size-base); color: var(--muted-foreground); }
-  .cart-body { overflow-y: auto; overscroll-behavior: contain; padding-inline: var(--space-sm); }
+  .cart-body { overflow-y: auto; overscroll-behavior: contain; padding: var(--space-sm); }
   .cart-foot { padding: var(--space-sm) var(--space-sm) max(var(--space-sm), env(safe-area-inset-bottom, 0px)); border-block-start: 1px solid var(--border); }
   /* Low viewports: the footer scrolls with the lines, so at least one whole line stays visible. */
   @media (max-height: 32rem) {
@@ -298,6 +298,6 @@
   }
   .cart-message { display: grid; gap: var(--space-sm); justify-items: start; padding-block: var(--space-md); }
   .cart-message p { margin: 0; }
-  .cart-skeleton { display: grid; gap: var(--space-sm); margin: 0; padding: var(--space-sm) 0; list-style: none; }
-  .cart-skeleton li { block-size: 5rem; border-radius: var(--control-radius); corner-shape: squircle; background: var(--muted); }
+  .cart-skeleton { display: grid; gap: var(--space-xs); margin: 0; padding: 0; list-style: none; }
+  .cart-skeleton li { block-size: 9rem; border-radius: var(--radius-card-small); background: var(--muted); }
 </style>

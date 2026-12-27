@@ -1,16 +1,17 @@
 ---
-import { Check, Plus } from 'lucide-svelte'
+import { convertLexicalToPlaintext } from '@payloadcms/richtext-lexical/plaintext'
+import { Check, ShoppingBag } from 'lucide-svelte'
 import { Heading } from '$lib/components/ui/heading'
 import { Link } from '$lib/components/ui/link'
-import { Text } from '$lib/components/ui/text'
 import { Button } from '$lib/components/ui/button'
 import { isLocale, localizedPath } from '@poetry/i18n'
 import CartDrawer from '../../../components/CartDrawer.svelte'
-import EditorialImage from '../../../components/EditorialImage.astro'
+import BookCover from '../../../components/BookCover.astro'
 import BaseLayout from '../../../layouts/BaseLayout.astro'
+import CollectionIntro from '../../../components/CollectionIntro.astro'
 import { loadCart } from '../../../lib/cart-actions'
 import { getProducts } from '../../../lib/cms'
-import { bookMeta, cartCookie, formatPrice, isPurchasable, isSoldOut, titleAttributes } from '../../../lib/shop'
+import { cartCookie, formatPrice, isPurchasable, titleAttributes } from '../../../lib/shop'
 import * as m from '../../../paraglide/messages.js'
 
 const { locale: rawLocale } = Astro.params
@@ -30,39 +31,40 @@ const [products, cart] = await Promise.all([
 ])
 if (cart) Astro.response.headers.set('Cache-Control', 'no-store')
 const inCart = new Set(cart?.view.lines.map((line) => line.product))
+const summary = (product: (typeof products)[number]) =>
+  product.description ? convertLexicalToPlaintext({ data: product.description }).trim() : ''
 const cartPath = localizedPath(locale, 'shop/cart')
-const title = m.shop_title({}, o)
+const title = m.nav_shop({}, o)
 const description = m.shop_intro({}, o)
 ---
 
 <BaseLayout {locale} title={`${title} · ${m.site_title({}, o)}`} {description} canonicalPath="shop">
   <section class="shop">
-    <header class="shop-heading">
-      <Heading level={1}>{title}</Heading>
-      <Text variant="lead">{description}</Text>
-    </header>
+    <Heading level={1} class="page-title shop-heading">{title}</Heading>
+    <CollectionIntro text={description} {locale} />
     {products.length ? (
       <ul class="book-grid">
         {products.map((product) => (
           <li>
-            <article class="book-card" style={`--card-transition: card-${product.id}`} aria-labelledby={`book-${product.id}`}>
-              <div class="book-cover"><EditorialImage image={product.image} {locale} context="cover" /></div>
+            <article class:list={['book-card hover-grow', { unavailable: !isPurchasable(product) }]} style={`--card-transition: card-${product.id}`} aria-labelledby={`book-${product.id}`}>
+              <BookCover {product} {locale} />
               <Heading level={2} class="book-title" id={`book-${product.id}`}><Link variant="heading" href={localizedPath(locale, `shop/${product.slug}`)} {...titleAttributes(product)}>{product.title}</Link></Heading>
-              <p class="book-meta">{bookMeta(product, locale)}</p>
-              <p class="book-price">{product.priceInEUR ? <bdi class="price">{formatPrice(product.priceInEUR, locale)}</bdi> : null}</p>
+              <p class="book-author">{product.author && <bdi>{product.author}</bdi>}</p>
+              <p class="book-summary">{summary(product)}</p>
               <div class="book-action" data-cart-product={String(product.id)} data-in-cart={inCart.has(String(product.id)) ? '' : undefined}>
-                {isPurchasable(product) ? (
+                {product.priceInEUR
+                  ? <bdi class="price" id={`price-${product.id}`}>{formatPrice(product.priceInEUR, locale)}</bdi>
+                  : <span class="book-unavailable">{m.shop_not_available({}, o)}</span>}
+                {isPurchasable(product) && (
                   <>
                     <form class="book-add" method="post" action={cartPath} data-add-to-cart>
                       <input type="hidden" name="action" value="add" />
                       <input type="hidden" name="product" value={String(product.id)} />
                       <input type="hidden" name="quantity" value="1" />
-                      <Button type="submit" variant="outline" aria-describedby={`book-${product.id}`}><Plus aria-hidden="true" />{m.shop_add({}, o)}</Button>
+                      <Button type="submit" size="icon" aria-label={m.shop_add({}, o)} aria-describedby={`book-${product.id} price-${product.id}`}><ShoppingBag aria-hidden="true" /></Button>
                     </form>
-                    <Button class="book-in-cart" href={cartPath} variant="secondary" data-open-cart aria-describedby={`book-${product.id}`}><Check aria-hidden="true" />{m.shop_in_cart({}, o)}</Button>
+                    <Button class="book-in-cart" href={cartPath} variant="secondary" size="icon" data-open-cart aria-label={m.shop_in_cart({}, o)} aria-describedby={`book-${product.id}`}><Check aria-hidden="true" /></Button>
                   </>
-                ) : (
-                  <p class="book-unavailable">{isSoldOut(product) ? m.shop_sold_out({}, o) : m.shop_not_available({}, o)}</p>
                 )}
               </div>
             </article>
@@ -75,33 +77,32 @@ const description = m.shop_intro({}, o)
 </BaseLayout>
 
 <style>
-  .shop-heading { display: grid; gap: var(--space-xs); margin-block-end: var(--space-lg); }
-  .shop-heading :global(:is(h1, p)) { margin: 0; }
-  .book-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 9.5rem), 1fr)); gap: var(--space-lg) var(--space-sm); margin: 0; padding: 0; list-style: none; }
-  /* Subgrid: cover, title, details, price and button line up across a row. */
-  .book-grid > li, .book-card { display: grid; grid-row: span 5; grid-template-rows: subgrid; row-gap: var(--space-2xs); min-inline-size: 0; }
-  /* Every cover in the same square grey frame, so rows keep no white gaps. */
-  .book-cover {
-    display: grid; place-items: center; aspect-ratio: 1; margin-block-end: var(--space-2xs); padding: var(--space-xs);
-    border-radius: 0.75rem; corner-shape: squircle; background: var(--muted); overflow: hidden;
-  }
-  .book-cover :global(.editorial-image) { block-size: 100%; inline-size: 100%; }
-  .book-cover :global(img) { block-size: 100%; aspect-ratio: auto; object-fit: contain; border-radius: 0; }
-  .book-card :global(.book-title) { margin: 0; font-size: var(--font-size-md); overflow-wrap: anywhere; }
-  .book-meta { margin: 0; font-size: var(--font-size-sm); color: var(--muted-foreground); }
-  .book-price { margin: 0; font-weight: 700; }
-  .book-action { padding-block-start: var(--space-2xs); }
-  .book-action :global([data-slot='button']) { inline-size: 100%; }
-  /* A transparent border keeps the filled button's outline in forced colours. */
-  .book-action :global(.book-in-cart) { border: 1px solid transparent; }
+  .shop :global(.shop-heading) { margin-block: 0 var(--space-sm); }
+  .book-grid { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--space-sm); margin: 0; padding: 0; list-style: none; }
+  .book-grid > li { display: grid; min-inline-size: 0; }
+  /* The cover on one side, everything else beside it, with the price at the foot. */
+  .book-card { display: grid; grid-template: auto auto 1fr auto / 42% minmax(0, 1fr); background: var(--card); color: var(--card-foreground); border: 1px solid var(--border); border-radius: var(--radius-card); box-shadow: var(--shadow-card); overflow: clip; }
+  .book-card > :global(:not(.book-cover)) { grid-column: 2; margin-inline: var(--space-card); }
+  /* The cover fills its side of the card up to the edges, also beside a long text. */
+  .book-card :global(.book-cover) { grid-area: 1 / 1 / -1; inline-size: 100%; min-block-size: 100%; aspect-ratio: 3 / 4; border-radius: 0; background: none; }
+  .book-card :global(:is(.editorial-image, .book-cover img)) { block-size: 100%; inline-size: 100%; }
+  .book-card :global(.book-cover img) { aspect-ratio: auto; border-radius: 0; }
+  .book-card :global(.book-title), .book-author { overflow-wrap: anywhere; }
+  .book-card :global(.book-title) { margin-block: var(--space-card) 0; font-size: var(--font-size-md); line-height: var(--leading-heading); text-wrap: balance; }
+  .book-author { margin-block: var(--space-3xs) 0; }
+  /* On phones the title and the author fill the card already. */
+  .book-summary { display: none; margin-block: var(--space-2xs) 0; font-size: var(--font-size-sm); line-height: var(--leading-text); }
+  .book-author, .book-unavailable { font-size: var(--font-size-sm); color: var(--muted-foreground); }
+  /* Only a book nobody can buy is grey, throughout and like its cover. */
+  .unavailable { background: var(--shelf); }
+  .unavailable, .unavailable :global(.book-title a) { color: var(--muted-foreground); }
+  .book-action { grid-row: -2; display: flex; align-items: center; justify-content: space-between; gap: var(--space-2xs); min-block-size: 2.75rem; margin-block: var(--space-2xs) var(--space-card); }
+  .price { font-weight: 600; }
   .book-action[data-in-cart] .book-add, .book-action:not([data-in-cart]) :global(.book-in-cart) { display: none; }
-  /* Narrow columns: the label alone fits on one line. */
-  @media (max-width: 25rem) {
-    .book-action :global([data-slot='button']) { padding-inline: var(--space-2xs); }
-    .book-action :global(svg) { display: none; }
-  }
-  .book-unavailable { margin: 0; align-self: center; font-weight: 600; color: var(--muted-foreground); }
+  /* The whole card opens the book; the cart button lies above that link. */
+  .book-action :global([data-slot='button']) { position: relative; z-index: 1; }
   @media (min-width: 40rem) {
-    .book-grid { grid-template-columns: repeat(auto-fill, minmax(12rem, 1fr)); gap: var(--space-xl) var(--space-md); }
+    .book-grid { grid-template-columns: repeat(auto-fill, minmax(24rem, 1fr)); }
+    .book-summary { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 4; overflow: clip; align-self: start; }
   }
 </style>

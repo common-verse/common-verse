@@ -137,7 +137,7 @@ for (const locale of ["ar", "fa"]) {
       "none",
     );
     await page.goto(`/${locale}/poems/test-poem`);
-    await expect(page.locator(".back-link svg")).toHaveCSS(
+    await expect(page.locator(".breadcrumbs svg")).toHaveCSS(
       "transform",
       mirrored,
     );

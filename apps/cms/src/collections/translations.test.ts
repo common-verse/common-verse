@@ -60,8 +60,8 @@ it("renders poem text in the edited locale and hides translators in the original
     path: "./components/ContentField#ContentTextarea",
     clientProps: { languageField: undefined },
   });
-  expect(component("translator")).toBe(
-    "./components/ContentField#TranslatorText",
+  expect(component("translators")).toBe(
+    "./components/ContentField#TranslatorsField",
   );
 });
 

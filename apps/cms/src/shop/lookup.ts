@@ -2,6 +2,7 @@ import type { OrderLookup, OrderLookupStatus } from "@poetry/types";
 import { createHash, timingSafeEqual } from "node:crypto";
 import type { Endpoint, PayloadRequest } from "payload";
 import { normalizeCode } from "./orderCode";
+import { isReceipt } from "./orderEmail";
 
 const sha256 = (value: string) => createHash("sha256").update(value).digest();
 const same = (a: string, b: string) => timingSafeEqual(sha256(a), sha256(b));
@@ -50,16 +51,25 @@ async function findByCode(req: PayloadRequest, code: string) {
       collection: "orders",
       where: { code: { equals: code } },
       ...query,
+      select: { ...query.select, shippedAt: true },
     }),
     req.payload.find({
       collection: "transactions",
       where: { code: { equals: code } },
       ...query,
+      select: { ...query.select, receipt: true },
     }),
   ]);
-  if (order) return { ...order, status: orderStatuses[order.status ?? ""] };
+  // The transaction of an order has the same code and keeps the prices paid.
+  const receipt = transaction?.receipt;
+  if (order)
+    return { ...order, receipt, status: orderStatuses[order.status ?? ""] };
   if (transaction)
-    return { ...transaction, status: transactionStatuses[transaction.status] };
+    return {
+      ...transaction,
+      shippedAt: null,
+      status: transactionStatuses[transaction.status],
+    };
 }
 
 /** Order status for buyers by code and email. Astro calls it server-side and rate-limits it. */
@@ -90,14 +100,28 @@ export const orderLookup: Endpoint = {
       pagination: false,
       req,
     });
+    // Both the items and the receipt's lines come from the cart, in the same order.
+    const paid =
+      isReceipt(doc.receipt) && doc.receipt.lines.length === items.length
+        ? {
+            prices: doc.receipt.lines.map(({ price }) => price),
+            shipping: doc.receipt.shipping,
+          }
+        : null;
     const response: OrderLookup = {
       code: doc.code,
       status: doc.status,
       createdAt: doc.createdAt,
-      items: items.map(({ product, quantity }) => ({
-        title: products.find(({ id }) => id === product)?.title ?? null,
-        quantity,
-      })),
+      shippedAt: doc.shippedAt ?? null,
+      items: items.map(({ product, quantity }) => {
+        const book = products.find(({ id }) => id === product);
+        return {
+          product: book?.id ?? null,
+          title: book?.title ?? null,
+          quantity,
+        };
+      }),
+      paid,
       amount: doc.amount ?? null,
       currency: doc.currency ?? null,
     };

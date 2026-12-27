@@ -1,7 +1,7 @@
 import { ecommercePlugin } from "@payloadcms/plugin-ecommerce";
 import { stripeAdapter } from "@payloadcms/plugin-ecommerce/payments/stripe";
 import { label } from "@poetry/cms-ui";
-import type { Access, CollectionConfig, Plugin } from "payload";
+import type { Access, CollectionConfig, FieldHook, Plugin } from "payload";
 import { Stripe } from "stripe";
 import {
   administrator,
@@ -38,6 +38,14 @@ const orderStatuses: Record<
 > = {
   processing: { label: label("paid"), value: "processing" },
   completed: { label: label("shipped"), value: "shipped" },
+};
+
+/** Buyers see the day on the order status page; it stays when the order is saved again. */
+export const stampShipped: FieldHook = ({ siblingData, originalDoc }) => {
+  if (siblingData.status !== "shipped") return null;
+  return originalDoc?.status === "shipped"
+    ? originalDoc.shippedAt
+    : new Date().toISOString();
 };
 
 const administratorsOnly: CollectionConfig["admin"] = {
@@ -116,6 +124,14 @@ const ecommerce = ecommercePlugin({
             : field,
         ),
         codeField("orders"),
+        {
+          name: "shippedAt",
+          type: "date",
+          label: label("shipped_at"),
+          access: { create: () => false, update: () => false },
+          hooks: { beforeChange: [stampShipped] },
+          admin: { position: "sidebar", readOnly: true },
+        },
         {
           name: "confirmationSentAt",
           type: "date",

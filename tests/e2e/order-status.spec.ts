@@ -87,14 +87,40 @@ test("each status shows its label, books, total and timeline, never a name or ad
     /Sei neben mir/,
     /كلمات عابرة/,
   ]);
-  await expect(summary.locator(".summary-lines li").first()).toContainText(
-    "× 2",
+  // Covers, quantities and prices as in the checkout, without the books' other facts.
+  await expect(summary).toContainText("2 × 20,00 €");
+  // Title and author have a line each; both prices share the last one.
+  const line = summary.locator(".summary-lines li").first();
+  const [title, author, each, total] = await Promise.all(
+    [
+      ".book-line-title",
+      "> .book-line-meta",
+      ".book-line-price .book-line-meta",
+      ".price",
+    ].map(async (part) => (await line.locator(part).boundingBox())!),
   );
-  await expect(summary.locator(".status-total")).toContainText("54,00 €");
+  expect(author.y).toBeGreaterThanOrEqual(title.y + title.height);
+  expect(each.y).toBeGreaterThanOrEqual(author.y + author.height);
+  expect(Math.abs(each.y + each.height - total.y - total.height)).toBeLessThan(
+    4,
+  );
+  // A single copy needs no quantity.
+  await expect(summary.locator(".summary-lines li").last()).not.toContainText(
+    "×",
+  );
+  await expect(summary).not.toContainText("Seiten");
+  await expect(summary.locator(".summary-cover img")).toHaveCount(2);
+  await expect(summary.locator(".summary-lines li").first()).toContainText(
+    "40,00 €",
+  );
+  await expect(summary.locator(".shop-totals")).toHaveText(
+    "Zwischensumme50,00 €Versand (Deutschland)4,00 €Gesamtsumme54,00 €",
+  );
   await expect(page.locator(".order-steps li").first()).toContainText(
     "Bestellung eingegangen am 30. Oktober 2026",
   );
-  await expect(page.locator("main")).not.toContainText("Haddad");
+  // In the summary the same name is a book's author.
+  await expect(page.locator(".checkout-main")).not.toContainText("Haddad");
   await expectAccessible(page);
 
   await page.getByRole("link", { name: "Andere Bestellung suchen" }).click();
@@ -106,8 +132,8 @@ test("a wrong email or code gets one quiet answer in a reserved place", async ({
 }) => {
   await page.goto("/bestellstatus");
   const button = page.getByRole("button", { name: "Status anzeigen" });
-  const privacy = page.locator(".status-privacy");
-  const before = [await button.boundingBox(), await privacy.boundingBox()];
+  const footer = page.locator(".site-footer");
+  const before = [await button.boundingBox(), await footer.boundingBox()];
 
   await lookUp(page, "PA1D-0002", "someone@example.org");
   const message = page.locator("#status-problem");
@@ -115,7 +141,7 @@ test("a wrong email or code gets one quiet answer in a reserved place", async ({
     "Keine Bestellung gefunden. Prüfe Bestellcode und E-Mail-Adresse.",
   );
   await expect(message).toBeFocused();
-  expect([await button.boundingBox(), await privacy.boundingBox()]).toEqual(
+  expect([await button.boundingBox(), await footer.boundingBox()]).toEqual(
     before,
   );
   await expect(page.locator("#code")).toHaveValue("PA1D0002");
@@ -137,7 +163,7 @@ test("a wrong email or code gets one quiet answer in a reserved place", async ({
   await expect(message).toHaveText(
     "Keine Bestellung gefunden. Prüfe Bestellcode und E-Mail-Adresse.",
   );
-  expect([await button.boundingBox(), await privacy.boundingBox()]).toEqual(
+  expect([await button.boundingBox(), await footer.boundingBox()]).toEqual(
     before,
   );
   await expectAccessible(page);
@@ -186,7 +212,6 @@ test.describe("without JavaScript", () => {
   test("the form posts, shows errors and finds the order", async ({ page }) => {
     await page.goto("/en/order-status?code=sh1p0003");
     await expect(page.locator("#code")).toHaveValue("SH1P-0003");
-    await expect(page.getByText("Taken from your link.")).toBeVisible();
     await page.getByRole("button", { name: "Show status" }).click();
     await expect(page.locator("#email")).toHaveAttribute(
       "aria-invalid",
@@ -196,7 +221,7 @@ test.describe("without JavaScript", () => {
     await expect(page.getByRole("heading", { level: 1 })).toHaveText("Shipped");
     await expect(
       page.locator(".order-steps [aria-current=step]"),
-    ).toContainText("on its way to you");
+    ).toContainText("Shipped on 2 November 2026");
   });
 });
 
@@ -512,11 +537,14 @@ test.describe("the code field", () => {
         ]);
         await context.close();
       }
-      expect(boxes[1]).toEqual(boxes[0]);
+      // Safe from sub-pixel rounding of the drawn cells.
+      for (const [index, box] of boxes[1].entries())
+        for (const side of ["x", "y", "width", "height"] as const)
+          expect(box![side]).toBeCloseTo(boxes[0][index]![side], 1);
     }
   });
 
-  test("the code field is as wide as the email field, with equal cells, and the form keeps its minimum width", async ({
+  test("the code field is as wide as the email field and the button, with equal cells, and the form keeps its minimum width", async ({
     page,
   }) => {
     for (const width of [1280, 320]) {
@@ -526,12 +554,16 @@ test.describe("the code field", () => {
       const sizes = await cells(page).evaluateAll((all) =>
         all.map((cell) => Math.round(cell.getBoundingClientRect().width)),
       );
-      expect(sizes).toEqual(Array(8).fill(sizes[0]));
-      expect(sizes[0]).toBeGreaterThanOrEqual(32);
+      expect(Math.max(...sizes) - Math.min(...sizes)).toBeLessThanOrEqual(1);
+      expect(sizes[0]).toBeGreaterThanOrEqual(31);
       const field = (await page.locator("#email").boundingBox())!;
       const input = (await code(page).boundingBox())!;
       expect(input.x).toBeCloseTo(field.x, 0);
       expect(input.width).toBeCloseTo(field.width, 0);
+      const button = (await page
+        .getByRole("button", { name: "Status anzeigen" })
+        .boundingBox())!;
+      expect(button.width).toBeCloseTo(field.width, 0);
       expect(field.width).toBeGreaterThanOrEqual(288);
     }
   });

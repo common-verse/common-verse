@@ -1,12 +1,18 @@
 ---
 import { Heading } from '$lib/components/ui/heading'
-import { eventFormatLocale } from '../../../lib/event-date'
+import { Text } from '$lib/components/ui/text'
+import { Fact, Facts } from '$lib/components/ui/facts'
+import * as Card from '$lib/components/ui/card'
+import { formatEventDate } from '../../../lib/event-date'
+import { mediaCredit } from '../../../lib/media-credit'
+import { richTextHTML } from '../../../lib/rich-text'
+import EditorialImage from '../../../components/EditorialImage.astro'
 import { getSecret } from 'astro:env/server'
-import { convertLexicalToHTML } from '@payloadcms/richtext-lexical/html'
 import { convertLexicalToPlaintext } from '@payloadcms/richtext-lexical/plaintext'
 import { isLocale, locales } from '@poetry/i18n'
 import { getArticle } from '../../../lib/cms'
 import BaseLayout from '../../../layouts/BaseLayout.astro'
+import Breadcrumbs from '../../../components/Breadcrumbs.astro'
 import * as m from '../../../paraglide/messages.js'
 
 const { locale: rawLocale, slug } = Astro.params
@@ -23,16 +29,39 @@ const alternateLocales = translated.filter(({ article }) => article !== null).ma
 const title = article.seo?.title || `${article.title} · ${m.site_title({}, { locale })}`
 const description = article.seo?.description || article.description || convertLexicalToPlaintext({ data: article.content! }).slice(0, 160)
 const media = article.image && typeof article.image === 'object' ? article.image : null
-const image = media?.url ? new URL(media.url, import.meta.env.PUBLIC_CMS_URL ?? 'http://localhost:3001').href : null
-const html = convertLexicalToHTML({ data: article.content!, disableContainer: true })
+const cmsUrl = import.meta.env.PUBLIC_CMS_URL ?? 'http://localhost:3001'
+const image = media?.url ? new URL(media.url, cmsUrl).href : null
+const credit = mediaCredit(media?.credit)
+const html = richTextHTML(article.content!, cmsUrl)
 ---
 
 <BaseLayout {locale} {title} {description} {image} {alternateLocales} canonicalPath={`articles/${slug}`} {preview} noIndex={article.seo?.noIndex ?? false} contentType="article">
-  <article>
-    <Heading level={1}>{article.title}</Heading>
-    {article.publishedAt && <p><bdi><time datetime={article.publishedAt}>{new Intl.DateTimeFormat(eventFormatLocale(locale), { dateStyle: 'long' }).format(new Date(article.publishedAt))}</time></bdi></p>}
-    {image && media?.alt && <figure class="hero-figure"><img class="hero-image" src={image} alt={media.alt} width={media.width ?? 1200} height={media.height ?? 800} /></figure>}
-    {article.description && <p class="lede">{article.description}</p>}
-    <div class="prose rich-text" set:html={html} />
+  <article class="article-page">
+    <Breadcrumbs section="articles" title={article.title} {locale} />
+    <Heading level={1} variant="display" class="page-title">{article.title}</Heading>
+    <div class="content-grid article-layout">
+      <div class="article-story">
+        {article.description && <Text variant="lead" class="lede">{article.description}</Text>}
+        <EditorialImage image={article.image} {locale} eager />
+        {credit && <p class="image-credit">{credit.source ? <><a href={credit.source}>{credit.text}</a> / <a href={credit.license!}>Creative Commons</a></> : credit.text}</p>}
+        <div class="prose rich-text" set:html={html} />
+      </div>
+      {article.publishedAt && <Card.Root as="aside" size="sm" class="info-card" aria-labelledby="article-facts">
+        <Card.Header><Card.Title id="article-facts" level={2}>{m.events_details({}, { locale })}</Card.Title></Card.Header>
+        <Card.Content>
+          <Facts><Fact kind="date"><time datetime={article.publishedAt}>{formatEventDate(article.publishedAt, locale)}</time></Fact></Facts>
+        </Card.Content>
+      </Card.Root>}
+    </div>
   </article>
 </BaseLayout>
+
+<style>
+  .article-page { overflow-wrap: anywhere; }
+  .article-page :global(.page-title) { margin: 0 0 var(--space-md); }
+  .article-layout { align-items: start; }
+  .article-story { min-inline-size: 0; }
+  .article-story :global(.lede) { margin-block: 0 var(--space-md); }
+  .image-credit { margin-block: var(--space-xs) 0; font-size: var(--font-size-sm); color: var(--muted-foreground); white-space: pre-line; }
+  .article-story .prose { max-inline-size: 65ch; margin-block-start: var(--space-lg); line-height: var(--leading-verse); }
+</style>

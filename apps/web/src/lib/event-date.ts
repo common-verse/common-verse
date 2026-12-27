@@ -49,46 +49,16 @@ export function eventRelativeDate(
       );
 }
 
-export function formatEventDate(
-  date: string,
-  locale: Locale,
-  now = new Date(),
-) {
-  const event = new Date(date);
-  const year = new Intl.DateTimeFormat(eventFormatLocale(locale), {
-    year: "numeric",
-    timeZone: "Europe/Berlin",
-  });
-  const formatted = new Intl.DateTimeFormat(eventFormatLocale(locale), {
-    day: "numeric",
-    month: "short",
-    year: year.format(event) === year.format(now) ? undefined : "numeric",
-    hour: "2-digit",
-    minute: "2-digit",
-    timeZone: "Europe/Berlin",
-  }).format(event);
-  return m.events_time({ time: formatted }, { locale });
-}
-
-export function formatEventDay(date: string, locale: Locale, now = new Date()) {
-  const event = new Date(date);
-  const year = new Intl.DateTimeFormat(eventFormatLocale(locale), {
-    year: "numeric",
-    timeZone: "Europe/Berlin",
-  });
+export function formatEventDate(date: string, locale: Locale) {
   return new Intl.DateTimeFormat(eventFormatLocale(locale), {
-    day: "numeric",
-    month: "numeric",
-    year: year.format(event) === year.format(now) ? undefined : "numeric",
+    dateStyle: "long",
     timeZone: "Europe/Berlin",
-  }).format(event);
+  }).format(new Date(date));
 }
 
-export function formatEventWeekdayTime(date: string, locale: Locale) {
+export function formatEventTime(date: string, locale: Locale) {
   const time = new Intl.DateTimeFormat(eventFormatLocale(locale), {
-    weekday: "short",
-    hour: "2-digit",
-    minute: "2-digit",
+    timeStyle: "short",
     timeZone: "Europe/Berlin",
   }).format(new Date(date));
   return m.events_time({ time }, { locale });

@@ -200,3 +200,65 @@ describe("German/English slug field", () => {
     );
   });
 });
+
+describe("slugs of authors with a pseudonym", () => {
+  const findOne = vi.fn(
+    async (): Promise<Record<string, unknown>> => ({ _status: "published" }),
+  );
+  const slots = localeSlugField("name", "pseudonym").fields as TextField[];
+  const save = async (originalDoc: object | undefined, sent: object) => {
+    const run = (slot: TextField) =>
+      slot.hooks!.beforeValidate![0]({
+        collection: { slug: "authors", versions: { drafts: true } },
+        req: { locale: "de", payload: { db: { findOne } } },
+        originalDoc: originalDoc && { id: 7, ...originalDoc },
+        data: sent,
+        siblingData: sent,
+      } as never);
+    return Promise.all(slots.map(run));
+  };
+  const mira = { name: "Mira Demo", slugDe: "mira-demo", slugEn: "mira" };
+
+  it("come from the pseudonym, never from the name behind it", async () => {
+    expect(
+      await save(undefined, { name: "Mira Demo", pseudonym: "Nachtfalke" }),
+    ).toEqual(["nachtfalke", "nachtfalke"]);
+    expect(
+      await save(undefined, { name: "Mira Demo", pseudonym: "نجمة" }),
+    ).toEqual([null, null]);
+    expect(await save(undefined, { name: "Mira Demo" })).toEqual([
+      "mira-demo",
+      "mira-demo",
+    ]);
+  });
+
+  it("replace public ones when a pseudonym is added, also while it is typed", async () => {
+    expect(await save(mira, { ...mira, pseudonym: "Na" })).toEqual([
+      "na",
+      "na",
+    ]);
+    const typing = { ...mira, pseudonym: "Na", slugDe: "na", slugEn: "na" };
+    expect(await save(typing, { ...typing, pseudonym: "Nacht" })).toEqual([
+      "nacht",
+      "nacht",
+    ]);
+    expect(
+      await save(mira, { ...mira, pseudonym: "Nacht", slugDe: "falke" }),
+    ).toEqual(["falke", "falke"]);
+  });
+
+  it("stay once the pseudonym is public, also when an update leaves it out", async () => {
+    findOne.mockResolvedValue({ _status: "published", pseudonym: "Nacht" });
+    const stored = {
+      name: "Mira Demo",
+      pseudonym: "Nacht",
+      slugDe: "nacht",
+      slugEn: "nacht",
+    };
+    expect(await save(stored, { ...stored, pseudonym: "Tag" })).toEqual([
+      "nacht",
+      "nacht",
+    ]);
+    expect(await save(stored, { slugDe: "" })).toEqual(["nacht", "nacht"]);
+  });
+});

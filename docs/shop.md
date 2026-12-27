@@ -14,11 +14,13 @@ administrators only. See [accounts and permissions](accounts-and-permissions.md)
 
 - **Products**: title, title language, cover, description per language, price and
   stock. Enter prices with a decimal point (`12.50`); a comma is ignored. Stock `0`
-  means sold out and empty means unlimited. New products start at `0`.
+  means sold out and empty means unlimited. Every book needs a price above zero; a
+  sold-out one still shows it, under a greyed-out cover with a slanted banner. New products start at `0`.
   Products are public when saved; there are no drafts.
 - **Orders**: Stripe confirms the payment before an order exists, so every order
   is paid; ship nothing else. Editors see the order code, date, email, amount and
-  status. A new order starts as _Paid_; set _Shipped_ once it is posted, or
+  status. A new order starts as _Paid_; set _Shipped_ once it is posted (the day is saved in
+  _Shipped on_ and shown to the buyer), or
   _Cancelled_ / _Refunded_. _Confirmation sent on_ shows when the buyer got the
   [confirmation email](#confirmation-email); if it stays empty, write to them.
 - **Shop settings**: the flat shipping rate within Germany and a price note shown
@@ -209,8 +211,8 @@ for SEPA (the website keeps it in the checkout cookie), and copied to the order.
 | `shipped`            | Versendet              | order Shipped               |
 | `cancelled`          | Storniert              | order Cancelled or Refunded |
 
-The response holds `code`, `status`, `createdAt`, `items` (`title`, `quantity`),
-`amount` and `currency`, never name or address, and is not cached. The code is
+The response holds `code`, `status`, `createdAt`, `items` (`product` ID, `title`,
+`quantity`), `amount` and `currency`, never name or address, and is not cached. The code is
 read case-insensitively without hyphens or spaces, with O, I and L read as 0, 1
 and 1; the email is trimmed and lowercased. A wrong code, wrong email, unpaid
 attempt or malformed request all get the same `404 { "error": "Not found" }`.
@@ -228,8 +230,9 @@ fail 5 lookups in 15 minutes (in memory, see
 [rate limits](#rate-limits-and-the-client-address)); found orders and CMS errors do
 not count. „Keine Bestellung gefunden“, „Zu viele Versuche“ and „nicht abrufbar“
 appear as text in a reserved line below the button, so nothing moves. A found order
-shows its status, timeline, books with quantities, total and date beside it, in the
-checkout's split layout, never name or address. The page is `no-store`. A failed
+shows its status, timeline, date and books beside it, in the
+checkout's split layout with covers, never name or address. Single prices
+and shipping come from the transaction's hidden `receipt`, so they are the ones paid. The page is `no-store`. A failed
 payment names the shop address `shop@thepoetryproject.de`, a placeholder until the
 association decides.
 
@@ -303,7 +306,8 @@ Locally, forward webhooks with
   oversell the last copy; with SEPA the gap lasts days.
 - A cart holds at most 7 different books; Stripe metadata limits the item list.
   Each line allows 1 to 10 copies, and payment is refused when stock is short.
-- Price note and VAT: the seeded note (`Gemäß § 19 UStG wird keine Umsatzsteuer
+- Price note and VAT: the note stands in the cart, at checkout and on the confirmation,
+  not on the book page. The seeded note (`Gemäß § 19 UStG wird keine Umsatzsteuer
 berechnet.`) is a placeholder to confirm with the treasurer.
 - Terms of sale & withdrawal is a placeholder page; the association must replace it
   before launch.

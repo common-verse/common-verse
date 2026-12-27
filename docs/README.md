@@ -28,7 +28,7 @@ procedures; agent instructions live in the [root](../AGENTS.md),
 
 - [Development startup](development.md) — Local startup, ports, dependencies, and platform support.
 - [Configuration and secrets](configuration.md) — Environment variables, secret lifecycle, and documentation-tool connections.
-- [Demo data](demo-data.md) — Local seeds, optional event photos, and homepage/fixed-page starting content.
+- [Demo data](demo-data.md) — The invented showcase, books and fixed-page starting content.
 - [Migrations and local data](migrations.md) — Existing database upgrades, schema changes, and backups.
 - [Testing and verification](testing.md) — Checks by change type, browser setup, and limits of mock-CMS tests.
 - [Deployment](deployment.md) — Server, dev environment, images, CI deploy key, and access.

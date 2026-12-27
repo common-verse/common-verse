@@ -18,6 +18,7 @@ const entityOrder = [
   "users",
   "homepage",
   "events-page",
+  "overview-images",
   "about",
   "contact",
   "privacy",

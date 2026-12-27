@@ -33,12 +33,12 @@
 <style>
   .ui-heading {
     font-family: var(--font-serif);
-    line-height: 1.05;
+    line-height: var(--leading-heading);
     text-wrap: balance;
     overflow-wrap: anywhere;
   }
   [data-variant='display'] {
-    font-size: var(--font-size-xxxl);
+    font-size: var(--font-size-xxl);
     font-weight: 500;
   }
   [data-variant='title'] {
@@ -47,7 +47,6 @@
   }
   [data-variant='subtitle'] {
     font-size: var(--font-size-lg);
-    line-height: 1.4;
     font-weight: 500;
   }
 </style>

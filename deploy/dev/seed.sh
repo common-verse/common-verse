@@ -8,7 +8,7 @@ set -a; . ./.env; set +a
 image=ghcr.io/common-verse/common-verse-cms:$IMAGE_TAG
 
 # Sharing the database container's network makes it reachable as localhost,
-# which the bulk, programme and shop seeds require.
+# which the shop seed requires.
 docker run --rm \
   --network container:dev-postgres-1 \
   -v dev_media:/app/apps/cms/media \
@@ -23,10 +23,7 @@ docker run --rm \
   "$image" sh -ec '
     tsx() { node_modules/.bin/tsx "$@"; }
     tsx scripts/seed/seed-cli.ts
-    tsx scripts/seed/seed-cli.ts --bulk --photos
-    tsx scripts/seed/seed-programme.ts
     tsx scripts/seed/seed-shop.ts
     node --import tsx scripts/seed/seed-fixed-pages-cli.ts
-    tsx scripts/seed/seed-homepage.ts
     tsx scripts/dev-accounts.ts
   '

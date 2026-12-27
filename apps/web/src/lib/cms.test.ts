@@ -9,6 +9,7 @@ import {
   getUpcomingEvents,
   getEvents,
   getEventsPage,
+  getOverviewImage,
   getEventLocales,
   getCart,
   initiatePayment,
@@ -258,4 +259,19 @@ describe("poem originals", () => {
     expect(previewUrl.searchParams.get("locale")).toBe("ar");
     expect(init.headers).toEqual({ "x-preview-secret": "secret" });
   });
+});
+
+it("shows overview pages without a picture when it is missing or fails to load", async () => {
+  const picture = { id: 1, alt: "Shapes", url: "/media/shapes.webp" };
+  const fetch = vi
+    .fn()
+    .mockResolvedValueOnce(Response.json({ poems: picture }))
+    .mockResolvedValueOnce(Response.json({ poems: picture }))
+    .mockResolvedValueOnce(new Response(null, { status: 503 }))
+    .mockRejectedValueOnce(new Error("offline"));
+  vi.stubGlobal("fetch", fetch);
+  expect(await getOverviewImage("poems", "de")).toEqual(picture);
+  expect(await getOverviewImage("authors", "de")).toBeNull();
+  expect(await getOverviewImage("authors", "de")).toBeNull();
+  expect(await getOverviewImage("authors", "de")).toBeNull();
 });

@@ -20,10 +20,8 @@ content or `--external-db` to use your configured database without Compose or
 automatic seeding. [Startup](docs/development.md) and [configuration](docs/configuration.md).
 
 Site: `http://localhost:4321`. Admin: `http://localhost:3001/admin`;
-create the first account there. Optional larger demo dataset:
-`pnpm --filter @poetry/cms seed:bulk` adds 300 poems, 100 workshops, and supporting
-content to the local database. See [bulk seed details](docs/demo-data.md#optional-bulk-demo-data).
-Optional event photos (free, no API key): `pnpm --filter @poetry/cms seed:photos`.
+create the first account there. `pnpm --filter @poetry/cms seed --replace` resets authors,
+poems, events and articles to the invented [showcase](docs/demo-data.md#showcase).
 Ports 4321, 3001, and 5432 must be available.
 The database and uploads are local data and are not transferred by cloning.
 

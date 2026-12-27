@@ -61,8 +61,7 @@
     inline-size: 100%;
     padding-inline: var(--space-xs);
     border: 1px solid var(--input);
-    border-radius: var(--control-radius);
-    corner-shape: squircle;
+    border-radius: var(--radius-control);
     background: var(--background);
     color: var(--foreground);
     font: inherit;
@@ -83,15 +82,15 @@
     display: grid;
     min-block-size: 1lh;
     font-size: var(--font-size-sm);
-    line-height: 1.4;
+    line-height: var(--leading-text);
   }
   .field-message > p {
     grid-area: 1 / 1;
     margin: 0;
     transition:
-      opacity var(--motion-fast) var(--motion-ease),
-      translate var(--motion-fast) var(--motion-ease),
-      visibility var(--motion-fast);
+      opacity var(--motion-small) var(--ease-fade),
+      translate var(--motion-small) var(--ease-move),
+      visibility var(--motion-small);
   }
   .field-hint {
     color: var(--muted-foreground);

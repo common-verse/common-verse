@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { ChevronRight } from 'lucide-svelte'
   import { localizedPath, type Locale } from '@poetry/i18n'
   import { Button } from '$lib/components/ui/button'
   import { Link } from '$lib/components/ui/link'
@@ -29,7 +30,7 @@
   {#if oncontinue}
     <Button variant="ghost" onclick={oncontinue}>{m.shop_continue({}, options)}</Button>
   {:else}
-    <Link variant="standalone" href={localizedPath(locale, 'shop')}>{m.shop_continue({}, options)}</Link>
+    <Link variant="standalone" href={localizedPath(locale, 'shop')}>{m.shop_continue({}, options)}<ChevronRight class="flip-rtl" aria-hidden="true" /></Link>
   {/if}
 </div>
 

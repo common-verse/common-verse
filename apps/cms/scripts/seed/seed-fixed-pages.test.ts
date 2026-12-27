@@ -2,8 +2,7 @@ import { expect, it, vi } from "vitest";
 import type { Payload } from "payload";
 import { fixedPageKeys } from "@poetry/i18n";
 import { fixedPagesContent } from "./fixed-pages-content";
-import { plainTextToRichText } from "../../src/utilities/plainTextToRichText";
-import { seedFixedPages } from "./seed-fixed-pages";
+import { pageContent, seedFixedPages } from "./seed-fixed-pages";
 
 function mockPayload() {
   return {
@@ -30,9 +29,7 @@ it("imports German and English page content with placeholders in one transaction
           draft: false,
           data: {
             ...fixedPagesContent[slug][locale],
-            content: plainTextToRichText(
-              fixedPagesContent[slug][locale].content,
-            ),
+            content: pageContent(fixedPagesContent[slug][locale].content),
             _status: "published",
           },
         }),
@@ -52,6 +49,21 @@ it("imports German and English page content with placeholders in one transaction
     }
   }
   expect(payload.db.commitTransaction).toHaveBeenCalledWith("transaction");
+});
+
+it("links email addresses, also inside a sentence", () => {
+  const [paragraph] = pageContent("Write to us:\nmail@example.invalid.").root
+    .children;
+  expect(paragraph!.children).toMatchObject([
+    { type: "text", text: "Write to us:" },
+    { type: "linebreak" },
+    {
+      type: "link",
+      fields: { url: "mailto:mail@example.invalid" },
+      children: [{ text: "mail@example.invalid" }],
+    },
+    { type: "text", text: "." },
+  ]);
 });
 
 it("rolls back every page if any import fails", async () => {

@@ -10,11 +10,11 @@ describe("payment facts", () => {
   it.each([
     [
       { type: "card", card: { brand: "visa", last4: "4242" } },
-      "Visa\u00a0••••\u00a04242",
+      "Visa\u00a0••••\u00a0••••\u00a0••••\u00a04242",
     ],
     [
       { type: "card", card: { brand: "newbrand", last4: "1111" } },
-      "newbrand\u00a0••••\u00a01111",
+      "newbrand\u00a0••••\u00a0••••\u00a0••••\u00a01111",
     ],
     [
       {
@@ -25,7 +25,7 @@ describe("payment facts", () => {
     ],
     [
       { type: "sepa_debit", sepa_debit: { last4: "3000" } },
-      "SEPA-Lastschrift / IBAN\u00a0••••\u00a03000",
+      "SEPA-Lastschrift / IBAN\u00a0••••\u00a0••••\u00a0••••\u00a0••••\u00a03000",
     ],
     [{ type: "sepa_debit", sepa_debit: {} }, "SEPA-Lastschrift"],
     [{ type: "wero" }, "Wero"],

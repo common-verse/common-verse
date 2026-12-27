@@ -1,13 +1,16 @@
 import { berlinDayStart } from "./event-date";
 import {
+  authorPlace,
   byYear,
   displayName,
   hasVersion,
+  languageNames,
   poemTeaser,
   regionName,
   type AuthorName,
   type PoemTeaser,
 } from "./poems";
+import { avatarPath } from "./avatar";
 import { mediaObject } from "./homepage";
 import {
   locales,
@@ -30,6 +33,7 @@ import type {
   Poem,
   OrderLookup,
   Product,
+  OverviewImages,
   ShopSettings,
 } from "@poetry/types";
 import type { CartAccess, CartLine } from "./shop";
@@ -174,7 +178,8 @@ async function fetchPublished<T>(
   url.searchParams.set("fallback-locale", "none");
   url.searchParams.set("depth", String(depth));
   url.searchParams.set("limit", "100");
-  url.searchParams.set("sort", collection === "poems" ? "-year" : "name");
+  // Not by name: the CMS keeps the names behind pseudonyms private, also from sorting.
+  url.searchParams.set("sort", collection === "poems" ? "-year" : "-createdAt");
   url.searchParams.set("where[_status][equals]", "published");
   for (const [field, value] of Object.entries(query))
     url.searchParams.set(field, value);
@@ -218,10 +223,9 @@ export async function getPoemCounts(): Promise<Map<number, number>> {
   return counts;
 }
 
-export const getPublishedAuthors = (
-  locale: Locale,
-  sort: "name" | "-createdAt" = "name",
-) => fetchPublished<Author>("authors", locale, { sort });
+/** Newest first. */
+export const getPublishedAuthors = (locale: Locale) =>
+  fetchPublished<Author>("authors", locale);
 
 /**
  * Pairs each poem with its version in `locale`, else its original; poems with
@@ -296,12 +300,14 @@ export async function getAuthorPoemTeasers(
   );
 }
 
-/** Display names by author ID: the name in `locale`, else the German name. */
+/** Display names by author ID: the pseudonym, else the name in `locale`, else the German name. */
 export async function authorNames(
   authors: Author[],
   locale: Locale,
 ): Promise<Map<number, AuthorName>> {
-  const missing = authors.filter((author) => !author.name?.trim());
+  const missing = authors.filter(
+    (author) => !author.pseudonym?.trim() && !author.name?.trim(),
+  );
   const german =
     locale !== "de" && missing.length
       ? await fetchPublished<Author>(
@@ -315,7 +321,7 @@ export async function authorNames(
     authors.map((author) => [
       author.id,
       displayName(
-        author.name,
+        author,
         german.find((entry) => entry.id === author.id)?.name,
         locale,
       ),
@@ -341,12 +347,8 @@ export async function poemTeasers(
 
 export type AuthorCardData = Awaited<ReturnType<typeof authorCards>>[number];
 
-/** Author cards with display name, country, poem count and uploaded portrait. */
-export async function authorCards(
-  authors: Author[],
-  locale: Locale,
-  counts: Map<number, number>,
-) {
+/** Author cards with display name, place, languages and portrait or drawn figure. */
+export async function authorCards(authors: Author[], locale: Locale) {
   const names = await authorNames(authors, locale);
   return authors.map((author) => {
     const portrait = mediaObject(author.portrait)?.url;
@@ -354,9 +356,11 @@ export async function authorCards(
       id: author.id,
       ...names.get(author.id)!,
       href: localizedPath(locale, recordPath("authors", author, locale)),
-      country: regionName(author.country, locale),
-      poems: counts.get(author.id) ?? 0,
-      portrait: portrait ? new URL(portrait, cmsUrl).href : undefined,
+      place: authorPlace(author, locale),
+      languages: author.languages?.length
+        ? languageNames(author.languages, locale)
+        : undefined,
+      picture: portrait ? new URL(portrait, cmsUrl).href : avatarPath(author),
     };
   });
 }
@@ -521,6 +525,23 @@ export const getProduct = (slug: string, locale: Locale) =>
 /** For the no-JavaScript undo row, which knows only the removed product's ID. */
 export const getProductByID = (id: string, locale: Locale) =>
   fetchDocument<Product>("products", id, locale, undefined, "id");
+
+/** The picture is decoration: when it cannot load, the page shows its text only. */
+export async function getOverviewImage(
+  page: keyof OverviewImages,
+  locale: Locale,
+): Promise<OverviewImages[keyof OverviewImages]> {
+  const url = new URL("/api/globals/overview-images", cmsUrl);
+  url.searchParams.set("locale", locale);
+  url.searchParams.set("depth", "1");
+  try {
+    const response = await fetch(url, { cache: "no-store" });
+    if (!response.ok) return null;
+    return ((await response.json()) as OverviewImages)[page] ?? null;
+  } catch {
+    return null;
+  }
+}
 
 export async function getShopSettings(
   locale: Locale,

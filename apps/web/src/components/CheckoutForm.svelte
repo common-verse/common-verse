@@ -9,7 +9,7 @@
   import { Field } from '$lib/components/ui/field'
   import { notify, type Notice } from '$lib/notifications'
   import { checkout } from '$lib/cart.svelte'
-  import { formatNumber, formatPrice, titleAttributes, type CartView } from '$lib/shop'
+  import { formatNumber, formatPrice, quantityPrice, titleAttributes, type CartView } from '$lib/shop'
   import { tokenAppearance } from '$lib/stripe-appearance'
   import type { AddressSuggestion } from '$lib/address'
   import {
@@ -334,7 +334,8 @@
     <ul aria-label={t(m.shop_order_summary)}>
       {#each view.lines as line (line.id)}
         <li class="order-book">
-          <span><span class="order-title" {...titleAttributes(line)}>{line.title ?? t(m.shop_not_available)}</span> <bdi class="order-quantity">× {formatNumber(line.quantity, locale)}</bdi>
+          <span><span class="order-title" {...titleAttributes(line)}>{line.title ?? t(m.shop_not_available)}</span>
+            {#if line.quantity > 1}<bdi class="order-meta" dir="ltr">{quantityPrice(line.quantity, line.unitPrice, locale)}</bdi>{/if}
             {#if line.meta}<span class="order-meta">{line.meta}</span>{/if}</span>
           <bdi class="price">{formatPrice(line.unitPrice * line.quantity, locale)}</bdi>
         </li>
@@ -349,7 +350,7 @@
 
 <style>
   .express { display: grid; gap: var(--space-sm); margin-block-end: var(--space-md); }
-  .express-buttons { min-block-size: 48px; border-radius: var(--control-radius); corner-shape: squircle; }
+  .express-buttons { min-block-size: 48px; border-radius: var(--radius-control); }
   .express[data-state='pending'] .express-buttons { background: var(--muted); }
   .express[data-state='none'] { display: none; }
   .express[data-state='gap'] { visibility: hidden; }
@@ -357,21 +358,17 @@
   .express-or::before, .express-or::after { content: ''; flex: 1; block-size: 1px; background: var(--border); }
   .checkout-form { display: grid; gap: var(--space-md); }
   fieldset { display: grid; gap: var(--space-2xs); min-inline-size: 0; margin: 0; padding: 0; border: 0; }
-  legend { padding: 0; margin-block-end: var(--space-2xs); font-weight: 700; font-size: var(--font-size-base); }
-  /* Compact labels like the prototype; inputs keep 16px so phones do not zoom into them. */
-  .checkout-form :global(.field label) { font-size: var(--font-size-sm); }
-  .checkout-form :global(.field :is(input, select)) { min-block-size: 2.75rem; font-size: 1rem; }
+  legend { padding: 0; margin-block-end: var(--space-2xs); font-family: var(--font-serif); font-size: var(--font-size-md); line-height: var(--leading-heading); }
   .address { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--space-3xs) var(--space-sm); inline-size: 100%; }
-  .country { position: relative; display: inline-flex; align-items: center; gap: var(--space-2xs); font-size: var(--font-size-sm); font-weight: 400; }
+  .country { position: relative; display: inline-flex; align-items: center; gap: var(--space-2xs); font-family: var(--font-sans); font-size: var(--font-size-sm); }
   /* start: a longer reserved error line in one field must not stretch its neighbour. */
   .pair { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 8rem), 1fr)); align-items: start; gap: var(--space-2xs) var(--space-xs); }
   .pair.place { grid-template-columns: repeat(auto-fit, minmax(min(100%, 7rem), 2fr)); }
   .more { display: grid; gap: var(--space-2xs); }
   .more summary {
     display: inline-flex; align-items: center; gap: var(--space-2xs); justify-self: start; min-block-size: 2.75rem;
-    font-weight: 600; text-underline-offset: 0.2em; cursor: pointer; list-style: none;
+    font-size: var(--font-size-sm); font-weight: 600; text-underline-offset: 0.2em; cursor: pointer; list-style: none;
   }
-  .more summary:hover { text-decoration: underline; }
   .more summary::-webkit-details-marker { display: none; }
   .more[open] summary { display: none; }
   /* The loading note sits where the Payment Element appears, in room reserved for it. */
@@ -392,15 +389,15 @@
   .order-facts ul { display: grid; gap: var(--space-2xs); margin: 0; padding: 0; list-style: none; }
   .order-facts li { display: flex; justify-content: space-between; align-items: baseline; gap: var(--space-sm); overflow-wrap: anywhere; }
   .order-title { font-family: var(--font-serif); }
-  .order-quantity, .order-meta { color: var(--muted-foreground); }
+  .order-meta { color: var(--muted-foreground); }
   .order-meta { display: block; font-size: var(--font-size-sm); }
-  .order-total { padding-block-start: var(--space-2xs); border-block-start: 1px solid var(--border); font-weight: 700; }
+  .order-total { padding-block-start: var(--space-2xs); border-block-start: 1px solid var(--border); font-weight: 600; }
   .order-total .price { font-size: var(--font-size-lg); }
   .order-note { margin: 0; font-size: var(--font-size-sm); color: var(--muted-foreground); }
   /* „Zahlungspflichtig bestellen“ must be easy to read (§ 312j Abs. 3 BGB): large, bold, tall. */
   .order-facts :global(.order-button) {
     inline-size: 100%; min-block-size: 3.25rem; border: 1px solid transparent;
-    font-size: max(1.0625rem, var(--font-size-base)); font-weight: 700;
+    font-size: var(--font-size-md); font-weight: 700;
   }
   /* Beside the summary on wide screens, the books and the price note are already in view. */
   @media (min-width: 60rem) {

@@ -1,6 +1,6 @@
 ---
 import { localeMetadata, locales, localizedPath, type Locale } from '@poetry/i18n'
-import { Languages, ChevronDown, Check } from 'lucide-svelte'
+import { Languages, Check } from 'lucide-svelte'
 
 interface Props {
   currentLocale: Locale
@@ -20,18 +20,19 @@ const translatedName = (locale: Locale) => {
 }
 ---
 
-<button class="language-trigger" type="button" popovertarget="language-menu">
-  <Languages size={18} aria-hidden="true" />
-  <span class="sr-only">{label}:</span>
-  <span lang={currentLocale} dir={current.direction}>{current.label}</span>
-  <ChevronDown size={16} aria-hidden="true" class="language-chevron" />
-</button>
+<!-- The menu hangs on this still box: the button grows on hover and would move it. -->
+<div class="language-anchor">
+  <button class="language-trigger hover-fade" type="button" popovertarget="language-menu">
+    <Languages size={24} aria-hidden="true" />
+    <span class="sr-only">{label}: {current.label}</span>
+  </button>
+</div>
 <div popover id="language-menu" class="language-popover" role="dialog" aria-labelledby="language-menu-title" dir={current.direction}>
   <p class="language-title" id="language-menu-title">{label}</p>
   <ul class="language-options">
     {locales.map((locale) => (
       <li>
-        <a href={`${localizedPath(locale, localePath(locale))}${search}`} hreflang={locale} aria-current={locale === currentLocale ? 'page' : undefined}>
+        <a class="hover-fade" href={`${localizedPath(locale, localePath(locale))}${search}`} hreflang={locale} aria-current={locale === currentLocale ? 'page' : undefined}>
           <span class="language-native" lang={locale} dir={localeMetadata[locale].direction}>{localeMetadata[locale].label}</span>
           {translatedName(locale) && <span class="language-translated">{translatedName(locale)}</span>}
           {locale === currentLocale && <Check size={18} aria-hidden="true" class="language-check" />}

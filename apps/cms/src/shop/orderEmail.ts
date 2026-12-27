@@ -1,4 +1,9 @@
-import { getLocaleMetadata, localizedPath, type Locale } from "@poetry/i18n";
+import {
+  getLocaleMetadata,
+  isLocale,
+  localizedPath,
+  type Locale,
+} from "@poetry/i18n";
 import { orderEmailTexts } from "./orderEmailTexts";
 
 /** What the buyer ordered, as shown when they paid: later edits to a book must not change it. */
@@ -13,6 +18,12 @@ export interface Receipt {
   shipping: number;
   priceNote: string | null;
 }
+
+export const isReceipt = (value: unknown): value is Receipt =>
+  typeof value === "object" &&
+  value !== null &&
+  isLocale((value as Receipt).locale) &&
+  Array.isArray((value as Receipt).lines);
 
 export interface OrderEmail {
   code: string;

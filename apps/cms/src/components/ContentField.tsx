@@ -2,12 +2,17 @@
 
 import { getLocaleMetadata, isLocale } from "@poetry/i18n";
 import {
+  RelationshipField,
   TextField,
   TextareaField,
   useFormFields,
   useLocale,
 } from "@payloadcms/ui";
-import type { TextFieldClientProps, TextareaFieldClientProps } from "payload";
+import type {
+  RelationshipFieldClientProps,
+  TextFieldClientProps,
+  TextareaFieldClientProps,
+} from "payload";
 import { useEffect, useRef, type ReactNode } from "react";
 
 function useContentLanguage(
@@ -73,10 +78,10 @@ export function ContentText(
 }
 
 /** Translators credit translations, so the poem's original language has none. */
-export function TranslatorText(props: TextFieldClientProps) {
+export function TranslatorsField(props: RelationshipFieldClientProps) {
   const locale = useLocale();
   const original = useFormFields(([fields]) => fields.originalLanguage?.value);
-  return original === locale.code ? null : <ContentText {...props} />;
+  return original === locale.code ? null : <RelationshipField {...props} />;
 }
 
 export function ContentTextarea(

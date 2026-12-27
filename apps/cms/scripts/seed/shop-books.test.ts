@@ -28,7 +28,7 @@ it("seeds buyable books with placeholder stock and the sold-out book without pri
     ["ich-wollte-bleiben-ich-ging", 2200, placeholderStock],
     ["i-wanted-to-stay-i-left", 2200, placeholderStock],
     ["allein-nach-europa", 800, placeholderStock],
-    ["berliner-anthologie", 0, 0],
+    ["berliner-anthologie", 1000, 0],
   ]);
   expect(products.find(({ slug }) => slug === "allein-nach-europa")?.year).toBe(
     null,

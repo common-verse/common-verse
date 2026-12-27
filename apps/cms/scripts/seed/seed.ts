@@ -1,178 +1,71 @@
-import { plainTextToRichText } from "../../src/utilities/plainTextToRichText";
 import { randomUUID } from "node:crypto";
 import { readFile, readdir, rm } from "node:fs/promises";
 import path from "node:path";
-import { fileURLToPath } from "node:url";
+import { locales, type Locale } from "@poetry/i18n";
 import type { Payload } from "payload";
-import { seedPoems } from "./seed-poems";
+import { plainTextToRichText } from "../../src/utilities/plainTextToRichText";
+import { homepageContent } from "./homepage-content";
+import { articles } from "./showcase/articles";
+import { authorEntries, cities, type AuthorKey } from "./showcase/authors";
+import { events, places } from "./showcase/events";
+import { eventsPage, homepage, overviewPictures } from "./showcase/pages";
+import { pictures, type PictureName } from "./showcase/pictures";
+import { poems } from "./showcase/poems";
+import { articleContent, eventContent } from "./showcase/rich-text";
 
-const translations = {
-  de: {
-    title: "Poesie über Grenzen",
-    description: "Ein offener Workshop über Sprache, Erinnerung und Begegnung.",
-    content:
-      "Wir lesen gemeinsam, schreiben in mehreren Sprachen und teilen Texte in einer unterstützenden Runde.",
-    location: "The Poetry Project, Berlin",
-    alt: "Bunte Papierformen, die sich wie Verse überlagern",
-  },
-  en: {
-    title: "Poetry Across Borders",
-    description: "An open workshop about language, memory, and connection.",
-    content:
-      "We read together, write across languages, and share work in a supportive circle.",
-    location: "The Poetry Project, Berlin",
-    alt: "Colourful paper forms overlapping like lines of verse",
-  },
-  ar: {
-    title: "الشعر عبر الحدود",
-    description: "ورشة مفتوحة حول اللغة والذاكرة والتواصل.",
-    content: "نقرأ معًا ونكتب بلغات متعددة ونتشارك النصوص في حلقة داعمة.",
-    location: "مشروع الشعر، برلين",
-    alt: "أشكال ورقية ملوّنة تتداخل مثل أبيات الشعر",
-  },
-  fa: {
-    title: "شعر فراتر از مرزها",
-    description: "کارگاهی آزاد دربارهٔ زبان، خاطره و پیوند.",
-    content:
-      "با هم می‌خوانیم، به چند زبان می‌نویسیم و نوشته‌ها را در جمعی همراه به اشتراک می‌گذاریم.",
-    location: "پروژه شعر، برلین",
-    alt: "فرم‌های کاغذی رنگارنگ که مانند سطرهای شعر روی هم افتاده‌اند",
-  },
-  uk: {
-    title: "Поезія без кордонів",
-    description: "Відкрита майстерня про мову, пам’ять і зв’язок.",
-    content:
-      "Ми читаємо разом, пишемо різними мовами та ділимося текстами в дружньому колі.",
-    location: "Поетичний проєкт, Берлін",
-    alt: "Кольорові паперові форми накладаються, мов поетичні рядки",
-  },
-  ku: {
-    title: "Helbest li Ser Sînoran",
-    description: "Atolyeyeke vekirî li ser ziman, bîranîn û têkilî.",
-    content:
-      "Em bi hev re dixwînin, bi gelek zimanan dinivîsin û nivîsan di derdoreke piştgir de parve dikin.",
-    location: "Projeya Helbestê, Berlîn",
-    alt: "Formên kaxezê yên rengîn wek rêzên helbestê li hev dikevin",
-  },
-} as const;
+export const pictureCredit = "Beispielbild, mit KI erzeugt";
+const translations = locales.filter((locale) => locale !== "de");
+const editorial = ["poems", "authors", "events", "articles", "cities"] as const;
 
-export async function seed(payload: Payload, { onlyIfEmpty = false } = {}) {
-  const uploadPrefix = `prototype-seed-${randomUUID()}`;
+/**
+ * Fills an empty CMS with the showcase: invented authors, poems, events and articles that
+ * refer to each other. With `replace`, all of these and every picture that no product uses
+ * go first; users, shop, fixed pages and saved locations stay.
+ */
+export async function seed(payload: Payload, { replace = false } = {}) {
   const upload = payload.collections.media.config.upload;
   if (!upload || typeof upload === "boolean")
-    throw new Error("Local media storage is required for the prototype seed.");
-  const mediaDirectory = path.resolve(upload.staticDir ?? "media");
+    throw new Error("Local media storage is required for the showcase.");
+  const directory = path.resolve(upload.staticDir ?? "media");
+  const attempt = `showcase-${randomUUID().slice(0, 8)}`;
   const transactionID = await payload.db.beginTransaction();
   if (transactionID === null)
     throw new Error("Seeding requires PostgreSQL transactions.");
-  const req = { transactionID };
+  const common = {
+    req: { transactionID },
+    overrideAccess: true,
+    depth: 0,
+  } as const;
+  let outdatedMedia: number[] = [];
   try {
-    if (onlyIfEmpty) {
-      for (const collection of [
-        "authors",
-        "media",
-        "pages",
-        "poems",
-        "events",
-      ] as const) {
-        const result = await payload.count({
+    if (!replace) {
+      if (await hasContent(payload, common)) {
+        await payload.db.commitTransaction(transactionID);
+        payload.logger.info("Editorial content exists; nothing was seeded.");
+        return false;
+      }
+    } else {
+      outdatedMedia = await mediaWithoutProduct(payload, common);
+      for (const collection of editorial) {
+        const { errors } = await payload.delete({
+          ...common,
           collection,
-          req,
-          overrideAccess: true,
+          where: { id: { exists: true } },
         });
-        if (result.totalDocs > 0) {
-          await payload.db.commitTransaction(transactionID);
-          payload.logger.info(
-            "Editorial content exists; automatic demo seeding skipped.",
+        if (errors.length)
+          throw new Error(
+            `Could not empty ${collection}: ${errors[0]!.message}`,
           );
-          return;
-        }
       }
     }
-    const existingWorkshop = await payload.find({
-      req,
-      collection: "events",
-      where: { slugDe: { equals: "test" } },
-      limit: 1,
-    });
-    if (!existingWorkshop.docs.length) {
-      const assetPath = path.resolve(
-        path.dirname(fileURLToPath(import.meta.url)),
-        "seed-assets/workshop.svg",
-      );
-      const asset = await readFile(assetPath);
-      const media = await payload.create({
-        req,
-        collection: "media",
-        locale: "de",
-        data: {
-          alt: translations.de.alt,
-          credit: "The Poetry Project prototype",
-        },
-        file: {
-          data: asset,
-          mimetype: "image/svg+xml",
-          name: `${uploadPrefix}.svg`,
-          size: asset.byteLength,
-        },
-      });
-
-      for (const locale of ["en", "ar", "fa", "uk", "ku"] as const) {
-        await payload.update({
-          req,
-          collection: "media",
-          id: media.id,
-          locale,
-          data: { alt: translations[locale].alt },
-        });
-      }
-
-      const de = translations.de;
-      const event = await payload.create({
-        req,
-        collection: "events",
-        locale: "de",
-        data: {
-          title: de.title,
-          slugDe: "test",
-          slugEn: "test",
-          description: de.description,
-          content: plainTextToRichText(de.content),
-          image: media.id,
-          startDate: "2026-11-14T13:00:00.000Z",
-          location: { coordinates: [13.405, 52.52], address: de.location },
-          registrationUrl: "https://example.org/register",
-          _status: "published",
-        },
-      });
-
-      for (const locale of ["en", "ar", "fa", "uk", "ku"] as const) {
-        const text = translations[locale];
-        await payload.update({
-          req,
-          collection: "events",
-          id: event.id,
-          locale,
-          data: {
-            title: text.title,
-            description: text.description,
-            content: plainTextToRichText(text.content),
-            location: { coordinates: [13.405, 52.52], address: text.location },
-          },
-        });
-      }
-    }
-
-    await seedPoems(payload, req, uploadPrefix);
-
+    await createShowcase(payload, common, attempt);
     await payload.db.commitTransaction(transactionID);
-    payload.logger.info("Prototype workshop, poems and authors are ready.");
   } catch (error) {
     try {
       await payload.db.rollbackTransaction(transactionID);
     } finally {
       // Database rollback does not remove uploads. Only remove this attempt's files.
-      const files = await readdir(mediaDirectory).catch(
+      const files = await readdir(directory).catch(
         (cause: NodeJS.ErrnoException) => {
           if (cause.code === "ENOENT") return [];
           throw cause;
@@ -180,10 +73,285 @@ export async function seed(payload: Payload, { onlyIfEmpty = false } = {}) {
       );
       await Promise.all(
         files
-          .filter((filename) => filename.startsWith(uploadPrefix))
-          .map((filename) => rm(path.join(mediaDirectory, filename))),
+          .filter((filename) => filename.startsWith(attempt))
+          .map((filename) => rm(path.join(directory, filename))),
       );
     }
     throw error;
   }
+  // Deleting a picture also deletes its files, which no rollback brings back: so last.
+  if (outdatedMedia.length)
+    await payload.delete({
+      collection: "media",
+      overrideAccess: true,
+      where: { id: { in: outdatedMedia } },
+    });
+  payload.logger.info(
+    `Showcase ready: ${authorEntries.length} authors, ${poems.length} poems, ${events.length} events and ${articles.length} articles.`,
+  );
+  return true;
+}
+
+interface Common {
+  req: { transactionID: string | number };
+  overrideAccess: true;
+  depth: 0;
+}
+
+async function hasContent(payload: Payload, common: Common) {
+  for (const collection of [...editorial, "pages", "media"] as const)
+    if ((await payload.count({ ...common, collection })).totalDocs) return true;
+  const homepage = await payload.findGlobal({
+    ...common,
+    slug: "homepage",
+    draft: true,
+  });
+  return Boolean(homepage.createdAt);
+}
+
+async function mediaWithoutProduct(payload: Payload, common: Common) {
+  const [products, media] = await Promise.all([
+    payload.find({
+      ...common,
+      collection: "products",
+      trash: true,
+      draft: true,
+      pagination: false,
+      select: { image: true },
+    }),
+    payload.find({
+      ...common,
+      collection: "media",
+      pagination: false,
+      select: {},
+    }),
+  ]);
+  const covers = new Set(products.docs.map(({ image }) => image));
+  return media.docs.map(({ id }) => id).filter((id) => !covers.has(id));
+}
+
+async function createShowcase(
+  payload: Payload,
+  common: Common,
+  attempt: string,
+) {
+  const cityIDs = {} as Record<keyof typeof cities, number>;
+  for (const [key, city] of Object.entries(cities))
+    cityIDs[key as keyof typeof cities] = (
+      await payload.create({ ...common, collection: "cities", data: city })
+    ).id;
+
+  const pictureIDs = {} as Record<PictureName, number>;
+  for (const [name, alt] of Object.entries(pictures)) {
+    const data = await readFile(
+      new URL(`./showcase/pictures/${name}.jpg`, import.meta.url),
+    );
+    const { id } = await payload.create({
+      ...common,
+      collection: "media",
+      locale: "de",
+      data: { alt: alt.de, credit: pictureCredit },
+      file: {
+        data,
+        name: `${attempt}-${name}.jpg`,
+        mimetype: "image/jpeg",
+        size: data.byteLength,
+      },
+    });
+    for (const locale of translations)
+      await payload.update({
+        ...common,
+        collection: "media",
+        id,
+        locale,
+        data: { alt: alt[locale] },
+      });
+    pictureIDs[name as PictureName] = id;
+  }
+
+  const authorIDs = {} as Record<AuthorKey, number>;
+  for (const [key, author] of authorEntries) {
+    const localized = (locale: Locale) => ({
+      name: author.name[locale],
+      biography: plainTextToRichText(author.biography[locale]),
+      _status: "published" as const,
+    });
+    const { id } = await payload.create({
+      ...common,
+      collection: "authors",
+      locale: "de",
+      data: {
+        ...localized("de"),
+        slugDe: key,
+        slugEn: key,
+        pseudonym: author.pseudonym,
+        country: cities[author.city].country,
+        city: cityIDs[author.city],
+        avatar: author.avatar,
+        birthYear: author.birthYear,
+        languages: author.languages,
+        awards: author.awards,
+      },
+    });
+    for (const locale of translations)
+      await payload.update({
+        ...common,
+        collection: "authors",
+        id,
+        locale,
+        data: localized(locale),
+      });
+    authorIDs[key] = id;
+  }
+
+  const poemIDs: Record<string, number> = {};
+  for (const poem of poems) {
+    const version = (locale: Locale) => {
+      const { translators, ...texts } = poem.versions[locale]!;
+      return {
+        ...texts,
+        translators: translators?.map((key) => authorIDs[key]),
+        _status: "published" as const,
+      };
+    };
+    const { id } = await payload.create({
+      ...common,
+      collection: "poems",
+      locale: poem.original,
+      data: {
+        ...version(poem.original),
+        slugDe: poem.slugDe,
+        slugEn: poem.slugEn,
+        originalLanguage: poem.original,
+        author: authorIDs[poem.author],
+        year: poem.year,
+      },
+    });
+    for (const locale of locales)
+      if (locale !== poem.original && poem.versions[locale])
+        await payload.update({
+          ...common,
+          collection: "poems",
+          id,
+          locale,
+          data: version(locale),
+        });
+    poemIDs[poem.slugEn] = id;
+  }
+
+  const eventIDs: Record<string, number> = {};
+  for (const event of events) {
+    const localized = (locale: Locale) => ({
+      title: event.title[locale],
+      description: event.description[locale],
+      content: eventContent(event, locale),
+      _status: "published" as const,
+    });
+    const { id } = await payload.create({
+      ...common,
+      collection: "events",
+      locale: "de",
+      data: {
+        ...localized("de"),
+        slugDe: event.slugDe,
+        slugEn: event.slugEn,
+        image: pictureIDs[event.picture],
+        registrationUrl: "/contact",
+        startDate: new Date(event.start).toISOString(),
+        location: places[event.place],
+      },
+    });
+    for (const locale of translations)
+      await payload.update({
+        ...common,
+        collection: "events",
+        id,
+        locale,
+        data: localized(locale),
+      });
+    eventIDs[event.slugEn] = id;
+  }
+
+  for (const article of articles) {
+    const localized = (locale: Locale) => ({
+      title: article.title[locale],
+      description: article.description[locale],
+      content: articleContent(article.content[locale], locale),
+      _status: "published" as const,
+    });
+    const { id } = await payload.create({
+      ...common,
+      collection: "articles",
+      locale: "de",
+      data: {
+        ...localized("de"),
+        slug: article.slug,
+        image: pictureIDs[article.picture],
+        publishedAt: article.publishedAt,
+      },
+    });
+    for (const locale of translations)
+      await payload.update({
+        ...common,
+        collection: "articles",
+        id,
+        locale,
+        data: localized(locale),
+      });
+  }
+
+  for (const locale of locales) {
+    const { feature, sections } = homepageContent[locale];
+    await payload.updateGlobal({
+      ...common,
+      slug: "homepage",
+      locale,
+      data: {
+        _status: "published",
+        feature: { ...feature, poem: poemIDs[homepage.poem] },
+        sections: sections.map((section) => ({
+          ...section,
+          ...(section.blockType === "introduction" && {
+            image: pictureIDs[homepage.introduction],
+          }),
+          ...(section.blockType === "participation" && {
+            // Without fixed IDs, each language would replace the links of the one before.
+            links: section.links.map((link, index) => ({
+              ...link,
+              id: `homepage-link-${index + 1}`,
+            })),
+          }),
+          ...(section.blockType === "authors" && {
+            authors: homepage.authors.map((key) => authorIDs[key]),
+          }),
+          ...(section.blockType === "poems" && {
+            selectionMode: "manual" as const,
+            poems: homepage.poems.map((slug) => poemIDs[slug]!),
+          }),
+        })),
+      },
+    });
+    await payload.updateGlobal({
+      ...common,
+      slug: "events-page",
+      locale,
+      data: {
+        heading: eventsPage.heading[locale],
+        introduction: eventsPage.introduction[locale],
+        featuredEvent: eventIDs[eventsPage.featured],
+        additionalFeaturedEvents: eventsPage.additional.map(
+          (slug) => eventIDs[slug]!,
+        ),
+        _status: "published",
+      },
+    });
+  }
+  await payload.updateGlobal({
+    ...common,
+    slug: "overview-images",
+    data: {
+      poems: pictureIDs[overviewPictures.poems],
+      authors: pictureIDs[overviewPictures.authors],
+    },
+  });
 }

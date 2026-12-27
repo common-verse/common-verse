@@ -63,14 +63,14 @@ cannot be applied to the data, reset dev.
 
 To reset, run the "Deploy dev" workflow on `dev` with "Reset dev data" checked.
 It skips the image build, removes the dev database and media volumes, then
-`deploy/dev/seed.sh` runs every demo seed from [demo data](demo-data.md) (poems,
-bulk workshops with photos, programme, shop, fixed pages, homepage) and creates
+`deploy/dev/seed.sh` runs every demo seed from [demo data](demo-data.md) (showcase,
+shop, fixed pages) and creates
 one admin and one editor account. Dev shows the notice for about two minutes.
 A server without a dev database is seeded the same way on its first deploy.
 
 The seed runs in a one-off CMS container that shares the database container's
-network, so the database is `localhost` there, as the bulk, programme and shop
-seeds require. The accounts come from `DEV_ADMIN_*` and `DEV_EDITOR_*`
+network, so the database is `localhost` there, as the shop seed
+requires. The accounts come from `DEV_ADMIN_*` and `DEV_EDITOR_*`
 in the dev `.env`; `deploy/dev/seed-accounts.ts` is dev-only, the
 regular seeds never create credentials.
 

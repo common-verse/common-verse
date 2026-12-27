@@ -191,11 +191,17 @@ describe("editorial schemas", () => {
     for (const name of [
       "title",
       "content",
-      "translator",
+      "translators",
       "description",
       "snippet",
     ])
       expect(field(Poems, name)).toMatchObject({ localized: true });
+    // Chosen from the authors, or created on the spot, for each translation.
+    expect(field(Poems, "translators")).toMatchObject({
+      type: "relationship",
+      relationTo: "authors",
+      hasMany: true,
+    });
     expect(field(Poems, "year")).toMatchObject({ min: 1000, max: 9999 });
     expect(Poems.versions).toMatchObject({
       drafts: { autosave: expect.any(Object) },

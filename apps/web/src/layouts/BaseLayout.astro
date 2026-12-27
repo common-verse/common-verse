@@ -1,4 +1,5 @@
 ---
+import { APP_ENV } from 'astro:env/server'
 import { getLocaleMetadata, locales, localizedPath, type Locale } from '@poetry/i18n'
 import { editorLocale, message } from '@poetry/cms-ui'
 import Header from '../components/Header.astro'
@@ -64,6 +65,8 @@ const alternatePath = (alternative: Locale) => localePath?.(alternative) ?? cano
 const xDefaultLocale = alternateLocales.includes('de') ? 'de' : (alternateLocales[0] ?? locale)
 const theme = themePreference(Astro.cookies.get('poetry-theme')?.value)
 const commit = import.meta.env.PUBLIC_COMMIT_SHA
+// The dev site and local servers show the seeded showcase (docs/demo-data.md).
+const demoContent = import.meta.env.DEV || APP_ENV === 'dev'
 const inShop = canonicalPath === 'shop' || canonicalPath.startsWith('shop/')
 const refused = inShop && liveKeyRefused()
 ---
@@ -107,17 +110,35 @@ const refused = inShop && liveKeyRefused()
         ::view-transition-group(*.nav-item),
         ::view-transition-old(*.nav-item),
         ::view-transition-new(*.nav-item) {
-          animation-duration: var(--motion-page);
-          animation-timing-function: var(--motion-ease);
+          animation-duration: var(--motion-medium);
+          animation-timing-function: var(--ease-move);
         }
         /* Labels and icons stay above the pill. */
         ::view-transition-group(*.nav-item) { z-index: 1; }
         /* From or to a page without a current item, the pill fades in place. */
-        ::view-transition-old(nav-pill):only-child { animation: nav-pill-fade var(--motion-page) var(--motion-ease) reverse both; }
-        ::view-transition-new(nav-pill):only-child { animation: nav-pill-fade var(--motion-page) var(--motion-ease) both; }
+        ::view-transition-old(nav-pill):only-child { animation: nav-pill-fade var(--motion-medium) var(--ease-fade) reverse both; }
+        ::view-transition-new(nav-pill):only-child { animation: nav-pill-fade var(--motion-medium) var(--ease-fade) both; }
         @keyframes nav-pill-fade { from { opacity: 0; } to { opacity: 1; } }
       }
     </style>
+    <script is:inline>
+      // The picture of a page transition covers the page and takes every click. Pressing ends the
+      // transition, and a click that still landed on the picture goes to what lies under it.
+      addEventListener('pagereveal', ({ viewTransition }) => {
+        if (!viewTransition) return
+        const press = () => {
+          viewTransition.skipTransition()
+          addEventListener('click', (event) => {
+            if (event.target !== document.documentElement) return
+            document.elementFromPoint(event.clientX, event.clientY)?.dispatchEvent(new MouseEvent('click', event))
+          }, { capture: true, once: true })
+        }
+        addEventListener('pointerdown', press, { capture: true, once: true })
+        const done = () => removeEventListener('pointerdown', press, { capture: true })
+        viewTransition.ready.catch(() => {})
+        viewTransition.finished.then(done, done)
+      })
+    </script>
     {!preview && (canonicalPath === 'events' || canonicalPath.startsWith('events/')) && <EventTransitions />}
     {inShop && <ShopTransitions />}
   </head>
@@ -147,6 +168,7 @@ const refused = inShop && liveKeyRefused()
         <a href={localizedPath(locale, "order-status")}>{m.home_order_status({}, { locale })}</a>
       </nav>
       <p>© {new Date().getFullYear()} The Poetry Project e.V.{commit && <> · <a href={`https://github.com/common-verse/common-verse/commit/${commit}`} dir="ltr">dev · {commit.slice(0, 7)}</a></>}</p>
+      {demoContent && <p>{m.demo_content({}, { locale })}</p>}
     </footer>
   </body>
 </html>

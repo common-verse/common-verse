@@ -1,30 +1,40 @@
 ---
 import { Heading } from '$lib/components/ui/heading'
-import { Link } from '$lib/components/ui/link'
-import { isLocale, localizedPath } from '@poetry/i18n'
+import { ArticleCard } from '$lib/components/sections'
+import { isLocale } from '@poetry/i18n'
 import BaseLayout from '../../../layouts/BaseLayout.astro'
+import CollectionIntro from '../../../components/CollectionIntro.astro'
+import EmptyState from '../../../components/EmptyState.astro'
 import { getArticles } from '../../../lib/cms'
-import { eventFormatLocale } from '../../../lib/event-date'
 import * as m from '../../../paraglide/messages.js'
 
 const { locale: rawLocale } = Astro.params
 if (!isLocale(rawLocale)) return new Response('Not found', { status: 404 })
 const locale = rawLocale
+const o = { locale }
 const articles = await getArticles(locale)
-const title = m.nav_articles({}, { locale })
+const title = m.nav_articles({}, o)
+const description = m.articles_intro({}, o)
+const cmsUrl = import.meta.env.PUBLIC_CMS_URL ?? 'http://localhost:3001'
 ---
 
-<BaseLayout {locale} {title} canonicalPath="articles">
+<BaseLayout {locale} title={`${title} · ${m.site_title({}, o)}`} {description} canonicalPath="articles">
   <section>
-    <Heading level={1}>{title}</Heading>
-    <ul class="content-list">
-      {articles.map((article) => (
-        <li><article>
-          <Heading level={2}><Link variant="heading" href={localizedPath(locale, `articles/${article.slug}`)}>{article.title}</Link></Heading>
-          {article.description && <p>{article.description}</p>}
-          {article.publishedAt && <bdi><time datetime={article.publishedAt}>{new Intl.DateTimeFormat(eventFormatLocale(locale), { dateStyle: 'long' }).format(new Date(article.publishedAt))}</time></bdi>}
-        </article></li>
-      ))}
-    </ul>
+    <Heading level={1} class="page-title">{title}</Heading>
+    {articles.length ? (
+      <>
+        <CollectionIntro text={description} {locale} />
+        <ul class="article-cards">{articles.map((article, index) => <li><ArticleCard {article} {locale} {cmsUrl} eager={index < 2} /></li>)}</ul>
+      </>
+    ) : (
+      <EmptyState {locale} message={m.articles_empty({}, o)} illustration="stage" />
+    )}
   </section>
 </BaseLayout>
+
+<style>
+  .article-cards { display: grid; grid-template-columns: minmax(0, 1fr); gap: 0 var(--space-sm); margin: 0; padding: 0; list-style: none; }
+  /* Pictures, titles, texts and dates of one row stand on the same lines. */
+  li { display: grid; grid-row: span 4; grid-template-rows: subgrid; row-gap: 0; min-inline-size: 0; padding-block-end: var(--space-sm); }
+  @media (min-width: 40rem) { .article-cards { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+</style>

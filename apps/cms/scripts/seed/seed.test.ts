@@ -13,9 +13,11 @@ afterEach(async () => {
       .map((dir) => rm(dir, { recursive: true, force: true })),
   );
 });
+
 async function fixture() {
   const directory = await mkdtemp(path.join(tmpdir(), "poetry-seed-"));
   directories.push(directory);
+  let id = 100;
   const payload = {
     collections: { media: { config: { upload: { staticDir: directory } } } },
     db: {
@@ -26,86 +28,98 @@ async function fixture() {
     logger: { info: vi.fn() },
     count: vi.fn().mockResolvedValue({ totalDocs: 0 }),
     find: vi.fn().mockResolvedValue({ docs: [] }),
-    create: vi.fn().mockResolvedValue({ id: 1 }),
+    findGlobal: vi.fn().mockResolvedValue({}),
+    create: vi.fn(async (_: any) => ({ id: ++id })),
     update: vi.fn(),
+    updateGlobal: vi.fn(),
+    delete: vi.fn().mockResolvedValue({ errors: [] }),
   };
   return {
     directory,
     payload,
-    run: (onlyIfEmpty = false) =>
-      seed(payload as unknown as Payload, { onlyIfEmpty }),
+    run: (replace = false) => seed(payload as unknown as Payload, { replace }),
   };
 }
 
-describe("curated prototype seeding", () => {
-  it("never changes a populated database in automatic mode", async () => {
-    for (const populated of ["authors", "media", "pages", "poems", "events"]) {
+describe("showcase seed", () => {
+  it("leaves a CMS with any content alone", async () => {
+    for (const collection of ["authors", "media", "pages", "poems", "events"]) {
       const f = await fixture();
-      f.payload.count.mockImplementation(async ({ collection }) => ({
-        totalDocs: collection === populated ? 1 : 0,
+      f.payload.count.mockImplementation(async (args) => ({
+        totalDocs: args.collection === collection ? 1 : 0,
       }));
-      await f.run(true);
+      expect(await f.run()).toBe(false);
       expect(f.payload.create).not.toHaveBeenCalled();
-      expect(f.payload.update).not.toHaveBeenCalled();
-      expect(f.payload.db.commitTransaction).toHaveBeenCalledWith(
-        "transaction-1",
-      );
+      expect(f.payload.delete).not.toHaveBeenCalled();
+      expect(f.payload.updateGlobal).not.toHaveBeenCalled();
     }
-  });
-  it("creates the multilingual demo in one transaction without creating users", async () => {
     const f = await fixture();
-    await f.run(true);
-    const operations = [
-      ...f.payload.count.mock.calls,
-      ...f.payload.find.mock.calls,
-      ...f.payload.create.mock.calls,
-      ...f.payload.update.mock.calls,
-    ];
-    for (const [args] of operations)
-      expect(args.req.transactionID).toBe("transaction-1");
-    const created = f.payload.create.mock.calls.map(
-      ([args]) => args.collection,
-    );
-    expect(created.slice(0, 2)).toEqual(["media", "events"]);
-    expect(new Set(created)).toEqual(
-      new Set(["media", "events", "cities", "authors", "poems"]),
+    f.payload.findGlobal.mockResolvedValue({ createdAt: "2026-12-01" });
+    expect(await f.run()).toBe(false);
+  });
+
+  it("writes everything in one transaction, without users, products or fixed pages", async () => {
+    const f = await fixture();
+    expect(await f.run()).toBe(true);
+    for (const operation of ["create", "update", "updateGlobal"] as const)
+      for (const [args] of f.payload[operation].mock.calls)
+        expect(args.req.transactionID).toBe("transaction-1");
+    expect(
+      new Set(f.payload.create.mock.calls.map(([args]) => args.collection)),
+    ).toEqual(
+      new Set(["cities", "media", "authors", "poems", "events", "articles"]),
     );
     expect(
-      f.payload.update.mock.calls
-        .filter(([args]) => args.collection === "events")
-        .map(([args]) => args.locale),
-    ).toEqual(["en", "ar", "fa", "uk", "ku"]);
+      new Set(f.payload.updateGlobal.mock.calls.map(([args]) => args.slug)),
+    ).toEqual(new Set(["homepage", "events-page", "overview-images"]));
+    expect(f.payload.delete).not.toHaveBeenCalled();
     expect(f.payload.db.commitTransaction).toHaveBeenCalledOnce();
-    expect(f.payload.db.rollbackTransaction).not.toHaveBeenCalled();
   });
-  it("rolls back every record and removes only its own failed upload", async () => {
+
+  it("replaces old content and keeps the covers of products", async () => {
+    const f = await fixture();
+    f.payload.count.mockResolvedValue({ totalDocs: 9 });
+    f.payload.find.mockImplementation(async ({ collection }) => ({
+      docs: collection === "products" ? [{ image: 2 }] : [{ id: 1 }, { id: 2 }],
+    }));
+    expect(await f.run(true)).toBe(true);
+    const deleted = f.payload.delete.mock.calls.map(([args]) => args);
+    expect(deleted.map((args) => args.collection)).toEqual([
+      "poems",
+      "authors",
+      "events",
+      "articles",
+      "cities",
+      "media",
+    ]);
+    expect(deleted.at(-1).where).toEqual({ id: { in: [1] } });
+    // Files are gone for good, so only after everything else is saved.
+    expect(
+      f.payload.db.commitTransaction.mock.invocationCallOrder[0],
+    ).toBeLessThan(f.payload.delete.mock.invocationCallOrder.at(-1)!);
+  });
+
+  it("rolls back on failure, removes only its own uploads and keeps old pictures", async () => {
     const f = await fixture();
     await writeFile(path.join(f.directory, "editor-upload.svg"), "preserve me");
+    f.payload.find.mockResolvedValue({ docs: [{ id: 1 }] });
     f.payload.create.mockImplementation(async (args) => {
-      if (args.collection === "media") {
-        await writeFile(path.join(f.directory, args.file.name), args.file.data);
-        return { id: 1 };
-      }
-      throw new Error("Failed workshop write");
+      if (args.collection === "authors") throw new Error("Failed write");
+      if (args.collection === "media")
+        await writeFile(path.join(f.directory, args.file.name), "new");
+      return { id: 1 };
     });
-    await expect(f.run(true)).rejects.toThrow("Failed workshop write");
+    await expect(f.run(true)).rejects.toThrow("Failed write");
     expect(f.payload.db.rollbackTransaction).toHaveBeenCalledWith(
       "transaction-1",
     );
     expect(f.payload.db.commitTransaction).not.toHaveBeenCalled();
+    expect(
+      f.payload.delete.mock.calls.some(([args]) => args.collection === "media"),
+    ).toBe(false);
     expect(await readdir(f.directory)).toEqual(["editor-upload.svg"]);
     expect(
       await readFile(path.join(f.directory, "editor-upload.svg"), "utf8"),
     ).toBe("preserve me");
-    f.payload.create.mockResolvedValue({ id: 2 });
-    await f.run(true);
-    expect(f.payload.db.commitTransaction).toHaveBeenCalledOnce();
-  });
-  it("manual repeated seeding leaves existing demo records untouched", async () => {
-    const f = await fixture();
-    f.payload.find.mockResolvedValue({ docs: [{ id: 1 }] });
-    await f.run();
-    expect(f.payload.create).not.toHaveBeenCalled();
-    expect(f.payload.update).not.toHaveBeenCalled();
   });
 });

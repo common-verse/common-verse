@@ -32,21 +32,20 @@
 
 <style>
   [data-slot='card'] {
-    --card-spacing: var(--space-md);
+    --card-spacing: var(--space-panel);
     display: flex;
     flex-direction: column;
     gap: var(--card-spacing);
     min-width: 0;
     padding-block: var(--card-spacing);
     border: 1px solid var(--border);
-    border-radius: var(--radius);
-    corner-shape: squircle;
+    border-radius: var(--radius-card);
     background: var(--card);
     color: var(--card-foreground);
     box-shadow: var(--shadow-card);
   }
   [data-size='sm'] {
-    --card-spacing: var(--space-sm);
+    --card-spacing: var(--space-card);
   }
   [data-variant='accent'] {
     border-block-start: 4px solid var(--primary);

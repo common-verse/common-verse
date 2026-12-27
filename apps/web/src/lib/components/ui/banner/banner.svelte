@@ -12,6 +12,8 @@
     base: 'm-0 border-b border-(--banner-border) bg-(--banner-background) py-2 pr-[max(var(--header-gutter),env(safe-area-inset-right,0px))] pl-[max(var(--header-gutter),env(safe-area-inset-left,0px))] text-center text-sm leading-snug font-semibold text-(--banner-foreground) backdrop-blur-lg [--banner-border:color-mix(in_oklch,var(--banner-foreground)_15%,transparent)]',
     variants: {
       tone: {
+        neutral:
+          '[--banner-background:var(--neutral-banner-background)] [--banner-foreground:var(--neutral-banner-foreground)] [--banner-hover:var(--neutral-banner-hover)]',
         info: '[--banner-background:var(--info-banner-background)] [--banner-foreground:var(--info-banner-foreground)] [--banner-hover:var(--info-banner-hover)]',
         success:
           '[--banner-background:var(--success-banner-background)] [--banner-foreground:var(--success-banner-foreground)] [--banner-hover:var(--success-banner-hover)]',
@@ -22,7 +24,7 @@
       },
       // Slides down from under the header when it appears (fades with reduced motion).
       animate: {
-        true: 'transition-[translate,opacity,display] transition-discrete duration-(--motion-page) ease-(--motion-ease) starting:-translate-y-full starting:opacity-0 motion-reduce:starting:translate-y-0'
+        true: 'transition-[translate,opacity,display] transition-discrete duration-(--motion-medium) ease-(--ease-move) starting:-translate-y-full starting:opacity-0 motion-reduce:starting:translate-y-0'
       }
     },
     defaultVariants: { tone: 'info' }
@@ -72,7 +74,7 @@
       type="button"
       {...buttonProps}
       aria-label={label}
-      class="relative -my-1 ms-1 inline-grid h-6 w-7 cursor-pointer place-items-center rounded-[calc(var(--control-radius)-0.375rem)] align-middle [corner-shape:squircle] after:absolute after:-inset-x-2 after:-inset-y-2.5 after:content-[''] hover:bg-(--banner-hover) focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-current"
+      class="hover-fade -my-1 ms-1 inline-grid h-6 w-7 cursor-pointer place-items-center rounded-[var(--radius-control)] align-middle after:absolute after:-inset-x-2 after:-inset-y-2.5 after:content-[''] [--hover-fill:var(--banner-hover)] [--hover-grow:var(--grow-icon)] focus-visible:outline-current"
       ><Icon class="size-4" aria-hidden="true" /></button
     >
   {/if}

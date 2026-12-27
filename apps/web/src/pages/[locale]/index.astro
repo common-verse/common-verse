@@ -23,7 +23,7 @@ const visible = sections.filter((section) => section.enabled !== false)
 const authorSections = visible.filter((section) => section.blockType === 'authors')
 const result = await Promise.allSettled([
   authorSections.length || visible.some((section) => section.item?.relationTo === 'authors') ? getPoemCounts() : Promise.resolve(new Map<number, number>()),
-  authorSections.some((section) => section.selectionMode === 'auto' || (!section.selectionMode && !section.authors?.length)) ? getPublishedAuthors(locale, '-createdAt') : Promise.resolve([]),
+  authorSections.some((section) => section.selectionMode === 'auto' || (!section.selectionMode && !section.authors?.length)) ? getPublishedAuthors(locale) : Promise.resolve([]),
   visible.some((section) => section.blockType === 'events' && section.selectionMode !== 'manual') ? getUpcomingEvents(locale) : Promise.resolve([]),
   visible.some((section) => section.blockType === 'poems' && section.selectionMode !== 'manual') ? getRecentPoems(locale) : Promise.resolve([]),
 ])
@@ -51,7 +51,7 @@ const authors = [
 const unique = <T extends { id: number }>(items: T[]) => [...new Map(items.map((item) => [item.id, item])).values()]
 const resolved = await Promise.allSettled([
   poemVersions(unique(poems), locale, preview ? suppliedSecret! : undefined).then((shown) => poemTeasers(shown, locale)),
-  authorCards(unique(authors), locale, counts),
+  authorCards(unique(authors), locale),
 ])
 const teasers = new Map((resolved[0].status === 'fulfilled' ? resolved[0].value : []).map((teaser) => [teaser.id, teaser]))
 const cards = new Map((resolved[1].status === 'fulfilled' ? resolved[1].value : []).map((card) => [card.id, card]))
@@ -61,11 +61,10 @@ const title = homepage?.seo?.title || m.site_title({}, { locale })
 const description = homepage?.seo?.description || m.site_description({}, { locale })
 const social = mediaObject(homepage?.seo?.image)
 const image = social?.url ? new URL(social.url, import.meta.env.PUBLIC_CMS_URL ?? 'http://localhost:3001').href : undefined
-const hasUpcoming = sections.some((section) => section.blockType === 'events' && section.enabled !== false)
 ---
 
 <BaseLayout {locale} {title} {description} {image} {preview} mainClass="homepage">
   {unavailable && <p class="content-unavailable" role="status">{m.home_unavailable({}, { locale })}</p>}
-  <HomeFeature {feature} poem={heroPoem ? teasers.get(heroPoem.id) : undefined} {locale} {preview} {hasUpcoming} />
+  <HomeFeature {feature} poem={heroPoem ? teasers.get(heroPoem.id) : undefined} {locale} {preview} />
   <HomeSections {sections} {recentAuthors} {recentPoems} {events} {teasers} {cards} {locale} {preview} />
 </BaseLayout>

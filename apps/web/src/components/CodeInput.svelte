@@ -168,19 +168,19 @@
   .code-box {
     container-type: inline-size;
   }
-  /* As wide as the other fields; the form's minimum width keeps the cells usable. */
+  /* The look of the Bits UI pin input: slim, tall cells with large characters. They
+     shrink only where the screen is too narrow for them. */
   .code-input {
-    --code-gap: 1.5rem;
-    --cell-inline: calc((100cqi - var(--code-gap)) / 8);
+    --code-gap: 2.5rem;
+    --cell-inline: min(2.5rem, (100cqi - var(--code-gap)) / 8);
     position: relative;
     display: grid;
-    inline-size: 100%;
-    block-size: clamp(3rem, var(--cell-inline) * 7 / 6, 3.5rem);
-    /* Monospace with a slashed or dotted zero, so 0 never reads as O. */
-    font-family: ui-monospace, Menlo, Monaco, Consolas, 'Cascadia Mono', 'Roboto Mono', 'DejaVu Sans Mono', 'Liberation Mono', monospace;
+    inline-size: calc(var(--cell-inline) * 8 + var(--code-gap));
+    block-size: 3.5rem;
+    /* A slashed zero, so 0 never reads as O. */
     font-feature-settings: 'zero';
-    font-size: clamp(1.125rem, var(--cell-inline) / 2, 1.5rem);
-    font-weight: 700;
+    font-size: var(--font-size-lg);
+    font-weight: 500;
   }
   .code-input input {
     grid-area: 1 / 1;
@@ -211,8 +211,7 @@
   .code-group {
     display: flex;
     flex: 1;
-    border-radius: var(--control-radius);
-    corner-shape: squircle;
+    border-radius: var(--radius-control);
   }
   .code-sep {
     display: grid;
@@ -222,41 +221,43 @@
   }
   .code-sep::before {
     content: '';
-    inline-size: 0.625rem;
-    border-block-start: 2px solid var(--muted-foreground);
+    inline-size: 0.75rem;
+    block-size: 0.25rem;
+    border-radius: var(--radius-control);
+    background: var(--border);
   }
   /* The cells of a group share their borders; only the group's outer corners are rounded. */
   .code-cell {
     display: grid;
     flex: 1;
     place-items: center;
-    border: 1px solid var(--input);
+    border: solid var(--input);
+    border-width: 1px 1px 1px 0;
     background: var(--background);
     color: var(--foreground);
-    corner-shape: squircle;
   }
-  .code-cell + .code-cell {
-    margin-inline-start: -1px;
+  .code-input:focus-within .code-cell {
+    border-color: var(--foreground);
   }
   .code-cell:first-child {
-    border-start-start-radius: var(--control-radius);
-    border-end-start-radius: var(--control-radius);
+    border-inline-start-width: 1px;
+    border-start-start-radius: var(--radius-control);
+    border-end-start-radius: var(--radius-control);
   }
   .code-cell:last-child {
-    border-start-end-radius: var(--control-radius);
-    border-end-end-radius: var(--control-radius);
+    border-start-end-radius: var(--radius-control);
+    border-end-end-radius: var(--radius-control);
   }
   /* The one focus indicator: the active cell, or the whole code while a range is selected. */
   .code-cell[data-active] {
     z-index: 1;
-    border-color: var(--ring);
-    outline: 3px solid var(--ring);
+    outline: var(--ring-width) solid var(--ring);
+    outline-offset: calc(-1 * var(--ring-width));
   }
   [data-range] {
-    border-radius: var(--control-radius);
-    corner-shape: squircle;
-    outline: 3px solid var(--ring);
-    outline-offset: 4px;
+    border-radius: var(--radius-control);
+    outline: var(--ring-width) solid var(--ring);
+    outline-offset: var(--ring-gap);
   }
   .code-cell[data-selected] {
     background: var(--accent);
@@ -265,7 +266,7 @@
   .code-cell[data-caret]::after {
     content: '';
     block-size: 1.1em;
-    border-inline-start: 2px solid var(--foreground);
+    border-inline-start: 1px solid var(--foreground);
     animation: code-caret 1.1s steps(1) infinite;
   }
   @keyframes code-caret {
@@ -273,7 +274,7 @@
       opacity: 0;
     }
   }
-  .code-input:has(input[aria-invalid='true']) .code-cell:not([data-active]) {
+  .code-input:has(input[aria-invalid='true']) .code-cell {
     border-color: var(--error);
   }
   /* The second pixel as shadow, as on every invalid field. */

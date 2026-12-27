@@ -58,16 +58,15 @@
       <h3 id="more-books">{m.shop_more_books({}, options)}</h3>
       <ul>
         {#each more as book (book.id)}
-          <li>
-            <div class="more-cover">{#if book.cover}<img src={book.cover} alt="" width="56" height="56" loading="lazy" />{/if}</div>
-            <div class="more-text">
-              <span class="more-title" id="more-{book.id}" {...titleAttributes(book)}>{book.title}</span>
-              <bdi class="price">{formatPrice(book.unitPrice ?? 0, locale)}</bdi>
-            </div>
-            <form method="post" action={cartPath} onsubmit={(event) => add(event, book)}>
+          <li class="book-line">
+            <div class="book-line-cover">{#if book.cover}<img src={book.cover} alt="" width="56" height="56" loading="lazy" />{/if}</div>
+            <span class="book-line-title" id="more-{book.id}" {...titleAttributes(book)}>{book.title}</span>
+            {#if book.author}<bdi class="book-line-meta">{book.author}</bdi>{/if}
+            <form class="book-line-price more-action" method="post" action={cartPath} onsubmit={(event) => add(event, book)}>
               <input type="hidden" name="action" value="add" />
               <input type="hidden" name="product" value={book.id} />
               <input type="hidden" name="quantity" value="1" />
+              <bdi class="more-price">{formatPrice(book.unitPrice ?? 0, locale)}</bdi>
               <Button type="submit" variant="outline" size="icon" aria-label={m.shop_add_more({}, options)} aria-describedby="more-{book.id}"><Plus aria-hidden="true" /></Button>
             </form>
           </li>
@@ -82,12 +81,8 @@
   .checkout-books { display: grid; gap: var(--space-sm); }
   .checkout-books:focus { outline: none; }
   .more-books { display: grid; gap: var(--space-xs); margin-block-start: var(--space-sm); }
-  h3 { margin: 0; font-family: var(--font-sans); font-size: var(--font-size-base); font-weight: 700; }
+  h3 { margin: 0; font-size: var(--font-size-md); }
   ul { display: grid; gap: var(--space-xs); margin: 0; padding: 0; list-style: none; }
-  li { display: grid; grid-template-columns: 3.5rem minmax(0, 1fr) auto; align-items: center; gap: var(--space-sm); }
-  .more-cover { display: grid; place-items: center; aspect-ratio: 1; padding: var(--space-3xs); border-radius: 0.5rem; corner-shape: squircle; background: var(--background); }
-  .more-cover img { display: block; inline-size: 100%; block-size: 100%; object-fit: contain; }
-  .more-text { display: grid; gap: var(--space-3xs); min-inline-size: 0; overflow-wrap: anywhere; }
-  .more-title { justify-self: start; font-family: var(--font-serif); line-height: 1.3; }
-  .more-text .price { font-size: var(--font-size-sm); color: var(--muted-foreground); }
+  .more-action { align-items: center; }
+  .more-price { font-variant-numeric: tabular-nums; }
 </style>

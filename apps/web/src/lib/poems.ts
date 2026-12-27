@@ -1,4 +1,4 @@
-import { locales, localizedPath, recordPath, type Locale } from "@poetry/i18n";
+import { localizedPath, recordPath, type Locale } from "@poetry/i18n";
 import type { Author, Poem } from "@poetry/types";
 import * as m from "../paraglide/messages.js";
 
@@ -8,23 +8,15 @@ export const poemsPerPage = 24;
 export const hasVersion = (poem?: Pick<Poem, "title" | "content"> | null) =>
   Boolean(poem?.title?.trim() && poem.content?.trim());
 
-/** Available versions, the original first, then the site locales in order. */
-export const versionOrder = (original: Locale, available: readonly Locale[]) =>
-  [original, ...locales.filter((language) => language !== original)].filter(
-    (language) => available.includes(language),
-  );
-
 /**
- * The requested version, else the page language, else the original; never
- * another language by default. Undefined when neither exists.
+ * The page language, else the original; never another language. Undefined when
+ * neither exists.
  */
 export const selectVersion = (
   versions: readonly Locale[],
-  requested: string | null,
   locale: Locale,
   original: Locale,
 ): Locale | undefined =>
-  versions.find((language) => language === requested) ??
   [locale, original].find((language) => versions.includes(language));
 
 /** The editor's snippet, else the first four lines; a line is never cut. */
@@ -47,15 +39,17 @@ export interface AuthorName {
   lang: Locale;
 }
 
-/** A name missing in the page language shows the German name (PO decision). */
+/** The pseudonym always wins; a name missing in the page language shows the German name (PO decisions). */
 export const displayName = (
-  name: string | null | undefined,
+  { name, pseudonym }: Pick<Author, "name" | "pseudonym">,
   germanName: string | null | undefined,
   locale: Locale,
 ): AuthorName =>
-  name?.trim()
-    ? { name: name.trim(), lang: locale }
-    : { name: germanName?.trim() ?? "", lang: "de" };
+  pseudonym?.trim()
+    ? { name: pseudonym.trim(), lang: "de" }
+    : name?.trim()
+      ? { name: name.trim(), lang: locale }
+      : { name: germanName?.trim() ?? "", lang: "de" };
 
 /** Years and counts keep Latin digits in every locale, like the CMS data. */
 export const formatNumber = (value: number, locale: Locale) =>
@@ -67,6 +61,12 @@ export const regionName = (country: string, locale: Locale) =>
 export const languageName = (language: Locale, locale: Locale) =>
   new Intl.DisplayNames([locale], { type: "language" }).of(language) ??
   language;
+
+/** "Arabic and German" in the page language. */
+export const languageNames = (languages: Locale[], locale: Locale) =>
+  new Intl.ListFormat(locale).format(
+    languages.map((language) => languageName(language, locale)),
+  );
 
 /** "City, Country" in the page language; only the country without a city. */
 export function authorPlace(author: Author, locale: Locale) {

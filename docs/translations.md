@@ -31,7 +31,7 @@ automatically write translations for either editorial text or our UI labels.
 
 Poems belong to the website-content bucket. A poem's original language is one of
 the six site locales; that locale holds the original title and text, the others
-hold optional translations with their translator. Do not treat the original as
+hold optional translations with their translators. Do not treat the original as
 missing merely because it differs from the website language, or require a
 translation in every supported language. Where a poem has no version in the
 website language, the website shows the original with a "not available in this
@@ -114,9 +114,9 @@ including when it differs from the interface.
 | Mirrors in RTL                                                                                 | Does not mirror                                                                    |
 | ---------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------- |
 | Layout order and alignment: header (logo, navigation, language and theme), bottom bar, columns | Logo artwork                                                                       |
-| Events header (introduction first, featured event after it), carousel controls and slides      | Non-directional icons: info, pin, search, globe, close, theme, people, bag, quotes |
+| Events header (introduction first, featured event after it), carousel slides and dots          | Non-directional icons: info, pin, search, globe, close, theme, people, bag, quotes |
 | Reading-direction icons: back/forward, chevrons, pagination, "more" arrows, the article icon   | Media controls and checkmarks                                                      |
-| List and grid flow: cards, pagination, version and language switchers                          | Photos and illustrations                                                           |
+| List and grid flow: cards, pagination, language switcher                                       | Photos and illustrations                                                           |
 |                                                                                                | Numbers and dates (isolated with `<bdi>`), Latin names, URLs                       |
 
 Years, counts and event dates (poem and award years, poem and author counts,
@@ -203,15 +203,13 @@ localized label object as `[object Object]`.
 ## Event date and time formatting
 
 Event labels use `Intl.DateTimeFormat` and its CLDR locale data for `de`, `en`,
-`ar`, `fa`, `uk`, and `ku`. Keep weekday and time in the same formatter so the
-locale controls their punctuation and clock format. German appends “Uhr” through
+`ar`, `fa`, `uk`, and `ku`. Date
+(`formatEventDate`) and time (`formatEventTime`) are formatted apart, because each has its own icon. German appends “Uhr” through
 the UI catalog; other languages retain their native time patterns.
 
 All event times use `Europe/Berlin`, including daylight saving. Calendars and
 month names follow locale conventions: Persian uses the Solar Hijri calendar.
-Digits are Latin in every locale (`eventFormatLocale`). The list omits the year only when the event and today share the
-same year in the displayed calendar, so Persian year changes follow Nowruz.
-English follows the generic `en` locale (month/day numeric dates and a 12-hour
+Digits are Latin in every locale (`eventFormatLocale`). The year is always shown. English follows the generic `en` locale (month before day and a 12-hour
 clock). A regional English variant would be a separate product decision.
 
 References: [Unicode locale date charts](https://cldr.unicode.org/index/charts)

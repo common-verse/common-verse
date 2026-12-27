@@ -1,6 +1,11 @@
 import { message } from "@poetry/cms-ui";
 import { describe, expect, it, vi } from "vitest";
-import { cityInCountry, validAuthorName } from "./Authors";
+import {
+  cityInCountry,
+  readName,
+  validAuthorName,
+  validWebsite,
+} from "./Authors";
 
 const required = message("author_name_required", "en");
 
@@ -66,9 +71,32 @@ describe("author name validation", () => {
   });
 });
 
+it("keeps the name behind a pseudonym for editors", () => {
+  const visitor = { user: null };
+  const editor = { user: { collection: "users", role: "editor" } };
+  const read = (req: object, doc?: object) => readName({ req, doc } as never);
+  expect(read(visitor, { name: "Mira" })).toBe(true);
+  expect(read(visitor, { name: "Mira", pseudonym: " " })).toBe(true);
+  expect(read(visitor, { name: "Mira", pseudonym: "Nachtfalke" })).toBe(false);
+  // A public filter or sort by name has no document.
+  expect(read(visitor)).toBe(false);
+  expect(read(editor, { name: "Mira", pseudonym: "Nachtfalke" })).toBe(true);
+  expect(read(editor)).toBe(true);
+});
+
 it("offers only cities of the author's country", () => {
   expect(cityInCountry({ data: { country: "SY" } } as never)).toEqual({
     country: { equals: "SY" },
   });
   expect(cityInCountry({ data: {} } as never)).toBe(false);
+});
+
+it("accepts only web addresses as a website", () => {
+  const { args } = options("de");
+  expect(validWebsite("", args)).toBe(true);
+  expect(validWebsite("https://example.org/me", args)).toBe(true);
+  for (const value of ["example.org", "javascript:alert(1)", "https://"])
+    expect(validWebsite(value, args)).toBe(
+      message("author_website_invalid", "en"),
+    );
 });

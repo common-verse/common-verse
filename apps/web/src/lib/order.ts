@@ -1,11 +1,12 @@
 import type { Locale } from "@poetry/i18n";
-import type { OrderLookup, OrderLookupStatus } from "@poetry/types";
+import type { OrderLookup, OrderLookupStatus, Product } from "@poetry/types";
 import { rateLimiter } from "./address";
 import { type } from "arktype";
 import { email } from "./checkout";
 import { normalizeCode } from "./order-code";
 import { shopFormatLocale } from "./event-date";
 import type { PaymentFacts } from "./payment";
+import { summaryLine, type SummaryLine } from "./shop";
 import * as m from "../paraglide/messages.js";
 
 /** Placeholder until the association names its shop address. */
@@ -75,6 +76,32 @@ export async function limitedLookup(
   }
 }
 
+/** The books of a found order as the checkout shows them, with the prices that were paid. */
+export function orderSummary(
+  order: Pick<OrderLookup, "items" | "paid">,
+  products: (Product | null)[],
+  cmsUrl: string,
+): { lines: SummaryLine[]; subtotal: number | null } {
+  const lines = order.items.map(({ title, quantity }, index) => {
+    const product = products[index] ?? null;
+    const line = summaryLine(
+      String(index),
+      product,
+      quantity,
+      order.paid?.prices[index] ?? 0,
+      cmsUrl,
+    );
+    return { ...line, title: line.title ?? title };
+  });
+  const subtotal = lines.reduce((sum, { total }) => sum + total, 0);
+  return order.paid
+    ? { lines, subtotal }
+    : {
+        lines: lines.map(({ unitPrice: _, total: __, ...line }) => line),
+        subtotal: null,
+      };
+}
+
 /**
  * What the confirmation page keeps in the httpOnly order cookie (15 minutes, its own path), so a
  * reload shows it again. No name, address or email: those show only on the first response.
@@ -142,7 +169,7 @@ export interface OrderStep {
   state: "done" | "now" | "todo" | "stop";
   title: string;
   detail?: string;
-  icon: "check" | "clock" | "package" | "truck" | "x";
+  icon: "order" | "card" | "bank" | "package" | "truck" | "x";
 }
 
 /** The timeline below a confirmation or a status: what happened, what happens now and next. */
@@ -150,24 +177,25 @@ export function orderSteps(
   status: OrderLookupStatus,
   date: string,
   locale: Locale,
+  shippedAt: string | null = null,
 ): OrderStep[] {
   const options = { locale };
   const day = formatOrderDate(date, locale);
   const ordered: OrderStep = {
     state: "done",
     title: m.shop_step_ordered({ date: day }, options),
-    icon: "check",
+    icon: "order",
   };
   const paid: OrderStep = {
     state: "done",
     title: m.shop_step_paid({ date: day }, options),
-    icon: "check",
+    icon: "card",
   };
   const pack = (state: OrderStep["state"]): OrderStep => ({
     state,
     title: m.shop_step_pack({}, options),
     ...(state === "done" ? {} : { detail: m.shop_step_pack_time({}, options) }),
-    icon: state === "done" ? "check" : "package",
+    icon: "package",
   });
   const ship: OrderStep = {
     state: "todo",
@@ -183,7 +211,7 @@ export function orderSteps(
           state: "now",
           title: m.shop_step_debit({}, options),
           detail: m.shop_step_debit_time({}, options),
-          icon: "clock",
+          icon: "bank",
         },
         pack("todo"),
         ship,
@@ -196,8 +224,12 @@ export function orderSteps(
         pack("done"),
         {
           state: "now",
-          title: m.shop_step_shipped({}, options),
-          detail: m.shop_step_on_the_way({}, options),
+          title: shippedAt
+            ? m.shop_step_shipped_on(
+                { date: formatOrderDate(shippedAt, locale) },
+                options,
+              )
+            : m.shop_step_shipped({}, options),
           icon: "truck",
         },
       ];

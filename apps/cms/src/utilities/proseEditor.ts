@@ -32,7 +32,7 @@ const proseFeatures = [
 
 export const proseEditor = lexicalEditor({ features: proseFeatures });
 
-export const eventEditor = lexicalEditor({
+export const fullEditor = lexicalEditor({
   features: [
     ...proseFeatures,
     UnderlineFeature(),

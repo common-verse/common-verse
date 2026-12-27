@@ -97,7 +97,9 @@ function homepage(locale, preview) {
         relationTo: "authors",
         value: {
           ...homepageAuthor(11, locale),
-          biography: "The biography comes from the poet profile.",
+          biography: plainTextToRichText(
+            "The biography comes from the poet profile.",
+          ),
         },
       },
     },
@@ -165,6 +167,7 @@ const product = (id, slug, title, titleLanguage, priceInEUR, inventory) => ({
   slug,
   title,
   titleLanguage,
+  author: "Nour Haddad",
   priceInEUR,
   inventory,
   image: media,
@@ -176,7 +179,7 @@ const product = (id, slug, title, titleLanguage, priceInEUR, inventory) => ({
 const products = [
   product(101, "beside-me", "Sei neben mir", "de", 2000, null),
   product(102, "german-only", "Nur auf Deutsch", "de", 1500, 5),
-  product(103, "sold-out", "Sold Out Anthology", "en", 0, 0),
+  product(103, "sold-out", "Sold Out Anthology", "en", 1200, 0),
   product(104, "passing-words", "كلمات عابرة", "ar", 1000, 3),
 ];
 // IDs from 200 exist only for cart tests and are not listed; from 300 one copy is left.
@@ -245,15 +248,17 @@ const normalizeCode = (value) => {
 };
 // One order per status for reader@example.org, plus the orders paid or processing in tests.
 const lookupItems = [
-  { title: "Sei neben mir", quantity: 2 },
-  { title: "كلمات عابرة", quantity: 1 },
+  { product: 101, title: "Sei neben mir", quantity: 2 },
+  { product: 104, title: "كلمات عابرة", quantity: 1 },
 ];
 const fixedOrder = (code, status) => ({
   code,
   status,
   email: "reader@example.org",
   createdAt: "2026-10-30T10:00:00.000Z",
+  shippedAt: status === "shipped" ? "2026-11-02T10:00:00.000Z" : null,
   items: lookupItems,
+  paid: { prices: [2000, 1000], shipping: 400 },
   amount: 5400,
   currency: "eur",
 });
@@ -274,7 +279,8 @@ const lookupOrders = () => [
       status: entry.confirmed ? "paid" : "payment_processing",
       email: entry.body.customerEmail,
       createdAt: new Date().toISOString(),
-      items: [{ title: "Sei neben mir", quantity: 1 }],
+      items: [{ product: 101, title: "Sei neben mir", quantity: 1 }],
+      paid: { prices: [2000], shipping: 400 },
       amount: 2400,
       currency: "eur",
     })),
@@ -438,6 +444,9 @@ const authors = [
     country: "SY",
     city: latakia,
     portrait: null,
+    birthYear: 1998,
+    languages: ["ar", "de"],
+    website: "https://www.example.org/nour",
     biography: {
       de: "Nour Haddad schreibt auf Arabisch und übersetzt mit der Werkstatt.",
       ar: "تكتب نور حداد بالعربية وتترجم قصائدها مع الورشة.",
@@ -461,7 +470,9 @@ const authors = [
     id: 13,
     slugDe: "nachtfalter",
     slugEn: "moth",
-    name: { de: "Nachtfalter", en: "Moth" },
+    // Like the CMS, the public API never returns the name behind a pseudonym.
+    name: {},
+    pseudonym: "Nachtfalter",
     country: "AF",
     city: null,
     portrait: null,
@@ -499,14 +510,14 @@ const poems = [
         "Gemeinsamer Morgen",
         "Der Morgen zieht durch unsere Fenster\nund ruft leise unsere Namen",
         {
-          translator: "Prototype translation",
+          translators: [12, 13, 14],
           description: "Ein Gedicht über den Morgen.",
         },
       ),
       en: version(
         "A Shared Morning",
         "Morning passes through our windows\nand softly calls our names",
-        { translator: "Prototype translation" },
+        { translators: [12, 13, 14] },
       ),
     },
   },
@@ -550,7 +561,7 @@ const poems = [
     versions: {
       ar: version("مسودة", "سطر أول\nسطر ثانٍ"),
       en: version("Draft", "First line\nSecond line", {
-        translator: "Workshop",
+        translators: [12],
       }),
     },
   },
@@ -569,7 +580,7 @@ const poems = [
         index === 0 ? { snippet: "Ein eigener Auszug" } : {},
       ),
       en: version(`Poem ${index}`, "Line one\nLine two", {
-        translator: "Workshop",
+        translators: [12],
       }),
     },
   })),
@@ -582,7 +593,14 @@ const localizedAuthor = (author, locale, depth) => ({
   country: author.country,
   city: depth > 0 ? author.city : (author.city?.id ?? null),
   portrait: depth > 0 ? author.portrait : (author.portrait?.id ?? null),
-  biography: author.biography[locale] ?? null,
+  avatar: author.avatar ?? null,
+  pseudonym: author.pseudonym ?? null,
+  birthYear: author.birthYear ?? null,
+  languages: author.languages ?? [],
+  website: author.website ?? null,
+  biography: author.biography[locale]
+    ? plainTextToRichText(author.biography[locale])
+    : null,
   awards: author.awards,
   _status: author.draft ? "draft" : "published",
 });
@@ -596,8 +614,16 @@ const localizedPoem = (poem, locale, depth) => {
     title: text.title ?? null,
     content: text.content ?? null,
     originalLanguage: poem.originalLanguage,
-    translator:
-      locale === poem.originalLanguage ? null : (text.translator ?? null),
+    // Like Payload, a draft author stays a bare ID.
+    translators:
+      locale === poem.originalLanguage
+        ? null
+        : (text.translators ?? []).map((id) => {
+            const translator = authors.find((entry) => entry.id === id);
+            return depth > 0 && !translator.draft
+              ? localizedAuthor(translator, locale, depth - 1)
+              : id;
+          }),
     description: text.description ?? null,
     year: poem.year,
     snippet: text.snippet ?? null,
@@ -788,6 +814,12 @@ const server = http.createServer((request, response) => {
         description: `Fixture description for ${fixedPage} in ${locale}.`,
         _status: isPreview ? "draft" : "published",
       }),
+    );
+  }
+  if (url.pathname === "/api/globals/overview-images") {
+    // Ukrainian stands in for pages without a picture.
+    return response.end(
+      JSON.stringify(locale === "uk" ? {} : { poems: media, authors: media }),
     );
   }
   if (url.pathname === "/api/globals/shop-settings") {

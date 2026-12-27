@@ -214,9 +214,6 @@ importers:
         specifier: 18.5.0
         version: 18.5.0(@types/node@26.6.4)
     devDependencies:
-      "@faker-js/faker":
-        specifier: 10.6.0
-        version: 10.6.0
       "@types/leaflet":
         specifier: 1.9.21
         version: 1.9.21
@@ -247,6 +244,12 @@ importers:
       "@astrojs/svelte":
         specifier: 9.0.1
         version: 9.0.1(@types/node@26.6.4)(astro@7.3.5(@types/node@26.6.4)(jiti@2.7.0)(sass@1.77.4)(tsx@4.22.4)(yaml@2.9.1))(esbuild@0.28.2)(jiti@2.7.0)(sass@1.77.4)(svelte@5.57.1)(tsx@4.22.4)(typescript@5.9.3)(yaml@2.9.1)
+      "@dicebear/core":
+        specifier: 11.2.1
+        version: 11.2.1
+      "@dicebear/styles":
+        specifier: 11.2.1
+        version: 11.2.1
       "@inlang/paraglide-js":
         specifier: 2.25.4
         version: 2.25.4(typescript@5.9.3)(vite@8.3.1(@types/node@26.6.4)(esbuild@0.28.2)(jiti@2.7.0)(sass@1.77.4)(tsx@4.22.4)(yaml@2.9.1))
@@ -871,6 +874,19 @@ packages:
     resolution:
       {
         integrity: sha512-LBrd7MiJZ9McsOgxqWX7AaxrDjcFVjWH/tIKJd7pnR7McaslGYOP1QmmiBXdJH/H/yLCT+rcQ7FaPBUxRGUtrg==,
+      }
+
+  "@dicebear/core@11.2.1":
+    resolution:
+      {
+        integrity: sha512-1Y2stXecpOYSn1JwUDi/2RD6YvBF6w83LZlv9vGDNP989cRCCuKo3p8G9Nyn7QWfYfXF4H6BoRsqgdscZhTFOg==,
+      }
+    engines: { node: ">=22.0.0" }
+
+  "@dicebear/styles@11.2.1":
+    resolution:
+      {
+        integrity: sha512-cPtytQkm2WwnniTjePWZI2jcdFVCGbQj1OLUnSr19MwF18/1ZfM/3W2freOoHguEK7ex1jFJ8KTjFGbMuLKSnQ==,
       }
 
   "@dnd-kit/accessibility@3.1.1":
@@ -1780,13 +1796,6 @@ packages:
     peerDependencies:
       react: ^16.8.0 || ^17.0.0 || ^18.0.0 || ^19.0.0
       react-dom: ^16.8.0 || ^17.0.0 || ^18.0.0 || ^19.0.0
-
-  "@faker-js/faker@10.6.0":
-    resolution:
-      {
-        integrity: sha512-3RQHgEtvL1Frl/d1cSreo7qhJ3Gk1OdNUai/CtZ8G+wYeRQnJih3s9xJ9/kgYekPQRdwgh0HXRPqMlzWGwivIQ==,
-      }
-    engines: { node: ^20.19.0 || ^22.13.0 || ^23.5.0 || >=24.0.0, npm: ">=10" }
 
   "@floating-ui/core@1.8.0":
     resolution:
@@ -8827,6 +8836,10 @@ snapshots:
 
   "@date-fns/tz@1.2.0": {}
 
+  "@dicebear/core@11.2.1": {}
+
+  "@dicebear/styles@11.2.1": {}
+
   "@dnd-kit/accessibility@3.1.1(react@19.3.0)":
     dependencies:
       react: 19.3.0
@@ -9226,8 +9239,6 @@ snapshots:
     dependencies:
       react: 19.3.0
       react-dom: 19.3.0(react@19.3.0)
-
-  "@faker-js/faker@10.6.0": {}
 
   "@floating-ui/core@1.8.0":
     dependencies:

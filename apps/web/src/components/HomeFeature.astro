@@ -1,53 +1,49 @@
 ---
 import { getLocaleMetadata, localizedPath, recordPath, type Locale } from '@poetry/i18n'
-import { Info } from 'lucide-svelte'
-import { locationText } from "../lib/location"
-import type { PoemTeaser } from '../lib/poems'
+import { ChevronRight } from 'lucide-svelte'
+import { Fact, Facts } from '$lib/components/ui/facts'
+import EventFacts from '$lib/components/sections/EventFacts.svelte'
+import { languageName, type PoemTeaser } from '../lib/poems'
 import { Heading } from '$lib/components/ui/heading'
 import { Text } from '$lib/components/ui/text'
 import { Link } from '$lib/components/ui/link'
 import type { Homepage } from '@poetry/types'
-import { Button } from '$lib/components/ui/button'
 import { safeHref } from '../lib/homepage'
 import EditorialImage from './EditorialImage.astro'
-import { eventFormatLocale } from '../lib/event-date'
 import * as m from '../paraglide/messages.js'
-interface Props { feature?: Homepage['feature']; poem?: PoemTeaser; locale: Locale; preview?: boolean; hasUpcoming?: boolean }
-const { feature, poem, locale, preview = false, hasUpcoming = true } = Astro.props
+interface Props { feature?: Homepage['feature']; poem?: PoemTeaser; locale: Locale; preview?: boolean }
+const { feature, poem, locale, preview = false } = Astro.props
 const event = feature?.kind === 'event' && typeof feature.event === 'object' && (preview || feature.event?._status !== 'draft') && feature.event?.title ? feature.event : null
 const announcement = feature?.kind === 'announcement' && feature.announcement?.title ? feature.announcement : null
+const announcementHref = announcement?.linkLabel ? safeHref(announcement.linkUrl, locale) : undefined
 const o = { locale }
 ---
 <section class:list={['home-feature', { 'has-feature': poem || event || announcement }]} aria-labelledby="home-heading">
+  <Heading level={1} id="home-heading">{feature?.heading || m.site_title({}, o)}</Heading>
   <div class="home-feature-intro">
-    <p class="feature-note">{m.home_welcome({}, o)}</p>
-    <Heading level={1} id="home-heading">{feature?.heading || m.site_title({}, o)}</Heading>
     {!feature?.heading && <p class="content-unavailable" role="status">{m.home_translation_missing({}, o)}</p>}
     {feature?.description && <Text variant="lead" class="lede">{feature.description}</Text>}
-    <Button href={localizedPath(locale, 'poems')}>{m.home_explore({}, o)}</Button>
-    <a class="secondary-link" href={hasUpcoming ? '#upcoming' : localizedPath(locale, 'events')}>{m.home_events_link({}, o)}</a>
+    <Link variant="standalone" href={localizedPath(locale, 'poems')}>{m.home_explore({}, o)}<ChevronRight class="flip-rtl" aria-hidden="true" /></Link>
   </div>
-  {poem && <article class="featured-poem" aria-label={m.home_featured_poem({}, o)}>
-    <p class="feature-note">{m.home_featured_poem({}, o)}</p>
+  {poem && <article class="featured-poem hover-grow" aria-label={m.home_featured_poem({}, o)}>
     <div lang={poem.language} dir={getLocaleMetadata(poem.language).direction}>
-      {poem.language !== locale && <p class="poem-note"><Info aria-hidden="true" /><bdi lang={locale} dir={getLocaleMetadata(locale).direction}>{m.poem_not_available({}, o)}</bdi></p>}
-      <Heading level={2}>{poem.title}</Heading>
+      <Heading level={2}><Link variant="heading" href={poem.href}>{poem.title}</Link></Heading>
       <blockquote>{poem.lines.join('\n')}</blockquote>
-      {poem.author && <p class="feature-author"><bdi lang={poem.author.lang}>{poem.author.name}</bdi></p>}
     </div>
-    <a class="feature-read" href={poem.href}>{m.home_read_poem({}, o)}</a>
+    {(poem.author || poem.language !== locale) && <Facts row>
+      {poem.author && <Fact kind="person"><bdi lang={poem.author.lang}>{poem.author.name}</bdi></Fact>}
+      {poem.language !== locale && <Fact kind="original">{languageName(poem.language, locale)}<span class="sr-only">&nbsp;{m.poem_not_available({}, o)}</span></Fact>}
+    </Facts>}
   </article>}
-  {event && <article class="featured-event">
+  {event && <article class="featured-event hover-grow">
     <EditorialImage image={event.image} {locale} eager />
-    <Heading level={2}>{event.title}</Heading>
-    <p><bdi><time datetime={event.startDate}>{new Intl.DateTimeFormat(eventFormatLocale(locale), { dateStyle: 'long', timeStyle: 'short', timeZone: 'Europe/Berlin' }).format(new Date(event.startDate))}</time></bdi></p>
-    {locationText(event.location) && <p>{locationText(event.location)}</p>}
-    <Link variant="standalone" href={localizedPath(locale, recordPath('events', event, locale))}>{m.home_event_details({}, o)}</Link>
+    <Heading level={2}><Link variant="heading" href={localizedPath(locale, recordPath('events', event, locale))}>{event.title}</Link></Heading>
+    <EventFacts {event} {locale} row />
   </article>}
-  {announcement && <article class="featured-event">
+  {announcement && <article class:list={['featured-event', { 'hover-grow': announcementHref }]}>
     <EditorialImage image={announcement.image} {locale} eager />
     <Heading level={2}>{announcement.title}</Heading>
     {announcement.text && <p>{announcement.text}</p>}
-    {announcement.linkLabel && safeHref(announcement.linkUrl, locale) && <a href={safeHref(announcement.linkUrl, locale)}>{announcement.linkLabel}</a>}
+    {announcementHref && <Link variant="standalone" href={announcementHref}>{announcement.linkLabel}<ChevronRight class="flip-rtl" aria-hidden="true" /></Link>}
   </article>}
 </section>

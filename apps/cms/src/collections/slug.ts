@@ -41,50 +41,87 @@ const filled = (slugs: Slugs | undefined, title: unknown) => {
   return { slugDe, slugEn: slugs?.slugEn || slugDe };
 };
 
+interface Source {
+  field: string;
+  /** An unlocalized field that, when filled, names the slug instead. */
+  preferred?: string;
+}
+
+type Data = Record<string, unknown> | undefined;
+
+const preferredTitle = (data: Data, { preferred }: Source) => {
+  const value = preferred && data?.[preferred];
+  return typeof value === "string" ? value.trim() : "";
+};
+
 // The source may be localized: only its German value names the German slug.
-const germanTitle = (
-  data: Record<string, unknown> | undefined,
-  source: string,
-  locale: string | undefined,
-) => (locale === "de" ? data?.[source] : undefined);
+const slugTitle = (data: Data, source: Source, locale: string | undefined) =>
+  preferredTitle(data, source) ||
+  (locale === "de" ? data?.[source.field] : undefined);
 
 // Draft saves only write versions; the main row changes on publish, so its status tells.
-const neverPublished: FieldHook = async ({ collection, originalDoc, req }) => {
+// A newly filled preferred field takes over a public slug too, because that slug may
+// hold what the field replaces, such as the real name behind a pseudonym.
+const slugFollows = async (
+  { collection, data, originalDoc, req }: Parameters<FieldHook>[0],
+  source: Source,
+) => {
   if (!collection?.versions?.drafts || !originalDoc?.id) return false;
-  const stored = await req.payload.db.findOne<{ id: number; _status?: string }>(
-    {
-      collection: collection.slug,
-      where: { id: { equals: originalDoc.id } },
-      select: { _status: true },
-      req,
+  const stored = await req.payload.db.findOne<{
+    id: number;
+    _status?: string;
+    [field: string]: unknown;
+  }>({
+    collection: collection.slug,
+    where: { id: { equals: originalDoc.id } },
+    select: {
+      _status: true,
+      ...(source.preferred ? { [source.preferred]: true } : {}),
     },
+    req,
+  });
+  return (
+    stored?._status !== "published" ||
+    Boolean(preferredTitle(data, source) && !preferredTitle(stored, source))
   );
-  return stored?._status !== "published";
 };
+
+const pick = (data: Data, field: string | undefined) =>
+  field && data ? { [field]: data[field] } : {};
 
 // Each slot's hook resolves both slots and keeps its own; the result is the same in either order.
 const resolve =
-  (name: Slot, source: string): FieldHook =>
+  (name: Slot, source: Source): FieldHook =>
   async (args) => {
-    const { siblingData, data, originalDoc, req } = args;
+    const { siblingData, originalDoc, req } = args;
+    // An update may leave the preferred field out.
+    const data = { ...pick(originalDoc, source.preferred), ...args.data };
     const stored: Slugs = originalDoc ?? {};
     const sent = (slot: Slot) =>
       siblingData?.[slot] === undefined ? stored[slot] : siblingData[slot];
     const slugs: Slugs = { slugDe: sent("slugDe"), slugEn: sent("slugEn") };
-    const title = germanTitle(data, source, req.locale);
-    if (typeof title === "string" && (await neverPublished(args))) {
-      const previousTitle = germanTitle(originalDoc, source, req.locale);
+    const title = slugTitle(data, source, req.locale);
+    if (
+      typeof title === "string" &&
+      (await slugFollows({ ...args, data }, source))
+    ) {
+      const previousTitle = slugTitle(originalDoc, source, req.locale);
+      const takesOver =
+        preferredTitle(data, source) && !preferredTitle(originalDoc, source);
       if (slugs.slugEn === stored.slugDe) slugs.slugEn = null;
       if (
         typeof previousTitle === "string" &&
         slugs.slugDe === slugify(previousTitle)
       )
         slugs.slugDe = null;
+      if (takesOver)
+        for (const slot of ["slugDe", "slugEn"] as const)
+          if (slugs[slot] === stored[slot]) slugs[slot] = null;
     }
     return filled(slugs, title)[name];
   };
 
-const slot = (name: Slot, source: string): TextField => {
+const slot = (name: Slot, source: Source): TextField => {
   const key = name === "slugDe" ? "slug_de" : "slug_en";
   return {
     name,
@@ -101,7 +138,7 @@ const slot = (name: Slot, source: string): TextField => {
     ) => {
       const value = filled(
         siblingData as Slugs,
-        germanTitle(data as Record<string, unknown>, source, req.locale),
+        slugTitle(data as Data, source, req.locale),
       )[name];
       const language = req.i18n.language;
       if (value && value === previousValue) return true;
@@ -126,8 +163,15 @@ const slot = (name: Slot, source: string): TextField => {
  * Not a `slug: { de, en }` group: Payload reads `slug.de` in a query as a locale suffix.
  * Empty slots are filled on save: German from the German `source`, English from German.
  * Until the first publish, slots not edited by hand follow the German title.
+ * A filled `preferred` field, such as a pseudonym, names both slots instead of `field`.
  */
-export const localeSlugField = (source: string): RowField => ({
+export const localeSlugField = (
+  field: string,
+  preferred?: string,
+): RowField => ({
   type: "row",
-  fields: [slot("slugDe", source), slot("slugEn", source)],
+  fields: [
+    slot("slugDe", { field, preferred }),
+    slot("slugEn", { field, preferred }),
+  ],
 });

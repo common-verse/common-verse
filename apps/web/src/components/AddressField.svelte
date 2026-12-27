@@ -161,13 +161,13 @@
   .combobox { position: relative; }
   .suggestions {
     position: absolute; z-index: 15; inset-block-start: calc(100% + var(--space-3xs)); inset-inline: 0;
-    border: 1px solid var(--border); border-radius: var(--control-radius); corner-shape: squircle;
+    border: 1px solid var(--border); border-radius: var(--radius-card-small);
     background: var(--popover); color: var(--popover-foreground); box-shadow: var(--shadow-floating); overflow: hidden;
   }
   .suggestions[hidden] { display: none; }
   ul { margin: 0; padding: var(--space-3xs); list-style: none; }
   li {
-    display: grid; padding: var(--space-2xs) var(--space-xs); border-radius: calc(var(--control-radius) - var(--space-3xs)); corner-shape: squircle;
+    display: grid; padding: var(--space-2xs) var(--space-xs); border-radius: var(--radius-control);
     cursor: pointer; touch-action: manipulation; text-align: start;
   }
   li:hover, li[aria-selected='true'] { background: var(--accent); color: var(--accent-foreground); }

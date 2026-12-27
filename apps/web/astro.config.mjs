@@ -22,10 +22,17 @@ export default defineConfig({
   integrations: [
     svelte(),
     {
-      name: "separate-vite-caches",
+      name: "vite-per-command",
       hooks: {
         "astro:config:setup": ({ command, updateConfig }) => {
-          updateConfig({ vite: { cacheDir: `node_modules/.vite-${command}` } });
+          updateConfig({
+            vite: {
+              cacheDir: `node_modules/.vite-${command}`,
+              // Bundle all packages into dist so the server image needs no node_modules.
+              // Only when building: the dev server cannot run CommonJS packages inlined.
+              ssr: command === "build" ? { noExternal: true } : {},
+            },
+          });
         },
       },
     },
@@ -65,8 +72,6 @@ export default defineConfig({
   },
   vite: {
     envDir: "../../",
-    // Bundle all packages into dist so the server image needs no node_modules.
-    ssr: { noExternal: true },
     plugins: [tailwindcss(), paraglideVitePlugin(paraglideConfig)],
   },
 });

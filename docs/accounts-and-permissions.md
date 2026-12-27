@@ -45,10 +45,9 @@ one Author profile; the account connection is private and managed by administrat
 Do not derive public credit from whoever last edited a record.
 
 Poems link to their original Author. Articles gain an Author relationship.
-Each poem translation (a poem locale other than the original) gains a translator
-relationship to an Author profile, separate from the original poem author. Under an Author, show their poems, articles and translations using native Payload relationships and reverse joins.
-Preserve original-language text and existing translator attribution during migration;
-resolve existing text credits explicitly rather than guessing matches by name.
+Each poem translation (a poem locale other than the original) already names its
+translators as Author profiles, separate from the original poem author. Under an Author, show their poems, articles and translations using native Payload relationships and reverse joins.
+Preserve original-language text and existing translator attribution during migration.
 
 Add a Contributor role only in v2.0. One role can serve writers and translators.
 Contributors edit their own profile and explicitly assigned content, save drafts

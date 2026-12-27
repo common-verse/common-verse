@@ -34,7 +34,7 @@ for (const locale of ["de", "ar"] as const) {
     await page.setViewportSize({ width: 320, height: 780 });
     await page.goto(locale === "de" ? "/" : "/ar");
     const trigger = page.getByRole("button", {
-      name: locale === "de" ? "Sprache: Deutsch" : /العربية$/,
+      name: locale === "de" ? "Sprache: Deutsch" : /^اللغة: العربية$/,
     });
     await trigger.focus();
     await page.keyboard.press("Enter");
@@ -50,6 +50,10 @@ for (const locale of ["de", "ar"] as const) {
     await expect(popup.locator('[lang="fa"][dir="rtl"]')).toHaveText("فارسی");
     await expect(popup.locator('a[aria-current="page"]')).toContainText(
       locale === "de" ? "Deutsch" : "العربية",
+    );
+    // Contrast counts once the menu has faded in.
+    await popup.evaluate((menu) =>
+      Promise.all(menu.getAnimations().map((animation) => animation.finished)),
     );
     expect(
       (
@@ -121,7 +125,7 @@ test("event language links use each locale's slug and fall back to the overview"
     "href",
     `${baseURL}/ar/events/river-reading`,
   );
-  await page.getByRole("button", { name: /العربية$/ }).click();
+  await page.getByRole("button", { name: /^اللغة: العربية$/ }).click();
   await page.getByRole("link", { name: /^Deutsch/ }).click();
   await expect(page).toHaveURL(
     /\/veranstaltungen\/fluss-lesung\?ref=invite#main$/,
@@ -163,7 +167,7 @@ test("German page names share route identity, alternates, and query/hash with ot
   await page.getByRole("button", { name: "Sprache: Deutsch" }).click();
   await page.getByRole("link", { name: /^العربية/ }).click();
   await expect(page).toHaveURL(/\/ar\/poems\/test-poem\?ref=invite#main$/);
-  await page.getByRole("button", { name: /العربية$/ }).click();
+  await page.getByRole("button", { name: /^اللغة: العربية$/ }).click();
   await page.getByRole("link", { name: /^Deutsch/ }).click();
   await expect(page).toHaveURL(/\/gedichte\/test-poem\?ref=invite#main$/);
 });

@@ -5,7 +5,6 @@
   "type": "module",
   "scripts": {
     "seed:pages": "pnpm --filter @poetry/cms-ui compile && node --import tsx scripts/seed/seed-fixed-pages-cli.ts",
-    "seed:homepage": "pnpm --filter @poetry/cms-ui compile && tsx scripts/seed/seed-homepage.ts",
     "dev": "pnpm --filter @poetry/cms-ui compile && next dev --port 3001",
     "build": "pnpm --filter @poetry/cms-ui compile && next build --webpack",
     "start": "pnpm --filter @poetry/cms-ui compile && next start --port 3001",
@@ -14,9 +13,6 @@
     "generate:types": "pnpm --filter @poetry/cms-ui compile && payload generate:types",
     "seed": "pnpm --filter @poetry/cms-ui compile && tsx scripts/seed/seed-cli.ts",
     "test": "pnpm --filter @poetry/cms-ui compile && vitest run",
-    "seed:bulk": "pnpm --filter @poetry/cms-ui compile && tsx scripts/seed/seed-cli.ts --bulk",
-    "seed:photos": "pnpm --filter @poetry/cms-ui compile && tsx scripts/seed/seed-cli.ts --bulk --photos",
-    "seed:programme": "pnpm --filter @poetry/cms-ui compile && tsx scripts/seed/seed-programme.ts",
     "seed:shop": "pnpm --filter @poetry/cms-ui compile && tsx scripts/seed/seed-shop.ts",
     "shop:purchase": "pnpm --filter @poetry/cms-ui compile && tsx scripts/shop-purchase.ts",
     "reset:poems": "docker compose -f ../../compose.yml exec -T postgres psql -U poetry -d poetry -v ON_ERROR_STOP=1 < scripts/reset-poems-authors.sql"
@@ -45,7 +41,6 @@
     "stripe": "18.5.0"
   },
   "devDependencies": {
-    "@faker-js/faker": "10.6.0",
     "@types/leaflet": "1.9.21",
     "@types/node": "26.6.4",
     "@types/react": "19.1.16",
