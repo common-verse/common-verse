@@ -115,7 +115,12 @@ export const POST: APIRoute = async ({
     )
       return send({ clientSecret: saved.clientSecret });
 
-    const started = await initiatePayment(access, result.email, result.address);
+    const started = await initiatePayment(
+      access,
+      result.email,
+      result.address,
+      locale,
+    );
     if ("error" in started) {
       if (started.error === "OutOfStock")
         return refuse("failed", m.shop_out_of_stock({}, options), {

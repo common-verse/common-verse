@@ -215,13 +215,13 @@ describe("shop requests", () => {
       );
     vi.stubGlobal("fetch", fetch);
     const address = { country: "DE" as const };
-    expect(await initiatePayment(access, "a@b.de", address)).toEqual({
+    expect(await initiatePayment(access, "a@b.de", address, "ar")).toEqual({
       error: "OutOfStock",
     });
-    expect(await initiatePayment(access, "a@b.de", address)).toEqual({
+    expect(await initiatePayment(access, "a@b.de", address, "ar")).toEqual({
       error: "failed",
     });
-    expect(await initiatePayment(access, "a@b.de", address)).toEqual({
+    expect(await initiatePayment(access, "a@b.de", address, "ar")).toEqual({
       clientSecret: "pi_1_secret",
       paymentIntentID: "pi_1",
     });

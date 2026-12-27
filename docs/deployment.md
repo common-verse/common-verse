@@ -74,6 +74,12 @@ seeds require. The accounts come from `DEV_ADMIN_*` and `DEV_EDITOR_*`
 in the dev `.env`; `deploy/dev/seed-accounts.ts` is dev-only, the
 regular seeds never create credentials.
 
+## Dev emails
+
+Dev never sends real emails. The `mail` service ([Mailpit](https://mailpit.axllent.org/))
+catches them; read them at `https://common-verse.weimer.pro/mails`, behind the same
+Cloudflare Access login as the site. They are lost when the container is replaced.
+
 ## Dev access
 
 Cloudflare Access (Zero Trust team `weimer`, application `common-verse`) protects

@@ -24,6 +24,7 @@ import { Users } from "./collections/Users";
 import { Locations } from "./collections/Locations";
 import { Events } from "./collections/Events";
 import { contentFields } from "./components/contentFields";
+import { smtpAdapter } from "./email";
 import { FixedPages } from "./globals/FixedPages";
 import { Homepage } from "./globals/Homepage";
 import { EventsPage } from "./globals/EventsPage";
@@ -127,6 +128,7 @@ export default buildConfig({
     migrationDir: path.resolve(dirname, "migrations"),
   }),
   editor: lexicalEditor(),
+  email: smtpAdapter(),
   localization: {
     locales: [
       { code: "de", label: "Deutsch" },

@@ -168,6 +168,7 @@
   "price_note_help": "Erscheint unter den Preisen und an der Kasse, z. B. ein Hinweis zur Umsatzsteuer.",
   "slug_reserved": "Diese URL verwendet der Shop. Bitte eine andere wählen.",
   "order_code": "Bestellnummer",
+  "confirmation_sent_at": "Bestätigung gesendet am",
   "shipped": "Versendet",
   "paid": "Bezahlt",
   "slug_de": "Deutsche URL-Kennung",

@@ -168,6 +168,7 @@
   "price_note_help": "Shown below prices and at checkout, e.g. a VAT notice.",
   "slug_reserved": "The shop uses this URL. Choose another one.",
   "order_code": "Order code",
+  "confirmation_sent_at": "Confirmation sent on",
   "shipped": "Shipped",
   "paid": "Paid",
   "slug_de": "German slug",

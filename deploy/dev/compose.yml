@@ -35,6 +35,9 @@ services:
       PUBLIC_SITE_URL: https://common-verse.weimer.pro
       STRIPE_SECRET_KEY: ${STRIPE_SECRET_KEY:-}
       STRIPE_WEBHOOKS_SIGNING_SECRET: ${STRIPE_WEBHOOKS_SIGNING_SECRET:-}
+      SMTP_HOST: dev-mail
+      SMTP_PORT: 1025
+      EMAIL_FROM: shop@common-verse.weimer.pro
     volumes:
       - media:/app/apps/cms/media
     networks: [default, edge]
@@ -49,6 +52,15 @@ services:
       ORDER_LOOKUP_SECRET: ${ORDER_LOOKUP_SECRET:?}
       PUBLIC_STRIPE_PUBLISHABLE_KEY: ${PUBLIC_STRIPE_PUBLISHABLE_KEY:-}
     networks: [edge]
+
+  # Catches every email dev sends, so none reaches a real inbox. Read them at /mails.
+  mail:
+    image: axllent/mailpit:v1.35.1
+    container_name: dev-mail
+    restart: unless-stopped
+    environment:
+      MP_WEBROOT: mails
+    networks: [default, edge]
 
 networks:
   edge:
