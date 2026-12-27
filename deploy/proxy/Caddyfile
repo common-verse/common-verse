@@ -26,6 +26,8 @@
 }
 
 http://common-verse.weimer.pro {
+	# The test mailbox; Cloudflare Access protects this hostname, not the CMS one.
+	reverse_proxy /mails* dev-mail:8025
 	import dev_app dev-web:4321
 }
 
