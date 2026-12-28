@@ -7,6 +7,9 @@ import type {
   TextFieldSingleValidation,
 } from "payload";
 import { text } from "payload/shared";
+import { slugify } from "./slugify";
+
+export { slugify };
 
 export const validPublicSlug: TextFieldSingleValidation = async (
   value,
@@ -20,17 +23,19 @@ export const validPublicSlug: TextFieldSingleValidation = async (
   return message("slug_format", options.req.i18n.language);
 };
 
-const umlauts: Record<string, string> = { ä: "ae", ö: "oe", ü: "ue", ß: "ss" };
+const slugInput = (clientProps: {
+  source: string;
+  preferred?: string;
+  unlocalized?: boolean;
+}) => ({
+  components: {
+    Field: { path: "./components/SlugField#SlugField", clientProps },
+  },
+});
 
-/** "Über den Fluss" → "ueber-den-fluss"; scripts without Latin letters yield "". */
-export const slugify = (value: string) =>
-  value
-    .toLowerCase()
-    .replace(/[äöüß]/g, (letter) => umlauts[letter])
-    .normalize("NFKD")
-    .replace(/\p{M}/gu, "")
-    .replace(/[^a-z0-9]+/g, "-")
-    .replace(/^-|-$/g, "");
+/** The admin input of a record with one `slug` for all languages, made from its title. */
+export const singleSlugAdmin = (options: { unlocalized?: boolean } = {}) =>
+  slugInput({ source: "title", ...options });
 
 type Slot = "slugDe" | "slugEn";
 type Slugs = Partial<Record<Slot, string | null>>;
@@ -49,7 +54,7 @@ interface Source {
 
 type Data = Record<string, unknown> | undefined;
 
-const preferredTitle = (data: Data, { preferred }: Source) => {
+const preferredTitle = (data: Data, { preferred }: Partial<Source>) => {
   const value = preferred && data?.[preferred];
   return typeof value === "string" ? value.trim() : "";
 };
@@ -59,32 +64,83 @@ const slugTitle = (data: Data, source: Source, locale: string | undefined) =>
   preferredTitle(data, source) ||
   (locale === "de" ? data?.[source.field] : undefined);
 
-// Draft saves only write versions; the main row changes on publish, so its status tells.
-// A newly filled preferred field takes over a public slug too, because that slug may
-// hold what the field replaces, such as the real name behind a pseudonym.
-const slugFollows = async (
-  { collection, data, originalDoc, req }: Parameters<FieldHook>[0],
-  source: Source,
-) => {
+interface PublicRow {
+  id: number;
+  _status?: string;
+  publicSlugs?: string[] | null;
+  [field: string]: unknown;
+}
+
+// Draft saves only write versions; the main row changes on publish, so it tells what is public.
+const storedRow = (
+  { collection, originalDoc, req }: Parameters<FieldHook>[0],
+  fields: (string | undefined)[],
+) =>
+  collection && originalDoc?.id
+    ? req.payload.db.findOne<PublicRow>({
+        collection: collection.slug,
+        where: { id: { equals: originalDoc.id } },
+        select: Object.fromEntries(
+          ["_status", "publicSlugs", ...fields].flatMap((field) =>
+            field ? [[field, true]] : [],
+          ),
+        ),
+        req,
+      })
+    : null;
+
+// A newly filled preferred field, such as a pseudonym, replaces what named the slug before.
+const takesOver = (data: Data, stored: Data | null, source: Partial<Source>) =>
+  Boolean(
+    preferredTitle(data, source) &&
+      !preferredTitle(stored ?? undefined, source),
+  );
+
+// A takeover replaces a public slug too, because that slug may hold the real name.
+const slugFollows = async (args: Parameters<FieldHook>[0], source: Source) => {
+  const { collection, data, originalDoc } = args;
   if (!collection?.versions?.drafts || !originalDoc?.id) return false;
-  const stored = await req.payload.db.findOne<{
-    id: number;
-    _status?: string;
-    [field: string]: unknown;
-  }>({
-    collection: collection.slug,
-    where: { id: { equals: originalDoc.id } },
-    select: {
-      _status: true,
-      ...(source.preferred ? { [source.preferred]: true } : {}),
-    },
-    req,
-  });
+  const stored = await storedRow(args, [source.preferred]);
   return (
-    stored?._status !== "published" ||
-    Boolean(preferredTitle(data, source) && !preferredTitle(stored, source))
+    (stored?._status !== "published" && !stored?.publicSlugs?.length) ||
+    takesOver(data, stored, source)
   );
 };
+
+/**
+ * Every slug a record was public under, current ones included. Links to them are still out
+ * there, so the website forwards old ones to the record, and a slug that was public once no
+ * longer follows the title. A takeover forgets them: the old link must not reveal the name.
+ */
+export const publicSlugsField = (
+  slots: string[],
+  preferred?: string,
+): TextField => ({
+  name: "publicSlugs",
+  type: "text",
+  hasMany: true,
+  index: true,
+  access: { create: () => false, update: () => false },
+  admin: { hidden: true },
+  hooks: {
+    beforeChange: [
+      async (args) => {
+        const data = { ...args.originalDoc, ...args.data };
+        const stored = await storedRow(args, [...slots, preferred]);
+        const publicSlugs = (row: Record<string, unknown> | null) =>
+          row &&
+          (!args.collection?.versions?.drafts || row._status === "published")
+            ? slots.map((slot) => row[slot])
+            : [];
+        const before = takesOver(data, stored, { preferred })
+          ? []
+          : [...(stored?.publicSlugs ?? []), ...publicSlugs(stored)];
+        return [...new Set([...before, ...publicSlugs(data)])].filter(Boolean);
+      },
+    ],
+    beforeDuplicate: [() => []],
+  },
+});
 
 const pick = (data: Data, field: string | undefined) =>
   field && data ? { [field]: data[field] } : {};
@@ -106,15 +162,13 @@ const resolve =
       (await slugFollows({ ...args, data }, source))
     ) {
       const previousTitle = slugTitle(originalDoc, source, req.locale);
-      const takesOver =
-        preferredTitle(data, source) && !preferredTitle(originalDoc, source);
       if (slugs.slugEn === stored.slugDe) slugs.slugEn = null;
       if (
         typeof previousTitle === "string" &&
         slugs.slugDe === slugify(previousTitle)
       )
         slugs.slugDe = null;
-      if (takesOver)
+      if (takesOver(data, originalDoc, source))
         for (const slot of ["slugDe", "slugEn"] as const)
           if (slugs[slot] === stored[slot]) slugs[slot] = null;
     }
@@ -127,7 +181,7 @@ const slot = (name: Slot, source: Source): TextField => {
     name,
     type: "text",
     label: label(key),
-    admin: { description: label(`${key}_help`) },
+    admin: slugInput({ source: source.field, preferred: source.preferred }),
     unique: true,
     index: true,
     hooks: { beforeValidate: [resolve(name, source)] },
@@ -162,7 +216,8 @@ const slot = (name: Slot, source: Source): TextField => {
  * Top-level `slugDe` for the German site and `slugEn` for every other locale.
  * Not a `slug: { de, en }` group: Payload reads `slug.de` in a query as a locale suffix.
  * Empty slots are filled on save: German from the German `source`, English from German.
- * Until the first publish, slots not edited by hand follow the German title.
+ * Until the first publish, slots not edited by hand follow the German title. In the admin,
+ * `SlugField` keeps each locked slot on its own language's title, also after that.
  * A filled `preferred` field, such as a pseudonym, names both slots instead of `field`.
  */
 export const localeSlugField = (
@@ -173,5 +228,6 @@ export const localeSlugField = (
   fields: [
     slot("slugDe", { field, preferred }),
     slot("slugEn", { field, preferred }),
+    publicSlugsField(["slugDe", "slugEn"], preferred),
   ],
 });

@@ -658,6 +658,7 @@ function poetryList(collection, params, locale) {
     params.get("where[slugDe][equals]") ?? (locale === "de" ? slugParam : null);
   const slugEn =
     params.get("where[slugEn][equals]") ?? (locale === "de" ? null : slugParam);
+  const publicSlug = params.get("where[publicSlugs][in]");
   const publishedOnly = params.get("where[_status][equals]") === "published";
   const docs = (collection === "poems" ? poems : authors)
     .filter((entry) => !publishedOnly || !entry.draft)
@@ -665,6 +666,13 @@ function poetryList(collection, params, locale) {
     .filter((entry) => !author || String(entry.author) === author)
     .filter((entry) => !slugDe || entry.slugDe === slugDe)
     .filter((entry) => !slugEn || entry.slugEn === slugEn)
+    .filter(
+      (entry) =>
+        !publicSlug ||
+        [entry.slugDe, entry.slugEn, `old-${entry.slugEn}`].includes(
+          publicSlug,
+        ),
+    )
     .map((entry) =>
       collection === "poems"
         ? localizedPoem(entry, locale, depth)
@@ -838,8 +846,13 @@ const server = http.createServer((request, response) => {
   if (url.pathname === "/api/products") {
     const slug = url.searchParams.get("where[slug][equals]");
     const id = url.searchParams.get("where[id][equals]");
+    const publicSlug = url.searchParams.get("where[publicSlugs][in]");
     const docs = (id ? [findProduct(id)].filter(Boolean) : products)
       .filter((entry) => !slug || entry.slug === slug)
+      .filter(
+        (entry) =>
+          !publicSlug || [entry.slug, `old-${entry.slug}`].includes(publicSlug),
+      )
       .map((entry) => localizedProduct(entry, locale));
     return response.end(JSON.stringify({ docs, totalDocs: docs.length }));
   }
@@ -882,7 +895,16 @@ const server = http.createServer((request, response) => {
     const slug = isPreview
       ? url.searchParams.get("slug")
       : url.searchParams.get("where[slug][equals]");
-    if (slug === "missing" || locale === "fa")
+    const publicSlug = url.searchParams.get("where[publicSlugs][in]");
+    if (publicSlug)
+      return response.end(
+        JSON.stringify({
+          docs: ["project-news", "old-news"].includes(publicSlug)
+            ? [{ id: 1, slug: "project-news" }]
+            : [],
+        }),
+      );
+    if (slug === "missing" || slug === "old-news" || locale === "fa")
       return response.end(JSON.stringify({ docs: [], totalDocs: 0 }));
     return response.end(
       JSON.stringify({
@@ -906,6 +928,17 @@ const server = http.createServer((request, response) => {
       ? url.searchParams.get("slug")
       : (url.searchParams.get("where[slugDe][equals]") ??
         url.searchParams.get("where[slugEn][equals]"));
+    const publicSlug = url.searchParams.get("where[publicSlugs][in]");
+    if (publicSlug)
+      return response.end(
+        JSON.stringify({
+          docs: ["fluss-lesung", "river-reading", "old-reading"].includes(
+            publicSlug,
+          )
+            ? [{ id: 1, slugDe: "fluss-lesung", slugEn: "river-reading" }]
+            : [],
+        }),
+      );
     const document = event(locale, isPreview);
     // Lookups return the record they matched, so its slugs feed the alternates.
     if (requestedSlug) Object.assign(document, bothSlugs(requestedSlug));
@@ -918,7 +951,11 @@ const server = http.createServer((request, response) => {
       });
       if (locale === "fa") document.title = null;
     }
-    if (germanSlug === "river-reading" || englishSlug === "fluss-lesung")
+    if (
+      germanSlug === "river-reading" ||
+      englishSlug === "fluss-lesung" ||
+      requestedSlug === "old-reading"
+    )
       return response.end(JSON.stringify({ docs: [], totalDocs: 0 }));
     if (
       isPreview &&

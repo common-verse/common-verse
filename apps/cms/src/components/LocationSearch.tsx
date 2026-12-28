@@ -50,6 +50,7 @@ export function LocationSearch({
   onQuery,
   onSelect,
   onClear,
+  onLeave,
   selection,
   editing = false,
   bookmarked,
@@ -67,6 +68,8 @@ export function LocationSearch({
   onQuery: (query: string) => void;
   onSelect: (place: LocationValue) => void;
   onClear: () => void;
+  /** The field lost focus without a selection. */
+  onLeave: () => void;
   selection: (LocationValue & Partial<SavedLocation>) | null;
   editing?: boolean;
   bookmarked: boolean;
@@ -140,6 +143,10 @@ export function LocationSearch({
               closeMenuOnSelect: false,
               openMenuOnFocus: true,
               openMenuOnClick: true,
+              // Switching windows, to copy an address for example, is not leaving.
+              onBlur: () => {
+                if (document.hasFocus()) onLeave();
+              },
               formatOptionLabel: (
                 option: LocationOption,
                 { context }: { context: "menu" | "value" },
@@ -203,6 +210,8 @@ export function LocationSearch({
               className={styles.clearSearch}
               disabled={disabled}
               aria-label={m("place_search_clear")}
+              // Keeps the focus in the field, so clearing does not count as leaving it.
+              onMouseDown={(event) => event.preventDefault()}
               onClick={() => {
                 onQuery("");
                 setMenuOpen(true);

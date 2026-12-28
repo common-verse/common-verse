@@ -12,7 +12,7 @@ import * as Card from '$lib/components/ui/card'
 import { getSecret } from 'astro:env/server'
 import { isLocale, localizedPath, recordPath, type Locale } from '@poetry/i18n'
 import { Button } from '$lib/components/ui/button'
-import { getEvent, getEventLocales } from '../../../lib/cms'
+import { getEvent, getEventLocales, movedOrNotFound } from '../../../lib/cms'
 import BaseLayout from '../../../layouts/BaseLayout.astro'
 import Breadcrumbs from '../../../components/Breadcrumbs.astro'
 import * as m from '../../../paraglide/messages.js'
@@ -25,7 +25,8 @@ const previewSecret = getSecret('PREVIEW_SECRET')
 const preview = Boolean(suppliedSecret && previewSecret && suppliedSecret === previewSecret)
 if (suppliedSecret && !preview) return new Response('Invalid preview link', { status: 401 })
 const event = await getEvent(slug, locale, preview ? suppliedSecret : undefined)
-if (!event || !event.title) return new Response('Not found', { status: 404 })
+if (!event) return movedOrNotFound('events', slug, locale, preview)
+if (!event.title) return new Response('Not found', { status: 404 })
 const description = event.description || m.site_description({}, { locale })
 const title = `${event.title} · ${m.site_title({}, { locale })}`
 const cmsUrl = import.meta.env.PUBLIC_CMS_URL ?? 'http://localhost:3001'

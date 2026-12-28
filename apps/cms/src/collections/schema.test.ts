@@ -109,7 +109,7 @@ describe("editorial schemas", () => {
     expect(field(Events, "title")).toMatchObject({ maxLength: 80 });
     expect(Events.fields[1]).toMatchObject({
       type: "row",
-      fields: [{ name: "slugDe" }, { name: "slugEn" }],
+      fields: [{ name: "slugDe" }, { name: "slugEn" }, { name: "publicSlugs" }],
     });
     expect(Events.hooks).toBeUndefined();
     expect(Events.versions).toMatchObject({ drafts: expect.any(Object) });

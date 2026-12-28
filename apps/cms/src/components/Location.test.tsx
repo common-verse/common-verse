@@ -3,6 +3,7 @@ import type { ReactElement } from "react";
 
 const harness = vi.hoisted(() => ({
   state: 0,
+  setters: [] as ReturnType<typeof vi.fn>[],
   query: null as string | null,
   user: null as { id: number } | null,
   cache: null as unknown,
@@ -24,6 +25,7 @@ vi.mock("react", async (original) => ({
   ...(await original<typeof import("react")>()),
   useState: (initial: unknown) => {
     const index = harness.state++;
+    const setter = (harness.setters[index] = vi.fn());
     return [
       index === 0
         ? harness.query
@@ -40,7 +42,7 @@ vi.mock("react", async (original) => ({
               : index === 8 && harness.cache
                 ? harness.cache
                 : initial,
-      vi.fn(),
+      setter,
     ];
   },
   useRef: (value: unknown) => ({ current: value }),
@@ -60,6 +62,7 @@ vi.mock("@payloadcms/ui", () => ({
     ];
   },
 }));
+import { message } from "@poetry/cms-ui";
 import { Location } from "./Location";
 
 afterEach(() => {
@@ -310,6 +313,27 @@ it.each([null, "Hamburg"])(
     expect(harness.openDrawer).not.toHaveBeenCalled();
   },
 );
+
+it.each([
+  ["keeps the place", "Hamburg", []],
+  ["clears the place", " ", [[null]]],
+  ["changes nothing", null, []],
+])("%s when the field is left with the text %j", (_, query, changes) => {
+  harness.query = query;
+  const onChange = vi.fn();
+  const tree = Location({ id: "location", value: place, onChange });
+  child(tree, 0).onLeave();
+  expect(onChange.mock.calls).toEqual(changes);
+  const shown = harness.setters[0].mock.calls;
+  expect(shown).toEqual(query === null ? [] : [[null]]);
+  expect(harness.setters[7].mock.calls.flat()).toEqual(
+    query === "Hamburg"
+      ? [message("place_not_selected", "en")]
+      : query === " "
+        ? [""]
+        : [],
+  );
+});
 
 it("resets an unsaved drawer when the selected coordinates or address change", () => {
   const render = (value: typeof place) => {

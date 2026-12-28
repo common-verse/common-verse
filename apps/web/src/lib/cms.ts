@@ -107,6 +107,52 @@ async function fetchDocument<T>(
   return data.docs[0] ?? null;
 }
 
+/**
+ * The answer for a slug that serves no record: a permanent redirect when a published record was
+ * reachable under it before, or is in another language, else 404.
+ */
+export async function movedOrNotFound(
+  collection: Collection,
+  slug: string,
+  locale: Locale,
+  preview = false,
+): Promise<Response> {
+  const notFound = new Response("Not found", { status: 404 });
+  if (preview) return notFound;
+  const url = new URL(`/api/${collection}`, cmsUrl);
+  url.searchParams.set("depth", "0");
+  url.searchParams.set("limit", "1");
+  url.searchParams.set("sort", "-updatedAt");
+  url.searchParams.set("where[publicSlugs][in]", slug);
+  // Products have no drafts.
+  if (collection !== "products")
+    url.searchParams.set("where[_status][equals]", "published");
+  const response = await fetch(url);
+  if (!response.ok)
+    throw new Error(`Payload request failed with ${response.status}`);
+  const record = (
+    (await response.json()) as PayloadListResponse<
+      LocaleSlugs & { slug?: string }
+    >
+  ).docs[0];
+  const current =
+    record &&
+    (collection === "articles" || collection === "products"
+      ? record.slug
+      : record[slugField(locale)]);
+  // The record may exist without a text in this language; a redirect would loop.
+  if (!current || current === slug) return notFound;
+  const section = collection === "products" ? "shop" : collection;
+  return new Response(null, {
+    status: 301,
+    headers: {
+      location: localizedPath(locale, `${section}/${current}`),
+      // Editors may take an old link back, so browsers ask again.
+      "cache-control": "no-cache",
+    },
+  });
+}
+
 export const getEvent = (
   slug: string,
   locale: Locale,

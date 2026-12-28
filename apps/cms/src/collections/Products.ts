@@ -9,7 +9,7 @@ import { contentFields } from "../components/contentFields";
 import { proseEditor } from "../utilities/proseEditor";
 import { authenticated } from "./access";
 import { languageOptions } from "./languageOptions";
-import { validPublicSlug } from "./slug";
+import { publicSlugsField, singleSlugAdmin, validPublicSlug } from "./slug";
 
 export const currencies: CurrenciesConfig = {
   defaultCurrency: "EUR",
@@ -71,6 +71,19 @@ export const products: CollectionOverride = ({ defaultCollection }) => {
         required: true,
         custom: { languageField: "titleLanguage" },
       },
+      slugField({
+        overrides: (row) => {
+          for (const field of row.fields)
+            if (field.type === "text") {
+              field.label = label("slug");
+              field.validate = validProductSlug;
+              field.admin = singleSlugAdmin({ unlocalized: true });
+            }
+          // Below the title, like every other slug, instead of in the sidebar.
+          return { ...row, admin: {} };
+        },
+      }),
+      publicSlugsField(["slug"]),
       {
         name: "titleLanguage",
         label: label("title_language"),
@@ -83,13 +96,6 @@ export const products: CollectionOverride = ({ defaultCollection }) => {
         type: "text",
         admin: { description: label("book_author_help") },
       },
-      slugField({
-        overrides: (row) => {
-          for (const field of row.fields)
-            if (field.type === "text") field.validate = validProductSlug;
-          return row;
-        },
-      }),
       {
         name: "image",
         label: label("book_cover"),

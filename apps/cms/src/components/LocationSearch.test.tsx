@@ -42,6 +42,7 @@ const props = () => ({
   onQuery: vi.fn(),
   onSelect: vi.fn(),
   onClear: vi.fn(),
+  onLeave: vi.fn(),
   selection: null,
   bookmarked: false,
   bookmarkDisabled: true,
@@ -86,6 +87,18 @@ it("opens suggestions on focus, click and clear, including before typing", () =>
   vi.stubGlobal("document", { getElementById: () => ({ focus: vi.fn() }) });
   propsOf(tree, "button").onClick();
   expect(harness.setMenuOpen).toHaveBeenLastCalledWith(true);
+  vi.unstubAllGlobals();
+});
+
+it("reports leaving the field, but not switching windows", () => {
+  const input = props();
+  const select = propsOf(LocationSearch(input), ReactSelect);
+  vi.stubGlobal("document", { hasFocus: () => false });
+  select.onBlur();
+  expect(input.onLeave).not.toHaveBeenCalled();
+  vi.stubGlobal("document", { hasFocus: () => true });
+  select.onBlur();
+  expect(input.onLeave).toHaveBeenCalledOnce();
   vi.unstubAllGlobals();
 });
 

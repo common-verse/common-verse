@@ -8,7 +8,7 @@ import { PoemCard } from '$lib/components/sections'
 import { getSecret } from 'astro:env/server'
 import { isLocale, localizedPath, recordPath, type Locale } from '@poetry/i18n'
 import EditorialImage from '../../../components/EditorialImage.astro'
-import { authorNames, cmsUrl, getAuthor, getAuthorPoemTeasers } from '../../../lib/cms'
+import { authorNames, cmsUrl, getAuthor, getAuthorPoemTeasers, movedOrNotFound } from '../../../lib/cms'
 import { mediaObject } from '../../../lib/homepage'
 import { authorPlace, languageNames } from '../../../lib/poems'
 import { firstParagraph, richTextHTML } from '../../../lib/rich-text'
@@ -25,7 +25,7 @@ const previewSecret = getSecret('PREVIEW_SECRET')
 const preview = Boolean(suppliedSecret && previewSecret && suppliedSecret === previewSecret)
 if (suppliedSecret && !preview) return new Response('Invalid preview link', { status: 401 })
 const author = await getAuthor(slug, locale, preview ? suppliedSecret : undefined)
-if (!author) return new Response('Not found', { status: 404 })
+if (!author) return movedOrNotFound('authors', slug, locale, preview)
 const [names, poems] = await Promise.all([authorNames([author], locale), getAuthorPoemTeasers(author.id, locale)])
 const { name, lang } = names.get(author.id)!
 // Drawn figures are for cards; without an upload this page shows no image.

@@ -10,7 +10,7 @@ import EditorialImage from '../../../components/EditorialImage.astro'
 import { getSecret } from 'astro:env/server'
 import { convertLexicalToPlaintext } from '@payloadcms/richtext-lexical/plaintext'
 import { isLocale, locales } from '@poetry/i18n'
-import { getArticle } from '../../../lib/cms'
+import { getArticle, movedOrNotFound } from '../../../lib/cms'
 import BaseLayout from '../../../layouts/BaseLayout.astro'
 import Breadcrumbs from '../../../components/Breadcrumbs.astro'
 import * as m from '../../../paraglide/messages.js'
@@ -23,7 +23,7 @@ const previewSecret = getSecret('PREVIEW_SECRET')
 const preview = Boolean(suppliedSecret && previewSecret && suppliedSecret === previewSecret)
 if (suppliedSecret && !preview) return new Response('Invalid preview link', { status: 401 })
 const article = await getArticle(slug, locale, preview ? suppliedSecret : undefined)
-if (!article) return new Response('Not found', { status: 404 })
+if (!article) return movedOrNotFound('articles', slug, locale, preview)
 const translated = preview ? [] : await Promise.all(locales.map(async (language) => ({ language, article: language === locale ? article : await getArticle(slug, language) })))
 const alternateLocales = translated.filter(({ article }) => article !== null).map(({ language }) => language)
 const title = article.seo?.title || `${article.title} · ${m.site_title({}, { locale })}`
