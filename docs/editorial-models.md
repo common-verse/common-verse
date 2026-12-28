@@ -12,10 +12,11 @@ stay optional. Translators are authors chosen, or created on the spot, per
 translation; the poem page names them with that translation only.
 The text is plain text with its line breaks. The year written is optional (four
 digits); the snippet is optional, and cards fall back to the first four lines.
-The German/English slug follows the German title until the first publish; poems without
-one need a typed German slug. After that the link changes only when an editor types a new
-slug or presses the refresh icon in the slug field, which makes both slugs from the
-German and English titles. German shows the German slug, every other language the English one. Untranslated fields come back empty (no fallback); the website reads
+The slug field is locked and follows the title each time the editor leaves it, also after
+publishing: the German slug the German title, the English slug the English title, or the
+German slug until there is one. Opening the lock keeps a slug written by hand; closing it
+makes the slug from the title again. The other languages show the English slug read-only.
+Titles without Latin letters need a slug written by hand. Untranslated fields come back empty (no fallback); the website reads
 the original with a second request in the original locale. Never require one
 translation per site locale. Keep shared facts such as dates, media relationships, and IDs
 unlocalized. Localize editorial prose and editor-authored link labels where

@@ -4,116 +4,144 @@ import {
   FieldError,
   FieldLabel,
   TextInput,
-  toast,
-  useConfig,
-  useDocumentInfo,
   useField,
-  useForm,
+  useFormFields,
   useLocale,
   useTranslation,
 } from "@payloadcms/ui";
-import { RefreshIcon } from "@payloadcms/ui/icons/Refresh";
 import { message } from "@poetry/cms-ui";
 import type { TextFieldClientProps } from "payload";
+import { useEffect, useState } from "react";
 import { slugify } from "../collections/slugify";
 import styles from "./SlugField.module.css";
 
 interface Props extends TextFieldClientProps {
   /** The localized field that names the slug. */
   source: string;
-  /** A field that names it instead when filled, such as a pseudonym. */
+  /** An unlocalized field that names it instead when filled, such as a pseudonym. */
   preferred?: string;
 }
 
-type Titles = Record<string, string | null | undefined>;
-
 /**
- * One slug per language: German shows `slugDe`, every other language the English `slugEn`.
- * A slug with an error shows everywhere, because it blocks publishing in every language.
+ * One slug per language: German owns `slugDe`, English owns `slugEn`, and every other language
+ * shows the English one read-only. Locked, the slug follows the title each time the editor
+ * leaves it, even once public, because old links forward. Unlocked, it is written by hand.
+ * The lock is not stored: a slug that its title would not make opens unlocked.
  */
 export function SlugField({ path, readOnly, source, preferred }: Props) {
   const { i18n } = useTranslation();
   const { code } = useLocale();
-  const { config } = useConfig();
-  const { id, collectionSlug } = useDocumentInfo();
-  const { getDataByPath } = useForm();
-  const slugDe = useField<string>({ path: "slugDe" });
-  const slugEn = useField<string>({ path: "slugEn" });
+  const { value, setValue, showError, disabled } = useField<string>({ path });
+  const { setValue: setSlugEn } = useField<string>({ path: "slugEn" });
+  const [title, name, slugDe, slugEn] = useFormFields(([fields]) =>
+    [source, preferred, "slugDe", "slugEn"].map((field) =>
+      String((field && fields[field]?.value) || "").trim(),
+    ),
+  );
 
   const german = path === "slugDe";
-  const { value, setValue, showError, disabled } = german ? slugDe : slugEn;
-  const current = german === (code === "de");
-  if (!current && !showError) return null;
+  const own = code === (german ? "de" : "en");
+  const fixed = Boolean(readOnly || disabled);
+  // Another language's title cannot name this slug, but a pseudonym counts for all.
+  const generated = slugify(name || (own ? title : ""));
+  // Saving fills an empty English slug from the German one, so nobody wrote it by hand.
+  const borrowed = slugEn === slugDe;
 
-  const text = message("slug_generate", i18n.language);
-  const locked = Boolean(readOnly || disabled);
+  const [unlocked, setUnlocked] = useState(
+    () => own && Boolean(value) && value !== generated && (german || !borrowed),
+  );
+  const [followed, setFollowed] = useState(generated);
+  // An error blocks publishing in every language, so it can be fixed in every language.
+  const editable = !fixed && (unlocked || showError);
 
-  // Each slug comes from its own language's title; one without Latin letters takes the other's.
-  const generate = async () => {
-    let titles: Titles = {};
-    if (id) {
-      const query = `locale=all&draft=true&depth=0&select[${source}]=true`;
-      const response = await fetch(
-        `${config.serverURL}${config.routes.api}/${collectionSlug}/${id}?${query}`,
-        { credentials: "include" },
-      ).catch(() => null);
-      if (!response?.ok) {
-        toast.error(message("slug_generate_failed", i18n.language));
-        return;
-      }
-      titles = (await response.json())[source] ?? {};
-    }
-    // The form may hold a newer title than the last save.
-    titles[code] = getDataByPath<string>(source);
-    const name = preferred && getDataByPath<string>(preferred)?.trim();
-    const [de, en] = ["de", "en"].map((locale) =>
-      slugify(name || titles[locale] || ""),
-    );
-    if (!de && !en) {
-      toast.error(message("slug_ascii_format", i18n.language));
-      return;
-    }
-    slugDe.setValue(de || en);
-    slugEn.setValue(en || de);
+  const change = (next: string) => {
+    setValue(next);
+    if (german && borrowed) setSlugEn(next);
   };
+
+  useEffect(() => {
+    const leave = ({ target }: FocusEvent) => {
+      const left =
+        target instanceof HTMLInputElement ||
+        target instanceof HTMLTextAreaElement
+          ? target.name
+          : "";
+      if (!left || (left !== source && left !== preferred)) return;
+      if (fixed || unlocked) return;
+      if (!generated || generated === value) return;
+      if (!own && value !== followed) return;
+      setFollowed(generated);
+      change(generated);
+    };
+    document.addEventListener("focusout", leave);
+    return () => document.removeEventListener("focusout", leave);
+  });
+
+  if (german === (code !== "de") && !editable) return null;
+
+  const text = (key: Parameters<typeof message>[0]) =>
+    message(key, i18n.language);
+  const toggle = () => {
+    setUnlocked(!editable);
+    if (editable && generated) change(generated);
+  };
+  const action = text(editable ? "slug_lock" : "slug_unlock");
 
   return (
     <TextInput
       path={path}
       value={value ?? ""}
-      onChange={(event: React.ChangeEvent<HTMLInputElement>) =>
-        setValue(event.target.value)
-      }
-      readOnly={locked}
+      onChange={(event: React.ChangeEvent<HTMLInputElement>) => {
+        // Stays editable when the error it was unlocked for goes away while typing.
+        setUnlocked(true);
+        change(event.target.value);
+      }}
+      readOnly={!editable}
       showError={showError}
       className={styles.slug}
       Label={
         <FieldLabel
           path={path}
-          label={message(
-            german === (code === "de") && (german || code === "en")
-              ? "slug"
-              : german
-                ? "slug_de"
-                : "slug_en",
-            i18n.language,
-          )}
+          label={text(own ? "slug" : german ? "slug_de" : "slug_en")}
         />
       }
       Error={<FieldError path={path} showError={showError} />}
       AfterInput={
-        current && !locked ? (
+        own && !fixed ? (
           <button
             type="button"
-            className={styles.generate}
-            aria-label={text}
-            title={text}
-            onClick={generate}
+            className={styles.lock}
+            aria-label={action}
+            title={action}
+            onClick={toggle}
           >
-            <RefreshIcon />
+            <LockIcon open={editable} />
           </button>
         ) : undefined
       }
     />
   );
 }
+
+/** Payload's lock icon, which has no open counterpart. */
+const LockIcon = ({ open }: { open: boolean }) => (
+  <svg
+    aria-hidden="true"
+    width="20"
+    height="20"
+    viewBox="0 0 20 20"
+    fill="none"
+    stroke="currentColor"
+    strokeLinecap="round"
+    strokeLinejoin="round"
+  >
+    <path
+      d={
+        open
+          ? "M7.5 9.5v-4a2.5 2.5 0 0 1 5 0V6"
+          : "M7.5 9.5v-2a2.5 2.5 0 0 1 5 0v2"
+      }
+    />
+    <rect x="5.5" y="9.5" width="9" height="5.5" rx="1" />
+  </svg>
+);
