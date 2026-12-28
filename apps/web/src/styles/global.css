@@ -165,13 +165,19 @@ body::before {
   block-size: env(safe-area-inset-top, 0px);
   background: var(--header-background);
 }
+/* The header and the banners below it stick as one box, so they also move
+   together when the page bounces past its top edge. */
+.page-top {
+  position: sticky;
+  inset-block-start: env(safe-area-inset-top, 0px);
+  z-index: 20;
+}
 .site-header {
   --header-scroll-timeline: scroll(root block);
   --header-padding-expanded: var(--space-2xs);
   --header-padding-compact: var(--space-3xs);
-  position: sticky;
-  inset-block-start: env(safe-area-inset-top, 0px);
-  z-index: 20;
+  position: relative;
+  z-index: 1;
   /* Wraps the controls below the logo when large text leaves no room beside it. */
   display: flex;
   flex-wrap: wrap;
@@ -510,17 +516,12 @@ h5,
 h6 {
   font-size: var(--font-size-base);
 }
-/* Banners hang below the sticky header and follow it as it compacts; they sit
-   outside the header so their background can blur the content behind them. */
-.site-header {
-  anchor-name: --site-header;
-}
+/* Banners hang below the header and follow it as it compacts; they sit outside
+   it so their background can blur the content behind them. */
 .page-banners {
-  position: fixed;
-  position-anchor: --site-header;
-  inset-block-start: anchor(bottom);
+  position: absolute;
+  inset-block-start: 100%;
   inset-inline: 0;
-  z-index: 19;
 }
 html:has(.page-banners > :not([hidden])) {
   scroll-padding-block-start: calc(8rem + 2.5rem);

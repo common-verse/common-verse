@@ -47,6 +47,10 @@ for (const locale of ["en", "ar"] as const) {
       })
       .toBeLessThanOrEqual(1);
 
+    // A fixed banner would stay behind the header when the page bounces past its top edge.
+    await expect(page.locator(".page-top")).toHaveCSS("position", "sticky");
+    await expect(page.locator(".page-top > .page-banners")).toHaveCSS("position", "absolute");
+
     await expect(banner.getByRole("button")).toHaveAccessibleName(
       locale === "ar" ? /.+/ : "Reload",
     );
