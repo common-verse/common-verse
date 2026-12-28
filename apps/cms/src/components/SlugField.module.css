@@ -1,3 +1,6 @@
+.slug {
+  flex: 1;
+}
 .slug :global(.field-type__wrap) {
   position: relative;
 }
