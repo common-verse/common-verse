@@ -62,8 +62,11 @@ export function SlugFromTitle({ source, preferred, readOnly }: Props) {
         {message("slug_from_title", i18n.language)}
       </Button>
       <p className="field-description">
-        {message("slug_from_title_help", i18n.language)}{" "}
-        <bdi dir="ltr">{slug}</bdi>
+        {/* One flex item, or the space before the slug collapses. */}
+        <span>
+          {message("slug_from_title_help", i18n.language)}{" "}
+          <bdi dir="ltr">{slug}</bdi>
+        </span>
       </p>
     </div>
   );
