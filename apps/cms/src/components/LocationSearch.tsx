@@ -143,6 +143,8 @@ export function LocationSearch({
               closeMenuOnSelect: false,
               openMenuOnFocus: true,
               openMenuOnClick: true,
+              // On touch screens, react-select would leave the field before the selection arrives.
+              blurInputOnSelect: false,
               // Switching windows, to copy an address for example, is not leaving.
               onBlur: () => {
                 if (document.hasFocus()) onLeave();

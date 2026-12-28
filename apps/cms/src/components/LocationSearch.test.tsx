@@ -93,6 +93,8 @@ it("opens suggestions on focus, click and clear, including before typing", () =>
 it("reports leaving the field, but not switching windows", () => {
   const input = props();
   const select = propsOf(LocationSearch(input), ReactSelect);
+  // Selecting on a touch screen is not leaving either.
+  expect(select.blurInputOnSelect).toBe(false);
   vi.stubGlobal("document", { hasFocus: () => false });
   select.onBlur();
   expect(input.onLeave).not.toHaveBeenCalled();
