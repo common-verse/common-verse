@@ -94,7 +94,7 @@ const river = {
   slugEn: "reading-by-the-river",
 };
 
-it("makes the locked slug from its own language's title when the title is left", () => {
+it("makes the linked slug from its own language's title when the title is left", () => {
   open("de", { ...river });
   expect(render("slugDe")?.props.readOnly).toBe(true);
   type("slugDe", "title", "Lesung im Hafen");
@@ -114,7 +114,7 @@ it("carries the German slug along while English has none of its own", () => {
   expect(harness.values).toMatchObject({ slugDe: "lesung", slugEn: "reading" });
 });
 
-it("keeps a slug written by hand until the lock is closed", () => {
+it("keeps a slug written by hand until it is linked again", () => {
   open("de", { ...river, slugDe: "hafenlesung" });
   expect(render("slugDe")?.props.readOnly).toBe(false);
   type("slugDe", "title", "Lesung im Hafen");
@@ -134,7 +134,7 @@ it("shows the English slug read-only in the other languages", () => {
   expect(harness.values.slugEn).toBe("reading-by-the-river");
 });
 
-it("lets an error be fixed in every language without locking while typing", () => {
+it("lets an error be fixed in every language without closing while typing", () => {
   open("de", { ...river }, "slugEn");
   const field = render("slugEn");
   expect(field?.props.readOnly).toBe(false);

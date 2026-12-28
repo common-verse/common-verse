@@ -24,9 +24,9 @@ interface Props extends TextFieldClientProps {
 
 /**
  * One slug per language: German owns `slugDe`, English owns `slugEn`, and every other language
- * shows the English one read-only. Locked, the slug follows the title each time the editor
- * leaves it, even once public, because old links forward. Unlocked, it is written by hand.
- * The lock is not stored: a slug that its title would not make opens unlocked.
+ * shows the English one read-only. Linked, the slug follows the title each time the editor
+ * leaves it, even once public, because old links forward. Unlinked, it is written by hand.
+ * The link is not stored: a slug that its title would not make opens unlinked.
  */
 export function SlugField({ path, readOnly, source, preferred }: Props) {
   const { i18n } = useTranslation();
@@ -47,12 +47,12 @@ export function SlugField({ path, readOnly, source, preferred }: Props) {
   // Saving fills an empty English slug from the German one, so nobody wrote it by hand.
   const borrowed = slugEn === slugDe;
 
-  const [unlocked, setUnlocked] = useState(
+  const [unlinked, setUnlinked] = useState(
     () => own && Boolean(value) && value !== generated && (german || !borrowed),
   );
   const [followed, setFollowed] = useState(generated);
   // An error blocks publishing in every language, so it can be fixed in every language.
-  const editable = !fixed && (unlocked || showError);
+  const editable = !fixed && (unlinked || showError);
 
   const change = (next: string) => {
     setValue(next);
@@ -67,7 +67,7 @@ export function SlugField({ path, readOnly, source, preferred }: Props) {
           ? target.name
           : "";
       if (!left || (left !== source && left !== preferred)) return;
-      if (fixed || unlocked) return;
+      if (fixed || unlinked) return;
       if (!generated || generated === value) return;
       if (!own && value !== followed) return;
       setFollowed(generated);
@@ -82,18 +82,18 @@ export function SlugField({ path, readOnly, source, preferred }: Props) {
   const text = (key: Parameters<typeof message>[0]) =>
     message(key, i18n.language);
   const toggle = () => {
-    setUnlocked(!editable);
+    setUnlinked(!editable);
     if (editable && generated) change(generated);
   };
-  const action = text(editable ? "slug_lock" : "slug_unlock");
+  const linkLabel = text(editable ? "slug_link" : "slug_unlink");
 
   return (
     <TextInput
       path={path}
       value={value ?? ""}
       onChange={(event: React.ChangeEvent<HTMLInputElement>) => {
-        // Stays editable when the error it was unlocked for goes away while typing.
-        setUnlocked(true);
+        // Stays editable when the error it was opened for goes away while typing.
+        setUnlinked(true);
         change(event.target.value);
       }}
       readOnly={!editable}
@@ -110,12 +110,12 @@ export function SlugField({ path, readOnly, source, preferred }: Props) {
         own && !fixed ? (
           <button
             type="button"
-            className={styles.lock}
-            aria-label={action}
-            title={action}
+            className={styles.link}
+            aria-label={linkLabel}
+            title={linkLabel}
             onClick={toggle}
           >
-            <LockIcon open={editable} />
+            <LinkIcon broken={editable} />
           </button>
         ) : undefined
       }
@@ -123,8 +123,8 @@ export function SlugField({ path, readOnly, source, preferred }: Props) {
   );
 }
 
-/** Payload's lock icon, which has no open counterpart. */
-const LockIcon = ({ open }: { open: boolean }) => (
+/** Payload's link icon, and the same link broken, which Payload lacks. */
+const LinkIcon = ({ broken }: { broken: boolean }) => (
   <svg
     aria-hidden="true"
     width="20"
@@ -137,11 +137,10 @@ const LockIcon = ({ open }: { open: boolean }) => (
   >
     <path
       d={
-        open
-          ? "M7.5 9.5v-4a2.5 2.5 0 0 1 5 0V6"
-          : "M7.5 9.5v-2a2.5 2.5 0 0 1 5 0v2"
+        broken
+          ? "M7 13.33H5.67a3.33 3.33 0 0 1 0-6.66H7m6 0h1.33a3.33 3.33 0 0 1 0 6.66H13M10 3.5v2M7 4l.8 1.5M13 4l-.8 1.5M10 14.5v2M7.8 14.5 7 16m5.2-1.5L13 16"
+          : "M8 13.33H6.67a3.33 3.33 0 0 1 0-6.66H8m4 0h1.33a3.33 3.33 0 0 1 0 6.66H12M7.33 10h5.34"
       }
     />
-    <rect x="5.5" y="9.5" width="9" height="5.5" rx="1" />
   </svg>
 );

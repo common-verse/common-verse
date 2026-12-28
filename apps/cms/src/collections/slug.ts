@@ -210,7 +210,7 @@ const slot = (name: Slot, source: Source): TextField => {
  * Not a `slug: { de, en }` group: Payload reads `slug.de` in a query as a locale suffix.
  * Empty slots are filled on save: German from the German `source`, English from German.
  * Until the first publish, slots not edited by hand follow the German title. In the admin,
- * the lock in `SlugField` keeps each slot on its own language's title, also after that.
+ * `SlugField` keeps each linked slot on its own language's title, also after that.
  * A filled `preferred` field, such as a pseudonym, names both slots instead of `field`.
  */
 export const localeSlugField = (
