@@ -13,7 +13,7 @@ import { ItalicFeatureClient as ItalicFeatureClient_e70f5e05f09f93e00b997edb1ef0
 import { HeadingFeatureClient as HeadingFeatureClient_e70f5e05f09f93e00b997edb1ef0c864 } from '@payloadcms/richtext-lexical/client'
 import { ParagraphFeatureClient as ParagraphFeatureClient_e70f5e05f09f93e00b997edb1ef0c864 } from '@payloadcms/richtext-lexical/client'
 import { CollectionLabels as CollectionLabels_c893afbc86a6beaa837b662ee93bcb60 } from '../../../components/CollectionLabels'
-import { SlugFromTitle as SlugFromTitle_77fcfd61293d52db3f1b419caa3da98d } from '../../../components/SlugFromTitle'
+import { SlugField as SlugField_5577208c0cc44c1a87dc09f05f5e958b } from '../../../components/SlugField'
 import { LocationField as LocationField_a7abfb4442f001086aefc41caa86c17c } from '../../../components/LocationField'
 import { UploadFeatureClient as UploadFeatureClient_e70f5e05f09f93e00b997edb1ef0c864 } from '@payloadcms/richtext-lexical/client'
 import { HorizontalRuleFeatureClient as HorizontalRuleFeatureClient_e70f5e05f09f93e00b997edb1ef0c864 } from '@payloadcms/richtext-lexical/client'
@@ -50,7 +50,7 @@ export const importMap = {
   "@payloadcms/richtext-lexical/client#HeadingFeatureClient": HeadingFeatureClient_e70f5e05f09f93e00b997edb1ef0c864,
   "@payloadcms/richtext-lexical/client#ParagraphFeatureClient": ParagraphFeatureClient_e70f5e05f09f93e00b997edb1ef0c864,
   "./components/CollectionLabels#CollectionLabels": CollectionLabels_c893afbc86a6beaa837b662ee93bcb60,
-  "./components/SlugFromTitle#SlugFromTitle": SlugFromTitle_77fcfd61293d52db3f1b419caa3da98d,
+  "./components/SlugField#SlugField": SlugField_5577208c0cc44c1a87dc09f05f5e958b,
   "./components/LocationField#LocationField": LocationField_a7abfb4442f001086aefc41caa86c17c,
   "@payloadcms/richtext-lexical/client#UploadFeatureClient": UploadFeatureClient_e70f5e05f09f93e00b997edb1ef0c864,
   "@payloadcms/richtext-lexical/client#HorizontalRuleFeatureClient": HorizontalRuleFeatureClient_e70f5e05f09f93e00b997edb1ef0c864,

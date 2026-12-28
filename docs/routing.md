@@ -22,8 +22,8 @@ translated navigation labels and internal field names.
   localized URL, preserving query parameters; browsers retain URL anchors. Examples:
   `/de` → `/`, `/de/contact` → `/kontakt`, `/ar/kontakt` → `/ar/contact`.
 - Content-record slugs are separate from interface labels. A public slug never
-  changes by itself; editors decide, by typing a new one or with "Update link to
-  match the title" (events, poems, authors).
+  changes by itself; editors decide, by typing a new one or with the refresh icon in
+  the slug field (events, poems, authors).
 - The hidden `publicSlugs` field keeps every slug under which a record was public.
   When a slug serves no record, the website looks it up there and redirects (301,
   revalidated) to the current slug; a current slug always wins. Adding a pseudonym

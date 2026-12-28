@@ -1,0 +1,23 @@
+.slug :global(.field-type__wrap) {
+  position: relative;
+}
+.slug input {
+  padding-inline-end: calc(var(--base) * 2) !important;
+}
+.generate {
+  position: absolute;
+  inset-block: 0;
+  inset-inline-end: 0;
+  display: grid;
+  place-items: center;
+  inline-size: calc(var(--base) * 2);
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--theme-elevation-500);
+  cursor: pointer;
+}
+.generate:hover,
+.generate:focus-visible {
+  color: var(--theme-elevation-800);
+}

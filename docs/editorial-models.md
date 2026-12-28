@@ -14,7 +14,8 @@ The text is plain text with its line breaks. The year written is optional (four
 digits); the snippet is optional, and cards fall back to the first four lines.
 The German/English slug follows the German title until the first publish; poems without
 one need a typed German slug. After that the link changes only when an editor types a new
-slug or presses "Update link to match the title". Untranslated fields come back empty (no fallback); the website reads
+slug or presses the refresh icon in the slug field, which makes both slugs from the
+German and English titles. German shows the German slug, every other language the English one. Untranslated fields come back empty (no fallback); the website reads
 the original with a second request in the original locale. Never require one
 translation per site locale. Keep shared facts such as dates, media relationships, and IDs
 unlocalized. Localize editorial prose and editor-authored link labels where
