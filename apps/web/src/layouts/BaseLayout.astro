@@ -144,18 +144,20 @@ const refused = inShop && liveKeyRefused()
   </head>
   <body>
     <a class="skip-link" href="#main">{m.skip_to_content({}, { locale })}</a>
-    <Header {locale} {localePath} themePreference={theme} {notice} {noticeFocus} {noticeCloseHref} />
-    {(preview || commit || refused) && (
-      <div class="page-banners">
-        {preview && <Banner tone="warning" locale={editorLanguage}>{message('draft_preview', editorLanguage)}</Banner>}
-        {refused && <Banner tone="error">{m.shop_live_key_refused({}, { locale })}</Banner>}
-        {commit && (
-          <Banner tone="info" animate hidden data-update-banner data-version={commit} action={{ icon: RefreshCw, label: m.update_reload({}, { locale }), 'data-update-reload': '' }}>
-            {m.update_available({}, { locale })}
-          </Banner>
-        )}
-      </div>
-    )}
+    <div class="page-top">
+      <Header {locale} {localePath} themePreference={theme} {notice} {noticeFocus} {noticeCloseHref} />
+      {(preview || commit || refused) && (
+        <div class="page-banners">
+          {preview && <Banner tone="warning" locale={editorLanguage}>{message('draft_preview', editorLanguage)}</Banner>}
+          {refused && <Banner tone="error">{m.shop_live_key_refused({}, { locale })}</Banner>}
+          {commit && (
+            <Banner tone="info" animate hidden data-update-banner data-version={commit} action={{ icon: RefreshCw, label: m.update_reload({}, { locale }), 'data-update-reload': '' }}>
+              {m.update_available({}, { locale })}
+            </Banner>
+          )}
+        </div>
+      )}
+    </div>
     {preview && <div id="payload-live-preview" data-server-url={import.meta.env.PUBLIC_CMS_URL ?? 'http://localhost:3001'} />}
     <main id="main" tabindex="-1" class={mainClass}><slot /></main>
     <footer class="site-footer"><a class="brand" href={localizedPath(locale)}><BrandLogo /><span class="sr-only">The Poetry Project{m.site_title({}, { locale }) !== 'The Poetry Project' ? ` — ${m.site_title({}, { locale })}` : ''}</span></a>
