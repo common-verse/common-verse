@@ -29,7 +29,6 @@ vi.mock("react", async (original) => ({
   },
 }));
 vi.mock("@payloadcms/ui", () => ({
-  Button: vi.fn(),
   FieldError: vi.fn(),
   FieldLabel: vi.fn(),
   TextInput: vi.fn(),
@@ -52,6 +51,7 @@ vi.mock("@payloadcms/ui", () => ({
     t: (key: string) => key,
   }),
 }));
+vi.mock("@payloadcms/ui/icons/Lock", () => ({ LockIcon: vi.fn() }));
 import { SlugField } from "./SlugField";
 
 class Input {

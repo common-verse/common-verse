@@ -1,7 +1,6 @@
 "use client";
 
 import {
-  Button,
   FieldError,
   FieldLabel,
   TextInput,
@@ -10,6 +9,7 @@ import {
   useLocale,
   useTranslation,
 } from "@payloadcms/ui";
+import { LockIcon } from "@payloadcms/ui/icons/Lock";
 import { message } from "@poetry/cms-ui";
 import type { TextFieldClientProps } from "payload";
 import { useEffect, useState } from "react";
@@ -31,7 +31,6 @@ interface Props extends TextFieldClientProps {
  * and shows it read-only in the other languages. Locked, the slug follows the title each time the editor
  * leaves it, even once public, because old links forward. Unlocked, it is written by hand.
  * The lock is not stored: a slug that its title would not make opens unlocked.
- * It looks like Payload's own slug field.
  */
 export function SlugField({
   path,
@@ -101,6 +100,8 @@ export function SlugField({
     if (editable && generated) change(generated);
   };
 
+  const lockLabel = t(editable ? "general:lock" : "general:unlock");
+
   return (
     <TextInput
       path={path}
@@ -122,16 +123,37 @@ export function SlugField({
       Error={<FieldError path={path} showError={showError} />}
       AfterInput={
         own && !fixed ? (
-          <Button
-            buttonStyle="none"
+          <button
+            type="button"
             className={styles.lock}
-            margin={false}
+            aria-label={lockLabel}
+            title={lockLabel}
             onClick={toggle}
           >
-            {t(editable ? "general:lock" : "general:unlock")}
-          </Button>
+            {editable ? <OpenLockIcon /> : <LockIcon />}
+          </button>
         ) : undefined
       }
     />
   );
 }
+
+/** Payload's lock icon with an open shackle, which Payload lacks. */
+const OpenLockIcon = () => (
+  <svg
+    aria-hidden="true"
+    className="icon icon--lock"
+    width="20"
+    height="20"
+    viewBox="0 0 20 20"
+    fill="none"
+    strokeLinecap="round"
+    strokeLinejoin="round"
+  >
+    <path className="stroke" d="M7.5 9.5V6a2.5 2.5 0 0 1 4.9-.7" />
+    <path
+      className="stroke"
+      d="M13.5 9.5h-7a1 1 0 0 0-1 1V14a1 1 0 0 0 1 1h7a1 1 0 0 0 1-1v-3.5a1 1 0 0 0-1-1Z"
+    />
+  </svg>
+);
