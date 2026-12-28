@@ -35,6 +35,10 @@ export function eventDaysAway(date: string, now = new Date()): number | null {
   return Math.round((berlinDay(event) - berlinDay(now)) / 86_400_000);
 }
 
+/** An event stays current through its calendar day in Berlin. */
+export const isPastEvent = (date: string, now = new Date()) =>
+  (eventDaysAway(date, now) ?? 0) < 0;
+
 export function eventRelativeDate(
   date: string,
   locale: Locale,

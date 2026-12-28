@@ -1,4 +1,4 @@
-import { eventDaysAway } from "./event-date";
+import { eventDaysAway, isPastEvent } from "./event-date";
 import {
   getLocaleMetadata,
   isLocale,
@@ -102,6 +102,17 @@ export function sectionItems<
     })
     .slice(0, 4);
 }
+
+/** A featured event that is over: its section disappears instead of promoting it. */
+export const featuresPastEvent = (
+  { blockType, item }: HomepageSection,
+  now = new Date(),
+) =>
+  blockType === "featured" &&
+  item?.relationTo === "events" &&
+  typeof item.value === "object" &&
+  item.value !== null &&
+  isPastEvent(item.value.startDate, now);
 
 export function featuredItem(section: HomepageSection, preview = false) {
   const item = section.item;
