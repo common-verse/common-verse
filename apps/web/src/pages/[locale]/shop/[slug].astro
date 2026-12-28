@@ -12,7 +12,7 @@ import CartDrawer from '../../../components/CartDrawer.svelte'
 import BookCover from '../../../components/BookCover.astro'
 import BaseLayout from '../../../layouts/BaseLayout.astro'
 import Breadcrumbs from '../../../components/Breadcrumbs.astro'
-import { getProduct, getShopSettings } from '../../../lib/cms'
+import { getProduct, getShopSettings, movedOrNotFound } from '../../../lib/cms'
 import { mediaObject } from '../../../lib/homepage'
 import { bookFacts, cartCountCookie, decodeCartCount, formatPrice, isPurchasable, isSoldOut, shippingRate, titleAttributes } from '../../../lib/shop'
 import * as m from '../../../paraglide/messages.js'
@@ -21,7 +21,7 @@ const { locale: rawLocale, slug } = Astro.params
 if (!isLocale(rawLocale) || !slug) return new Response('Not found', { status: 404 })
 const locale = rawLocale
 const [product, settings] = await Promise.all([getProduct(slug, locale), getShopSettings(locale)])
-if (!product) return new Response('Not found', { status: 404 })
+if (!product) return movedOrNotFound('products', slug, locale)
 const cmsUrl = import.meta.env.PUBLIC_CMS_URL ?? 'http://localhost:3001'
 const siteUrl = import.meta.env.PUBLIC_SITE_URL ?? 'http://localhost:4321'
 const media = mediaObject(product.image)

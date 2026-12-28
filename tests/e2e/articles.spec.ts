@@ -59,6 +59,28 @@ test("article preview requires the runtime secret and missing translations stay 
   expect((await page.goto("/en/articles/missing"))?.status()).toBe(404);
 });
 
+test("links a record had before lead to its current one", async ({
+  request,
+}) => {
+  for (const [path, target] of [
+    ["/veranstaltungen/old-reading", "/veranstaltungen/fluss-lesung"],
+    ["/en/events/old-reading", "/en/events/river-reading"],
+    ["/gedichte/old-rules-of-arrival", "/gedichte/regeln-des-ankommens"],
+    ["/en/authors/old-moth", "/en/authors/moth"],
+    ["/artikel/old-news", "/artikel/project-news"],
+    ["/en/shop/old-beside-me", "/en/shop/beside-me"],
+  ]) {
+    const response = await request.get(path, { maxRedirects: 0 });
+    expect(response.status(), path).toBe(301);
+    expect(response.headers().location, path).toBe(target);
+  }
+  // A record without a text in this language does not redirect to itself.
+  const untranslated = await request.get("/fa/articles/project-news", {
+    maxRedirects: 0,
+  });
+  expect(untranslated.status()).toBe(404);
+});
+
 test("old collection URLs return 404 without redirects", async ({
   request,
 }) => {

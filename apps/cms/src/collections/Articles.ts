@@ -3,7 +3,7 @@ import { proseEditor } from "../utilities/proseEditor";
 import type { CollectionConfig } from "payload";
 import { authenticated, publishedOrAuthenticated } from "./access";
 import { collectionPreviewUrl, previewEndpoint } from "./preview";
-import { validPublicSlug } from "./slug";
+import { publicSlugsField, validPublicSlug } from "./slug";
 
 export const Articles: CollectionConfig = {
   slug: "articles",
@@ -45,6 +45,7 @@ export const Articles: CollectionConfig = {
       index: true,
       validate: validPublicSlug,
     },
+    publicSlugsField(["slug"]),
     {
       name: "description",
       label: label("description"),

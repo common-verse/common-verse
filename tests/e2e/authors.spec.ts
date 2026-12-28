@@ -158,7 +158,10 @@ test("a pseudonym without portrait, city or poems in Arabic", async ({
       () => document.documentElement.scrollWidth <= innerWidth,
     ),
   ).toBe(true);
-  expect((await page.request.get("/autoren/moth")).status()).toBe(404);
+  // The English slug leads to the German page.
+  expect((await page.request.get("/autoren/moth")).url()).toMatch(
+    /\/autoren\/nachtfalter$/,
+  );
 });
 
 test("the language switch keeps the author across different German and English slugs", async ({

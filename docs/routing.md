@@ -21,12 +21,17 @@ translated navigation labels and internal field names.
   route resolution. Main-page aliases use permanent (301) redirects to the canonical
   localized URL, preserving query parameters; browsers retain URL anchors. Examples:
   `/de` → `/`, `/de/contact` → `/kontakt`, `/ar/kontakt` → `/ar/contact`.
-- Content-record slugs are separate from interface labels. Keep existing slugs
-  stable; changes to a record's public URL require an explicit naming decision.
+- Content-record slugs are separate from interface labels. A public slug never
+  changes by itself; editors decide, by typing a new one or with "Update link to
+  match the title" (events, poems, authors).
+- The hidden `publicSlugs` field keeps every slug under which a record was public.
+  When a slug serves no record, the website looks it up there and redirects (301,
+  revalidated) to the current slug; a current slug always wins. Adding a pseudonym
+  empties the list, so the old link cannot reveal the author's name.
 - Events, poems and authors store a German and an English slug in two top-level
   fields, `slugDe` and `slugEn`. German routes use the German slug, all other
   locales the English one (`slugField` and `recordPath` in `@poetry/i18n`). A slug
-  from the other slot returns 404. Do not nest them as `slug.de`/`slug.en`:
+  from the other slot redirects to the locale's own. Do not nest them as `slug.de`/`slug.en`:
   Payload reads a locale code in a query path as a locale suffix. Canonical URLs,
   alternates and the language switcher link each locale to its own slug; the
   switcher links locales without the record to the section overview.

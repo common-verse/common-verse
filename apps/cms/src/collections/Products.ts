@@ -9,7 +9,7 @@ import { contentFields } from "../components/contentFields";
 import { proseEditor } from "../utilities/proseEditor";
 import { authenticated } from "./access";
 import { languageOptions } from "./languageOptions";
-import { validPublicSlug } from "./slug";
+import { publicSlugsField, validPublicSlug } from "./slug";
 
 export const currencies: CurrenciesConfig = {
   defaultCurrency: "EUR",
@@ -90,6 +90,7 @@ export const products: CollectionOverride = ({ defaultCollection }) => {
           return row;
         },
       }),
+      publicSlugsField(["slug"]),
       {
         name: "image",
         label: label("book_cover"),

@@ -1,6 +1,11 @@
 import { describe, expect, it, vi } from "vitest";
-import type { CheckboxField, FieldHookArgs, TextField } from "payload";
-import { localeSlugField, slugify, validPublicSlug } from "./slug";
+import type { FieldHookArgs, TextField } from "payload";
+import {
+  localeSlugField,
+  publicSlugsField,
+  slugify,
+  validPublicSlug,
+} from "./slug";
 import { message } from "@poetry/cms-ui";
 
 const options = {
@@ -37,9 +42,10 @@ describe("German slugs", () => {
 
 describe("German/English slug field", () => {
   const field = localeSlugField("title");
-  const findOne = vi.fn(async () => ({ _status: "published" }));
+  const findOne = vi.fn(
+    async (): Promise<Record<string, unknown>> => ({ _status: "published" }),
+  );
   const [de, en] = field.fields as TextField[];
-  const wasPublished = field.fields[2] as CheckboxField;
   type Slots = { slugDe?: string | null; slugEn?: string | null };
   // Runs both slot hooks on the same input, as Payload does for one save.
   const fill = async (args: Partial<FieldHookArgs>) => {
@@ -130,37 +136,9 @@ describe("German/English slug field", () => {
   });
 
   it("keeps the slugs of a record that was unpublished", async () => {
-    findOne.mockResolvedValue({ _status: "draft" });
+    findOne.mockResolvedValue({ _status: "draft", publicSlugs: ["ue"] });
     const following = { slugDe: "ue", slugEn: "ue" };
-    expect(
-      await fill({
-        operation: "update",
-        originalDoc: { id: 7, title: "Ü", wasPublished: true, ...following },
-        data: { title: "Über den Fluss", ...following },
-      }),
-    ).toEqual(following);
-  });
-
-  it("remembers the first publish", async () => {
-    const remember = (
-      status: string,
-      originalDoc?: object,
-      stored = "draft",
-    ) => {
-      findOne.mockResolvedValue({ _status: stored });
-      return wasPublished.hooks!.beforeChange![0]({
-        collection: { slug: "events" },
-        data: { _status: status },
-        originalDoc,
-        req: { payload: { db: { findOne } } },
-      } as never);
-    };
-    expect(await remember("draft")).toBe(false);
-    expect(await remember("draft", { id: 7 })).toBe(false);
-    expect(await remember("published", { id: 7 })).toBe(true);
-    expect(await remember("draft", { id: 7, wasPublished: true })).toBe(true);
-    // Published before this field existed, and unpublished now.
-    expect(await remember("draft", { id: 7 }, "published")).toBe(true);
+    expect(await update(following)).toEqual(following);
   });
 
   it("keeps stored slugs that an update leaves out", async () => {
@@ -286,10 +264,10 @@ describe("slugs of authors with a pseudonym", () => {
   });
 
   it("replace once public ones of an unpublished author too", async () => {
-    findOne.mockResolvedValueOnce({ _status: "draft" });
-    findOne.mockResolvedValueOnce({ _status: "draft" });
-    const stored = { ...mira, wasPublished: true };
-    expect(await save(stored, { ...stored, pseudonym: "Nacht" })).toEqual([
+    const unpublished = { _status: "draft", publicSlugs: ["mira"] };
+    findOne.mockResolvedValueOnce(unpublished);
+    findOne.mockResolvedValueOnce(unpublished);
+    expect(await save(mira, { ...mira, pseudonym: "Nacht" })).toEqual([
       "nacht",
       "nacht",
     ]);
@@ -308,5 +286,53 @@ describe("slugs of authors with a pseudonym", () => {
       "nacht",
     ]);
     expect(await save(stored, { slugDe: "" })).toEqual(["nacht", "nacht"]);
+  });
+});
+
+describe("slugs a record was public under", () => {
+  const remember = (
+    data: object,
+    stored: object | null = null,
+    drafts: unknown = { drafts: true },
+  ) =>
+    publicSlugsField(["slugDe", "slugEn"], "pseudonym").hooks!.beforeChange![0](
+      {
+        collection: { slug: "authors", versions: drafts },
+        data,
+        originalDoc: stored && { id: 7, ...stored },
+        req: { payload: { db: { findOne: async () => stored } } },
+      } as never,
+    );
+  const nour = { slugDe: "nour", slugEn: "nour-en" };
+
+  it("are kept once published, through renames and unpublishing", async () => {
+    expect(await remember({ ...nour, _status: "draft" })).toEqual([]);
+    expect(await remember({ ...nour, _status: "published" })).toEqual([
+      "nour",
+      "nour-en",
+    ]);
+    expect(
+      await remember(
+        { slugDe: "neu", slugEn: "nour-en", _status: "published" },
+        { ...nour, _status: "published", publicSlugs: ["alt"] },
+      ),
+    ).toEqual(["alt", "nour", "nour-en", "neu"]);
+    // Published before the field existed, and unpublished now.
+    expect(
+      await remember(
+        { ...nour, _status: "draft" },
+        { ...nour, _status: "published" },
+      ),
+    ).toEqual(["nour", "nour-en"]);
+    expect(await remember(nour, null, false)).toEqual(["nour", "nour-en"]);
+  });
+
+  it("are forgotten when a pseudonym replaces the name", async () => {
+    const named = { ...nour, _status: "published", publicSlugs: ["haddad"] };
+    const hidden = { slugDe: "nacht", slugEn: "nacht", pseudonym: "Nacht" };
+    expect(await remember({ ...hidden, _status: "draft" }, named)).toEqual([]);
+    expect(await remember({ ...hidden, _status: "published" }, named)).toEqual([
+      "nacht",
+    ]);
   });
 });

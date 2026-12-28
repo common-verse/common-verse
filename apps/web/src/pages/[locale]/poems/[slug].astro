@@ -8,7 +8,7 @@ import { PoemCard } from '$lib/components/sections'
 import { getSecret } from 'astro:env/server'
 import { getLocaleMetadata, isLocale, localizedPath, recordPath, type Locale } from '@poetry/i18n'
 import type { Author } from '@poetry/types'
-import { authorNames, getAuthorPoemTeasers, getPoem } from '../../../lib/cms'
+import { authorNames, getAuthorPoemTeasers, getPoem, movedOrNotFound } from '../../../lib/cms'
 import { authorPlace, excerptLines, languageName, selectVersion } from '../../../lib/poems'
 import { listParts, messageParts, slot } from '../../../lib/message-parts'
 import { firstParagraph } from '../../../lib/rich-text'
@@ -26,7 +26,7 @@ const previewSecret = getSecret('PREVIEW_SECRET')
 const preview = Boolean(suppliedSecret && previewSecret && suppliedSecret === previewSecret)
 if (suppliedSecret && !preview) return new Response('Invalid preview link', { status: 401 })
 const found = await getPoem(slug, locale, preview ? suppliedSecret : undefined)
-if (!found) return new Response('Not found', { status: 404 })
+if (!found) return movedOrNotFound('poems', slug, locale, preview)
 const { poem, versions } = found
 const language = selectVersion(Object.keys(versions) as Locale[], locale, poem.originalLanguage)
 if (!language) return new Response('Not found', { status: 404 })

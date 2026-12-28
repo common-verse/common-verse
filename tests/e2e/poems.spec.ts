@@ -132,8 +132,7 @@ test("a poem without the page language shows its original with a note in the fac
   await expect(page.locator(".poem-author")).toContainText(
     "تكتب نور حداد بالعربية",
   );
-  for (const path of ["/en/poems/regeln-des-ankommens", "/gedichte/missing"])
-    expect((await page.request.get(path)).status()).toBe(404);
+  expect((await page.request.get("/gedichte/missing")).status()).toBe(404);
 });
 
 test("a poem preview shows the same versions in every locale", async ({

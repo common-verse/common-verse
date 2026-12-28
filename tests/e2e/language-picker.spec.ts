@@ -96,12 +96,14 @@ test("event language links use each locale's slug and fall back to the overview"
   page,
   baseURL,
 }) => {
-  expect(
-    (await page.request.get("/veranstaltungen/river-reading")).status(),
-  ).toBe(404);
-  expect((await page.request.get("/ar/events/fluss-lesung")).status()).toBe(
-    404,
-  );
+  for (const [path, target] of [
+    ["/veranstaltungen/river-reading", "/veranstaltungen/fluss-lesung"],
+    ["/ar/events/fluss-lesung", "/ar/events/river-reading"],
+  ]) {
+    const response = await page.request.get(path, { maxRedirects: 0 });
+    expect(response.status(), path).toBe(301);
+    expect(response.headers().location, path).toBe(target);
+  }
   await page.goto("/veranstaltungen/fluss-lesung?ref=invite#main");
   await expect(page.locator('link[rel="canonical"]')).toHaveAttribute(
     "href",
