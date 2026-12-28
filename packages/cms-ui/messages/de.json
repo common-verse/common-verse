@@ -114,6 +114,7 @@
   "events_help": "Lesungen, Workshops und Schreibgruppen. Jede Sprache vor der Veröffentlichung prüfen.",
   "publication_date": "Veröffentlichungsdatum",
   "last_administrator_required": "Der letzte Administrator kann nicht zum Editor geändert oder gelöscht werden. Weise zuerst einem anderen Benutzer die Rolle Administrator zu.",
+  "payment_open": "Hierfür läuft gerade eine Zahlung. Bitte erst löschen, wenn die Bestellung da oder die Zahlung gescheitert ist. Bei Lastschrift dauert das einige Tage.",
   "article": "Artikel",
   "articles": "Artikel",
   "author_sections": "Autor:innen-Abschnitte",

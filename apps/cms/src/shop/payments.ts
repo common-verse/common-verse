@@ -1,7 +1,14 @@
 import type { PaymentAdapter } from "@payloadcms/plugin-ecommerce/types";
 import { defaultLocale, isLocale } from "@poetry/i18n";
 import { randomBytes } from "node:crypto";
-import type { PayloadHandler, PayloadRequest } from "payload";
+import { message } from "@poetry/cms-ui";
+import {
+  APIError,
+  type CollectionBeforeDeleteHook,
+  type PayloadHandler,
+  type PayloadRequest,
+  type Where,
+} from "payload";
 import type { Stripe } from "stripe";
 import { sendOrderConfirmation } from "./confirmation";
 import type { Receipt } from "./orderEmail";
@@ -157,6 +164,28 @@ const closeTransaction = (req: PayloadRequest, intentID: string) =>
     req,
   });
 
+/**
+ * Closes a payment the buyer can no longer make. False when it is processing or paid, or
+ * while the buyer may still be approving it at their bank.
+ */
+async function cancelOpenPayment(
+  req: PayloadRequest,
+  stripe: Stripe,
+  intentID: string,
+) {
+  const intent = await stripe.paymentIntents.retrieve(intentID);
+  const recentAction =
+    intent.status === "requires_action" &&
+    Date.now() / 1000 - intent.created < actionSeconds;
+  const cancelled =
+    intent.status === "canceled" ||
+    (cancellable.includes(intent.status) &&
+      !recentAction &&
+      (await cancelIntent(stripe, intentID, "abandoned")));
+  if (cancelled) await closeTransaction(req, intentID);
+  return cancelled;
+}
+
 async function cancelEarlierPayments(
   req: PayloadRequest,
   stripe: Stripe,
@@ -180,19 +209,47 @@ async function cancelEarlierPayments(
   for (const { stripe: ids } of docs) {
     const intentID = ids?.paymentIntentID;
     if (!intentID) continue;
-    const intent = await stripe.paymentIntents.retrieve(intentID);
-    const recentAction =
-      intent.status === "requires_action" &&
-      Date.now() / 1000 - intent.created < actionSeconds;
-    const cancelled =
-      intent.status === "canceled" ||
-      (cancellable.includes(intent.status) &&
-        !recentAction &&
-        (await cancelIntent(stripe, intentID, "abandoned")));
-    if (!cancelled) throw refuse(req, "payment_in_progress");
-    await closeTransaction(req, intentID);
+    if (!(await cancelOpenPayment(req, stripe, intentID)))
+      throw refuse(req, "payment_in_progress");
   }
 }
+
+const openTransactions = ["pending", "processing", "failed"];
+
+/**
+ * An order needs its books, cart and transaction, so none of them may be deleted between
+ * payment and order: the buyer would have paid for nothing. Unpaid attempts are cancelled
+ * instead, or every abandoned checkout would keep its books forever.
+ */
+export const keepWhilePaying =
+  (path: "id" | "cart" | "items.product", stripe: () => Stripe) =>
+  async ({ id, req }: Parameters<CollectionBeforeDeleteHook>[0]) => {
+    const where: Where = {
+      and: [
+        { [path]: { equals: id } },
+        { status: { in: openTransactions } },
+        { order: { exists: false } },
+      ],
+    };
+    const { docs } = await req.payload.find({
+      collection: "transactions",
+      where,
+      select: { stripe: true },
+      depth: 0,
+      pagination: false,
+      req,
+    });
+    for (const { stripe: ids } of docs) {
+      const intentID = ids?.paymentIntentID;
+      if (intentID && !(await cancelOpenPayment(req, stripe(), intentID)))
+        throw new APIError(
+          message("payment_open", req.i18n?.language),
+          409,
+          undefined,
+          true,
+        );
+    }
+  };
 
 /**
  * Keeps one payable PaymentIntent per cart. A changed address, or a wallet and the
@@ -337,7 +394,7 @@ export async function syncPaymentStatus({
     where: {
       and: [
         { "stripe.paymentIntentID": { equals: intent.id } },
-        { status: { in: ["pending", "processing", "failed"] } },
+        { status: { in: openTransactions } },
         { order: { exists: false } },
       ],
     },
@@ -374,7 +431,11 @@ export async function confirmPaidOrder({
         ? transaction.order.id
         : transaction.order,
     );
-  if (!transaction?.cart) return;
+  // Another integration of the same Stripe account may have its own payments.
+  if (!transaction) return;
+  // Paid without an order: failing keeps it visible as a failed webhook in Stripe.
+  if (!transaction.cart)
+    throw new Error(`Paid transaction ${transaction.id} has no cart.`);
   const cartID =
     typeof transaction.cart === "object"
       ? transaction.cart.id

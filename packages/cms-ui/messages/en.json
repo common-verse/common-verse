@@ -114,6 +114,7 @@
   "events_help": "Readings, workshops and writing groups. Preview each language before publishing.",
   "publication_date": "Publication date",
   "last_administrator_required": "The last administrator cannot be changed to Editor or deleted. Make another user an Administrator first.",
+  "payment_open": "A payment for this is in progress. Delete it only once the order exists or the payment has failed. With direct debit this takes a few days.",
   "article": "Article",
   "articles": "Articles",
   "author_sections": "Author sections",

@@ -101,6 +101,15 @@ export function paymentLabel(
   return { label: name, name };
 }
 
+/** Whether the buyer can still pay it: a paid, processing or cancelled payment cannot be confirmed again. */
+export const isPayable = (payment: PaymentState | null) =>
+  payment !== null &&
+  [
+    "requires_payment_method",
+    "requires_confirmation",
+    "requires_action",
+  ].includes(payment.status);
+
 const stripeApi = "https://api.stripe.com/";
 
 /**

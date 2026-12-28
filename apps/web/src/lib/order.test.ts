@@ -167,6 +167,10 @@ describe("timeline", () => {
       "now: Wir packen deine Bücher",
       "todo: Versand mit der Post",
     ]);
+    expect(states("payment_pending").slice(0, 2)).toEqual([
+      "done: Bestellung eingegangen am 31. Oktober 2026",
+      "now: Deine Zahlung wird geprüft",
+    ]);
     expect(states("payment_processing")).toEqual([
       "done: Bestellung eingegangen am 31. Oktober 2026",
       "now: Lastschrift läuft",

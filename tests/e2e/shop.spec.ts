@@ -818,7 +818,8 @@ test("checkout validates fields in the browser and starts payment without forwar
 }) => {
   const errors = collectErrors(page);
   // Unique per run, so parallel or repeated runs do not share payment starts in the mock CMS.
-  const buyer = `reader-${Date.now()}@example.org`;
+  // Declined at Stripe, so a retry can still pay it.
+  const buyer = `declined+${Date.now()}@example.org`;
   await stubStripe(page, "decline");
   await addToCart(page, "/shop/beside-me");
   await page.getByRole("link", { name: "Zur Kasse" }).click();
@@ -1404,6 +1405,27 @@ test("a payment the CMS cannot confirm yet, or a foreign return, keeps the cart"
         entry.paymentIntentID === paymentIntentID,
     ).length,
   ).toBeGreaterThanOrEqual(2);
+
+  // The status page knows the code already.
+  await page.goto(`/en/order-status?code=${orderCode}`);
+  await page.locator("#email").fill(pendingEmail);
+  await page.getByRole("button", { name: "Show status" }).click();
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText(
+    "Your payment is being checked",
+  );
+  await expect(page.getByText("Please do not pay again.")).toBeVisible();
+
+  // Back at the checkout, the paid PaymentIntent is not confirmed again.
+  await page.goto("/en/shop/checkout");
+  await hydrated(page, ".checkout-form");
+  await fillCheckout(page, pendingEmail);
+  await page
+    .getByRole("button", { name: "Order with obligation to pay" })
+    .click();
+  await expect(noticeText(page, "error")).toHaveText(
+    "A payment is already in progress. Please do not pay again.",
+  );
+  expect((await stripeStub(page)).confirmed).toHaveLength(0);
 });
 
 test("a paid order shows its code, payment, address and next steps, and links to its status", async ({

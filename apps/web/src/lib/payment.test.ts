@@ -1,10 +1,20 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import {
+  isPayable,
   paymentFacts,
   paymentLabel,
   retrievePayment,
   stripeApiUrl,
 } from "./payment";
+
+it("reuses only a payment the buyer can still make", () => {
+  const payable = (status: string) => isPayable({ status, facts: null });
+  expect(payable("requires_payment_method")).toBe(true);
+  expect(payable("requires_action")).toBe(true);
+  for (const status of ["processing", "succeeded", "canceled"])
+    expect(payable(status)).toBe(false);
+  expect(isPayable(null)).toBe(false);
+});
 
 describe("payment facts", () => {
   it.each([

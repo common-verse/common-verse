@@ -204,6 +204,17 @@ export function orderSteps(
     icon: "truck",
   };
   switch (status) {
+    case "payment_pending":
+      return [
+        ordered,
+        {
+          state: "now",
+          title: m.shop_pending_title({}, options),
+          icon: "card",
+        },
+        pack("todo"),
+        ship,
+      ];
     case "payment_processing":
       return [
         ordered,
@@ -253,6 +264,7 @@ export function orderSteps(
 
 export const statusLabel = (status: OrderLookupStatus, locale: Locale) =>
   ({
+    payment_pending: m.shop_pending_title,
     payment_processing: m.order_status_payment_processing,
     paid: m.order_status_paid,
     shipped: m.order_status_shipped,
