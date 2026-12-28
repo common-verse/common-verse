@@ -18,8 +18,13 @@ const orderStatuses: Record<string, OrderLookupStatus> = {
 };
 // Before Stripe confirms a payment there is only a transaction.
 const transactionStatuses: Record<string, OrderLookupStatus> = {
+  // Paid at Stripe and waiting for its order; the site shows no code before that.
+  pending: "payment_pending",
   processing: "payment_processing",
   failed: "payment_failed",
+  // A failed payment that a later attempt or a deleted book closed.
+  cancelled: "payment_failed",
+  expired: "payment_failed",
 };
 
 async function findByCode(req: PayloadRequest, code: string) {

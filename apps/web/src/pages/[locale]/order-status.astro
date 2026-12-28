@@ -67,6 +67,7 @@ const [orderBefore, orderAfter] = m.order_status_of({ code: '\u0000' }, options)
         <div class="status-head">
           <Heading level={1}>{title}</Heading>
           <Text variant="small" tone="muted">{orderBefore}<bdi dir="ltr" class="status-code">{formatCode(order.code)}</bdi>{orderAfter}</Text>
+          {order.status === 'payment_pending' && <Text class="status-lead">{t(m.shop_pending_text)}</Text>}
           {order.status === 'cancelled' && <Text class="status-lead">{t(m.order_status_cancelled_text)}</Text>}
           {order.status === 'payment_failed' && <Text class="status-lead">{failedBefore}<a href={`mailto:${shopEmail}`}><bdi>{shopEmail}</bdi></a>{failedAfter}</Text>}
         </div>

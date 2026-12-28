@@ -1,4 +1,5 @@
 import type { APIRoute } from "astro";
+import { STRIPE_API_URL } from "astro:env/server";
 import { defaultLocale, isLocale, localizedPath } from "@poetry/i18n";
 import { rateLimiter } from "../../lib/address";
 import { getCart, getShopSettings, initiatePayment } from "../../lib/cms";
@@ -7,6 +8,7 @@ import {
   parseCheckout,
   type CheckoutAccess,
 } from "../../lib/checkout";
+import { isPayable, retrievePayment, stripeApiUrl } from "../../lib/payment";
 import {
   cartCookie,
   cartCountCookie,
@@ -97,9 +99,10 @@ export const POST: APIRoute = async ({
         link: editCart,
       });
     const shipping = shippingRate(settings);
+    const publishableKey = stripePublishableKey();
     if (liveKeyRefused())
       return refuse("failed", m.shop_live_key_refused({}, options));
-    if (shipping === null || !stripePublishableKey())
+    if (shipping === null || !publishableKey)
       return refuse("failed", m.shop_payments_unavailable({}, options));
     // The buyer pays only the books, prices and shipping the page showed.
     const key = checkoutKey(items, shipping);
@@ -108,10 +111,19 @@ export const POST: APIRoute = async ({
 
     const saved = decodeCheckout(cookies.get(checkoutCookie)?.value);
     // A retry with the same cart and contact (a declined card) confirms the same PaymentIntent.
+    // One that was paid or cancelled meanwhile, or that Stripe does not answer for, is left to the CMS.
     if (
       saved?.cart === key &&
       saved.email === result.email &&
-      JSON.stringify(saved.address) === JSON.stringify(result.address)
+      JSON.stringify(saved.address) === JSON.stringify(result.address) &&
+      isPayable(
+        await retrievePayment(
+          stripeApiUrl(STRIPE_API_URL),
+          publishableKey,
+          saved.paymentIntentID,
+          saved.clientSecret,
+        ),
+      )
     )
       return send({ clientSecret: saved.clientSecret });
 

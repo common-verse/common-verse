@@ -15,6 +15,7 @@ import { codeField } from "./orderCode";
 import {
   answerRefusedStart,
   confirmPaidOrder,
+  keepWhilePaying,
   syncPaymentStatus,
   withFlatShipping,
   withOnePaymentPerCart,
@@ -56,6 +57,10 @@ const secretKey = stripeSecretKey();
 // The adapter's defaults differ between initiate and confirm; pin the installed SDK's version.
 const apiVersion = "2025-08-27.basil";
 
+// Created per use: the SDK refuses an empty key at construction.
+const stripe = () => new Stripe(secretKey, { apiVersion });
+const keepProductWhilePaying = keepWhilePaying("items.product", stripe);
+
 const ecommerce = ecommercePlugin({
   // Guest checkout only: users are a relationship target, never customers.
   customers: { slug: "users" },
@@ -69,11 +74,27 @@ const ecommerce = ecommercePlugin({
     adminOrPublishedStatus: () => true,
   },
   currencies,
-  products: { variants: false, productsCollectionOverride: products },
+  products: {
+    variants: false,
+    productsCollectionOverride: async (args) => {
+      const collection = await products(args);
+      return {
+        ...collection,
+        hooks: { ...collection.hooks, beforeDelete: [keepProductWhilePaying] },
+      };
+    },
+  },
   carts: {
     allowGuestCarts: true,
     cartsCollectionOverride: ({ defaultCollection }) => ({
       ...inShop(defaultCollection, administratorsOnly),
+      hooks: {
+        ...defaultCollection.hooks,
+        beforeDelete: [
+          ...(defaultCollection.hooks?.beforeDelete ?? []),
+          keepWhilePaying("cart", stripe),
+        ],
+      },
       // shortcut: Stripe metadata values hold about 7 cart lines (GH #19017); lift when the plugin stores snapshots elsewhere.
       fields: [
         ...defaultCollection.fields.map((field) =>
@@ -151,6 +172,13 @@ const ecommerce = ecommercePlugin({
   transactions: {
     transactionsCollectionOverride: ({ defaultCollection }) => ({
       ...inShop(defaultCollection, administratorsOnly),
+      hooks: {
+        ...defaultCollection.hooks,
+        beforeDelete: [
+          ...(defaultCollection.hooks?.beforeDelete ?? []),
+          keepWhilePaying("id", stripe),
+        ],
+      },
       fields: [
         ...defaultCollection.fields,
         codeField("transactions"),
@@ -182,8 +210,7 @@ const ecommerce = ecommercePlugin({
                 "payment_intent.succeeded": confirmPaidOrder,
               },
             }),
-            // Created per use: the SDK refuses an empty key at construction.
-            () => new Stripe(secretKey, { apiVersion }),
+            stripe,
           ),
         ),
       ),

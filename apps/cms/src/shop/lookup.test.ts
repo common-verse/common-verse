@@ -97,8 +97,10 @@ it("prefers the order over its succeeded transaction with the same code", async 
 });
 
 it.each([
+  ["pending", "payment_pending"],
   ["processing", "payment_processing"],
   ["failed", "payment_failed"],
+  ["cancelled", "payment_failed"],
 ])("shows a %s payment before the order exists", async (status, shown) => {
   const { response } = lookup(
     { code: order.code, email: order.customerEmail },
@@ -112,7 +114,10 @@ it.each([
   ["a wrong code", { code: "K7QD93FB", email: order.customerEmail }],
   ["a malformed code", { code: "K7QD", email: order.customerEmail }],
   ["no email", { code: order.code }],
-  ["an unpaid transaction", { code: "PENDING1", email: order.customerEmail }],
+  [
+    "a payment's wrong email",
+    { code: "PENDING1", email: "other@example.invalid" },
+  ],
   ["invalid JSON", "{"],
 ])("answers %s with the same not-found", async (_, body) => {
   const { find, response } = lookup(body, {

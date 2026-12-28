@@ -1,6 +1,7 @@
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import {
   answerRefusedStart,
+  keepWhilePaying,
   withFlatShipping,
   withOnePaymentPerCart,
 } from "./payments";
@@ -26,6 +27,8 @@ function matches(doc: Doc, where: Where): boolean {
       switch (operator) {
         case "equals":
           return actual === operand;
+        case "in":
+          return (operand as unknown[]).includes(actual);
         case "not_in":
           return !(operand as unknown[]).includes(actual);
         case "exists":
@@ -124,6 +127,8 @@ function cart(
     req,
     stripe,
     updateOne,
+    remove: () =>
+      keepWhilePaying("cart", () => stripe as never)({ id: 3, req } as never),
     lock: () => carts[0].paymentStartedAt,
     status: (id: string) =>
       transactions.find((t) => value(t, "stripe.paymentIntentID") === id)
@@ -181,6 +186,29 @@ it("refuses when the buyer pays an earlier payment while it is being cancelled",
   expect(shop.initiatePayment).not.toHaveBeenCalled();
   expect(shop.status("pi_1")).toBe("pending");
 });
+
+it("cancels unpaid payments before a book, cart or transaction is deleted", async () => {
+  const shop = cart({ pi_1: ["requires_payment_method"], pi_2: ["canceled"] });
+  await shop.remove();
+  expect(shop.cancelled).toEqual([["pi_1", "abandoned"]]);
+  expect(shop.status("pi_1")).toBe("cancelled");
+  expect(shop.status("pi_2")).toBe("cancelled");
+  const ordered = cart({ pi_1: ["succeeded", 0, 9] });
+  await ordered.remove();
+  expect(ordered.stripe.paymentIntents.retrieve).not.toHaveBeenCalled();
+});
+
+it.each(["processing", "succeeded", "requires_action"])(
+  "refuses the deletion while a payment without an order is %s",
+  async (status) => {
+    const shop = cart({ pi_1: [status] });
+    await expect(shop.remove()).rejects.toMatchObject({
+      status: 409,
+      isPublic: true,
+    });
+    expect(shop.status("pi_1")).toBe("pending");
+  },
+);
 
 it("never closes a transaction that got its order meanwhile", async () => {
   const shop = cart({ pi_1: ["requires_payment_method"] });

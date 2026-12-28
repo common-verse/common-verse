@@ -211,6 +211,7 @@ export interface ShopSettings {
 
 /** Buyer-facing order states; the website translates them. */
 export type OrderLookupStatus =
+  | "payment_pending"
   | "payment_processing"
   | "paid"
   | "shipped"

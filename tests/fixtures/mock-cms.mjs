@@ -272,11 +272,16 @@ const lookupOrders = () => [
     .filter(
       (entry) =>
         entry.confirmed ||
+        emailIs(entry.body.customerEmail, "pending") ||
         stripeStatus(entry.body.customerEmail) === "processing",
     )
     .map((entry) => ({
       code: entry.orderCode,
-      status: entry.confirmed ? "paid" : "payment_processing",
+      status: entry.confirmed
+        ? "paid"
+        : emailIs(entry.body.customerEmail, "pending")
+          ? "payment_pending"
+          : "payment_processing",
       email: entry.body.customerEmail,
       createdAt: new Date().toISOString(),
       items: [{ product: 101, title: "Sei neben mir", quantity: 1 }],
@@ -338,7 +343,10 @@ async function handleShop(request, response, url) {
     if (body.customerEmail === "stock@example.org")
       return send(400, { message: {}, cause: { code: "OutOfStock" } });
     // The CMS refuses a second start while a payment of the cart runs, and a cart with an order.
-    if (body.customerEmail === "busy@example.org")
+    if (
+      body.customerEmail === "busy@example.org" ||
+      (cart.paymentIntentID && emailIs(body.customerEmail, "pending"))
+    )
       return send(409, { error: "payment_in_progress" });
     if (cart.purchasedAt || body.customerEmail === "ordered@example.org")
       return send(409, { error: "cart_completed" });

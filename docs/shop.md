@@ -80,7 +80,7 @@ for eight weeks.
    contact, the cart contents with prices and the order code in the httpOnly
    `poetry-checkout` cookie for a day and returns only the client secret. A retry
    with the same checkout key and contact (a declined card) reuses that
-   PaymentIntent.
+   PaymentIntent while Stripe says it can still be paid.
    Otherwise the CMS first cancels the cart's earlier PaymentIntents that are not
    paid yet (reason `abandoned`) and marks their transactions cancelled, so only
    the newest one can be paid. It refuses with `409 { "error": "payment_in_progress" }`
@@ -134,6 +134,10 @@ for eight weeks.
    Confirmation is idempotent and also accepts a transaction marked failed or
    processing once Stripe reports success (a declined card retried, a SEPA debit
    collected).
+
+A book, cart or transaction cannot be deleted while a payment for it is processing,
+paid without an order yet, or being approved at the buyer's bank: the order could not
+be created afterwards. Attempts nobody paid are cancelled at Stripe instead.
 
 Without JavaScript the form still posts to the page, which reports field errors;
 paying needs Stripe.js, so a quiet note says so and no payment starts.
@@ -203,19 +207,20 @@ for SEPA (the website keeps it in the checkout cookie), and copied to the order.
 `POST /api/orders/lookup` with `{ "code", "email" }` and the header
 `x-order-lookup-secret: $ORDER_LOOKUP_SECRET` returns the status buyers see:
 
-| `status`             | Shown as               | Source                      |
-| -------------------- | ---------------------- | --------------------------- |
-| `payment_processing` | Zahlung läuft          | transaction processing      |
-| `payment_failed`     | Zahlung fehlgeschlagen | transaction failed          |
-| `paid`               | Bezahlt, wird gepackt  | order Paid                  |
-| `shipped`            | Versendet              | order Shipped               |
-| `cancelled`          | Storniert              | order Cancelled or Refunded |
+| `status`             | Shown as                   | Source                                   |
+| -------------------- | -------------------------- | ---------------------------------------- |
+| `payment_pending`    | Deine Zahlung wird geprüft | transaction pending                      |
+| `payment_processing` | Zahlung läuft              | transaction processing                   |
+| `payment_failed`     | Zahlung fehlgeschlagen     | transaction failed, cancelled or expired |
+| `paid`               | Bezahlt, wird gepackt      | order Paid                               |
+| `shipped`            | Versendet                  | order Shipped                            |
+| `cancelled`          | Storniert                  | order Cancelled or Refunded              |
 
 The response holds `code`, `status`, `createdAt`, `items` (`product` ID, `title`,
 `quantity`), `amount` and `currency`, never name or address, and is not cached. The code is
 read case-insensitively without hyphens or spaces, with O, I and L read as 0, 1
-and 1; the email is trimmed and lowercased. A wrong code, wrong email, unpaid
-attempt or malformed request all get the same `404 { "error": "Not found" }`.
+and 1; the email is trimmed and lowercased. A wrong code, wrong email
+or malformed request all get the same `404 { "error": "Not found" }`.
 The endpoint reads orders with access control bypassed, so only the Astro server
 may call it; it has no rate limit of its own.
 
