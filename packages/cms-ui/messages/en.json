@@ -137,6 +137,7 @@
   "longitude": "Longitude",
   "place_search_prompt": "Type at least 3 characters",
   "place_no_results": "No places found",
+  "place_not_selected": "The typed text was not saved. Select a place from the list or on the map.",
   "location_map": "Location map",
   "place_map_failed": "Map unavailable. You can still search or enter coordinates.",
   "place_search_failed": "Place search unavailable. Try again or enter coordinates.",

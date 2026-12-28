@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from "vitest";
-import type { FieldHookArgs, TextField } from "payload";
+import type { CheckboxField, FieldHookArgs, TextField } from "payload";
 import { localeSlugField, slugify, validPublicSlug } from "./slug";
 import { message } from "@poetry/cms-ui";
 
@@ -39,6 +39,7 @@ describe("German/English slug field", () => {
   const field = localeSlugField("title");
   const findOne = vi.fn(async () => ({ _status: "published" }));
   const [de, en] = field.fields as TextField[];
+  const wasPublished = field.fields[2] as CheckboxField;
   type Slots = { slugDe?: string | null; slugEn?: string | null };
   // Runs both slot hooks on the same input, as Payload does for one save.
   const fill = async (args: Partial<FieldHookArgs>) => {
@@ -128,6 +129,40 @@ describe("German/English slug field", () => {
     ).toEqual(following);
   });
 
+  it("keeps the slugs of a record that was unpublished", async () => {
+    findOne.mockResolvedValue({ _status: "draft" });
+    const following = { slugDe: "ue", slugEn: "ue" };
+    expect(
+      await fill({
+        operation: "update",
+        originalDoc: { id: 7, title: "Ü", wasPublished: true, ...following },
+        data: { title: "Über den Fluss", ...following },
+      }),
+    ).toEqual(following);
+  });
+
+  it("remembers the first publish", async () => {
+    const remember = (
+      status: string,
+      originalDoc?: object,
+      stored = "draft",
+    ) => {
+      findOne.mockResolvedValue({ _status: stored });
+      return wasPublished.hooks!.beforeChange![0]({
+        collection: { slug: "events" },
+        data: { _status: status },
+        originalDoc,
+        req: { payload: { db: { findOne } } },
+      } as never);
+    };
+    expect(await remember("draft")).toBe(false);
+    expect(await remember("draft", { id: 7 })).toBe(false);
+    expect(await remember("published", { id: 7 })).toBe(true);
+    expect(await remember("draft", { id: 7, wasPublished: true })).toBe(true);
+    // Published before this field existed, and unpublished now.
+    expect(await remember("draft", { id: 7 }, "published")).toBe(true);
+  });
+
   it("keeps stored slugs that an update leaves out", async () => {
     expect(
       await fill({
@@ -205,7 +240,10 @@ describe("slugs of authors with a pseudonym", () => {
   const findOne = vi.fn(
     async (): Promise<Record<string, unknown>> => ({ _status: "published" }),
   );
-  const slots = localeSlugField("name", "pseudonym").fields as TextField[];
+  const slots = localeSlugField("name", "pseudonym").fields.slice(
+    0,
+    2,
+  ) as TextField[];
   const save = async (originalDoc: object | undefined, sent: object) => {
     const run = (slot: TextField) =>
       slot.hooks!.beforeValidate![0]({
@@ -245,6 +283,16 @@ describe("slugs of authors with a pseudonym", () => {
     expect(
       await save(mira, { ...mira, pseudonym: "Nacht", slugDe: "falke" }),
     ).toEqual(["falke", "falke"]);
+  });
+
+  it("replace once public ones of an unpublished author too", async () => {
+    findOne.mockResolvedValueOnce({ _status: "draft" });
+    findOne.mockResolvedValueOnce({ _status: "draft" });
+    const stored = { ...mira, wasPublished: true };
+    expect(await save(stored, { ...stored, pseudonym: "Nacht" })).toEqual([
+      "nacht",
+      "nacht",
+    ]);
   });
 
   it("stay once the pseudonym is public, also when an update leaves it out", async () => {

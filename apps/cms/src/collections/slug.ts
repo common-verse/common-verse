@@ -1,5 +1,6 @@
 import { label, message } from "@poetry/cms-ui";
 import type {
+  CheckboxField,
   CollectionSlug,
   FieldHook,
   RowField,
@@ -60,30 +61,56 @@ const slugTitle = (data: Data, source: Source, locale: string | undefined) =>
   (locale === "de" ? data?.[source.field] : undefined);
 
 // Draft saves only write versions; the main row changes on publish, so its status tells.
+const storedRow = (
+  { collection, originalDoc, req }: Parameters<FieldHook>[0],
+  preferred?: string,
+) =>
+  collection && originalDoc?.id
+    ? req.payload.db.findOne<{
+        id: number;
+        _status?: string;
+        [field: string]: unknown;
+      }>({
+        collection: collection.slug,
+        where: { id: { equals: originalDoc.id } },
+        select: { _status: true, ...(preferred ? { [preferred]: true } : {}) },
+        req,
+      })
+    : null;
+
 // A newly filled preferred field takes over a public slug too, because that slug may
 // hold what the field replaces, such as the real name behind a pseudonym.
-const slugFollows = async (
-  { collection, data, originalDoc, req }: Parameters<FieldHook>[0],
-  source: Source,
-) => {
+const slugFollows = async (args: Parameters<FieldHook>[0], source: Source) => {
+  const { collection, data, originalDoc } = args;
   if (!collection?.versions?.drafts || !originalDoc?.id) return false;
-  const stored = await req.payload.db.findOne<{
-    id: number;
-    _status?: string;
-    [field: string]: unknown;
-  }>({
-    collection: collection.slug,
-    where: { id: { equals: originalDoc.id } },
-    select: {
-      _status: true,
-      ...(source.preferred ? { [source.preferred]: true } : {}),
-    },
-    req,
-  });
+  const stored = await storedRow(args, source.preferred);
   return (
-    stored?._status !== "published" ||
-    Boolean(preferredTitle(data, source) && !preferredTitle(stored, source))
+    (!originalDoc.wasPublished && stored?._status !== "published") ||
+    Boolean(
+      preferredTitle(data, source) &&
+        !preferredTitle(stored ?? undefined, source),
+    )
   );
+};
+
+/**
+ * Remembers the first publish: unpublishing resets the record's status and overwrites the
+ * published version, but links to its public address are still out there.
+ */
+const wasPublished: CheckboxField = {
+  name: "wasPublished",
+  type: "checkbox",
+  access: { create: () => false, update: () => false },
+  admin: { hidden: true },
+  hooks: {
+    beforeChange: [
+      async (args) =>
+        Boolean(args.originalDoc?.wasPublished) ||
+        args.data?._status === "published" ||
+        (await storedRow(args))?._status === "published",
+    ],
+    beforeDuplicate: [() => false],
+  },
 };
 
 const pick = (data: Data, field: string | undefined) =>
@@ -173,5 +200,6 @@ export const localeSlugField = (
   fields: [
     slot("slugDe", { field, preferred }),
     slot("slugEn", { field, preferred }),
+    wasPublished,
   ],
 });

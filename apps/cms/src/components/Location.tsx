@@ -255,6 +255,14 @@ export function Location({
     }
   }
 
+  // Typed text is only a search. Without a selection, the field must show what will be saved.
+  function leave() {
+    if (query === null) return;
+    if (!query.trim()) return select(null);
+    setQuery(null);
+    setError(m("place_not_selected"));
+  }
+
   function openBookmark() {
     if (
       bookmarks &&
@@ -302,6 +310,7 @@ export function Location({
         }}
         onSelect={select}
         onClear={() => select(null)}
+        onLeave={leave}
         selection={value ? { ...value, alias: selectedBookmark?.alias } : null}
         editing={query !== null}
         bookmarked={Boolean(selectedBookmark)}

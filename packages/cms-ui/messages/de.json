@@ -137,6 +137,7 @@
   "longitude": "Längengrad",
   "place_search_prompt": "Mindestens 3 Zeichen eingeben",
   "place_no_results": "Keine Orte gefunden",
+  "place_not_selected": "Der eingegebene Text wurde nicht übernommen. Bitte wähle einen Ort aus der Liste oder auf der Karte.",
   "location_map": "Karte des Veranstaltungsorts",
   "place_map_failed": "Karte nicht verfügbar. Suche und Koordinateneingabe sind weiterhin möglich.",
   "place_search_failed": "Ortssuche nicht verfügbar. Erneut versuchen oder Koordinaten eingeben.",
