@@ -1,4 +1,5 @@
 import { ContentText as ContentText_6c61b22d6f594f71ca4bd0b8193e3f5d } from '../../../components/ContentField'
+import { SlugField as SlugField_5577208c0cc44c1a87dc09f05f5e958b } from '../../../components/SlugField'
 import { ContentTextarea as ContentTextarea_6c61b22d6f594f71ca4bd0b8193e3f5d } from '../../../components/ContentField'
 import { RscEntryLexicalCell as RscEntryLexicalCell_44fe37237e0ebf4470c9990d8cb7b07e } from '@payloadcms/richtext-lexical/rsc'
 import { RscEntryLexicalField as RscEntryLexicalField_44fe37237e0ebf4470c9990d8cb7b07e } from '@payloadcms/richtext-lexical/rsc'
@@ -13,7 +14,6 @@ import { ItalicFeatureClient as ItalicFeatureClient_e70f5e05f09f93e00b997edb1ef0
 import { HeadingFeatureClient as HeadingFeatureClient_e70f5e05f09f93e00b997edb1ef0c864 } from '@payloadcms/richtext-lexical/client'
 import { ParagraphFeatureClient as ParagraphFeatureClient_e70f5e05f09f93e00b997edb1ef0c864 } from '@payloadcms/richtext-lexical/client'
 import { CollectionLabels as CollectionLabels_c893afbc86a6beaa837b662ee93bcb60 } from '../../../components/CollectionLabels'
-import { SlugField as SlugField_5577208c0cc44c1a87dc09f05f5e958b } from '../../../components/SlugField'
 import { LocationField as LocationField_a7abfb4442f001086aefc41caa86c17c } from '../../../components/LocationField'
 import { UploadFeatureClient as UploadFeatureClient_e70f5e05f09f93e00b997edb1ef0c864 } from '@payloadcms/richtext-lexical/client'
 import { HorizontalRuleFeatureClient as HorizontalRuleFeatureClient_e70f5e05f09f93e00b997edb1ef0c864 } from '@payloadcms/richtext-lexical/client'
@@ -27,7 +27,6 @@ import { LocationAliasLabel as LocationAliasLabel_a7abfb4442f001086aefc41caa86c1
 import { TranslatorsField as TranslatorsField_6c61b22d6f594f71ca4bd0b8193e3f5d } from '../../../components/ContentField'
 import { CityField as CityField_b204cf7994a1a2d7653fb8f8c2d98114 } from '../../../components/CityField'
 import { RoleField as RoleField_f96784b8b8f3c6be62056c5b6c5bfa8d } from '../../../components/RoleField'
-import { SlugField as SlugField_2b8867833a34864a02ddf429b0728a40 } from '@payloadcms/next/client'
 import { PriceCell as PriceCell_e27bf7b8cc50640dcdd584767b8eac3c } from '@payloadcms/plugin-ecommerce/client'
 import { PriceInput as PriceInput_b91672ccd6e8b071c11142ab941fedfb } from '@payloadcms/plugin-ecommerce/rsc'
 import { Nav as Nav_0def0093354eba26caa57440017abaea } from '../../../components/Nav'
@@ -36,6 +35,7 @@ import { CollectionCards as CollectionCards_f9c02e79a4aed9a3924487c0cd4cafb1 } f
 /** @type import('payload').ImportMap */
 export const importMap = {
   "./components/ContentField#ContentText": ContentText_6c61b22d6f594f71ca4bd0b8193e3f5d,
+  "./components/SlugField#SlugField": SlugField_5577208c0cc44c1a87dc09f05f5e958b,
   "./components/ContentField#ContentTextarea": ContentTextarea_6c61b22d6f594f71ca4bd0b8193e3f5d,
   "@payloadcms/richtext-lexical/rsc#RscEntryLexicalCell": RscEntryLexicalCell_44fe37237e0ebf4470c9990d8cb7b07e,
   "@payloadcms/richtext-lexical/rsc#RscEntryLexicalField": RscEntryLexicalField_44fe37237e0ebf4470c9990d8cb7b07e,
@@ -50,7 +50,6 @@ export const importMap = {
   "@payloadcms/richtext-lexical/client#HeadingFeatureClient": HeadingFeatureClient_e70f5e05f09f93e00b997edb1ef0c864,
   "@payloadcms/richtext-lexical/client#ParagraphFeatureClient": ParagraphFeatureClient_e70f5e05f09f93e00b997edb1ef0c864,
   "./components/CollectionLabels#CollectionLabels": CollectionLabels_c893afbc86a6beaa837b662ee93bcb60,
-  "./components/SlugField#SlugField": SlugField_5577208c0cc44c1a87dc09f05f5e958b,
   "./components/LocationField#LocationField": LocationField_a7abfb4442f001086aefc41caa86c17c,
   "@payloadcms/richtext-lexical/client#UploadFeatureClient": UploadFeatureClient_e70f5e05f09f93e00b997edb1ef0c864,
   "@payloadcms/richtext-lexical/client#HorizontalRuleFeatureClient": HorizontalRuleFeatureClient_e70f5e05f09f93e00b997edb1ef0c864,
@@ -64,7 +63,6 @@ export const importMap = {
   "./components/ContentField#TranslatorsField": TranslatorsField_6c61b22d6f594f71ca4bd0b8193e3f5d,
   "./components/CityField#CityField": CityField_b204cf7994a1a2d7653fb8f8c2d98114,
   "./components/RoleField#RoleField": RoleField_f96784b8b8f3c6be62056c5b6c5bfa8d,
-  "@payloadcms/next/client#SlugField": SlugField_2b8867833a34864a02ddf429b0728a40,
   "@payloadcms/plugin-ecommerce/client#PriceCell": PriceCell_e27bf7b8cc50640dcdd584767b8eac3c,
   "@payloadcms/plugin-ecommerce/rsc#PriceInput": PriceInput_b91672ccd6e8b071c11142ab941fedfb,
   "./components/Nav#Nav": Nav_0def0093354eba26caa57440017abaea,

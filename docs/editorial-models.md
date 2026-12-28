@@ -12,10 +12,12 @@ stay optional. Translators are authors chosen, or created on the spot, per
 translation; the poem page names them with that translation only.
 The text is plain text with its line breaks. The year written is optional (four
 digits); the snippet is optional, and cards fall back to the first four lines.
-The slug is linked to the title and follows it each time the editor leaves it, also after
+The slug field is locked and follows the title each time the editor leaves it, also after
 publishing: the German slug the German title, the English slug the English title, or the
-German slug until there is one. Unlinking keeps a slug written by hand; linking it
+German slug until there is one. Unlocking keeps a slug written by hand; locking it
 makes the slug from the title again. The other languages show the English slug read-only.
+Articles and products use the same field for their single slug: an article's comes from
+the German title and is read-only in the other languages, a product's from its one title.
 Titles without Latin letters need a slug written by hand. Untranslated fields come back empty (no fallback); the website reads
 the original with a second request in the original locale. Never require one
 translation per site locale. Keep shared facts such as dates, media relationships, and IDs
@@ -60,11 +62,7 @@ and the planned contributor workflow.
 
 Events contain a localized title, required description, required registration link,
 required cover image, one date/time (`startDate`), required map-based location,
-and required localized Lexical content. Payload’s native `slugField()` creates the
-stored `slug` text field from `title`, with its standard lock and regeneration
-controls. Its native `generateSlug` checkbox owns automatic generation, including
-draft autosaves; there is no custom event slug hook, transliteration, or collision
-suffixing. Drafts and authorized previews remain supported.
+and required localized Lexical content. Drafts and authorized previews remain supported.
 There are no event subtypes, prices, end dates, or separate SEO fields. Public
 metadata derives from the title, description, and cover image. Upcoming events remain active through their date in Europe/Berlin; the time tells visitors when the event starts.
 

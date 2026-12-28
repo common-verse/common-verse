@@ -29,6 +29,7 @@ vi.mock("react", async (original) => ({
   },
 }));
 vi.mock("@payloadcms/ui", () => ({
+  Button: vi.fn(),
   FieldError: vi.fn(),
   FieldLabel: vi.fn(),
   TextInput: vi.fn(),
@@ -46,7 +47,10 @@ vi.mock("@payloadcms/ui", () => ({
       ),
     ]),
   useLocale: () => ({ code: harness.code }),
-  useTranslation: () => ({ i18n: { language: "de" } }),
+  useTranslation: () => ({
+    i18n: { language: "de" },
+    t: (key: string) => key,
+  }),
 }));
 import { SlugField } from "./SlugField";
 
@@ -57,21 +61,24 @@ class Input {
 const open = (code: string, values: Values, error = "") =>
   Object.assign(harness, { code, values, error, state: [] });
 
-const render = (path: "slugDe" | "slugEn", preferred?: string) => {
+type Path = "slug" | "slugDe" | "slugEn";
+
+const render = (path: Path, preferred?: string, unlocalized = false) => {
   harness.slot = 0;
-  const props = { path, source: "title", preferred } as never;
+  const props = { path, source: "title", preferred, unlocalized } as never;
   return SlugField(props) as ReactElement<Record<string, any>> | null;
 };
 
 const type = (
-  path: "slugDe" | "slugEn",
+  path: Path,
   field: string,
   value: string,
   preferred?: string,
+  unlocalized = false,
 ) => {
-  render(path, preferred);
+  render(path, preferred, unlocalized);
   harness.values[field] = value;
-  render(path, preferred);
+  render(path, preferred, unlocalized);
   let leave = (_event: unknown) => {};
   vi.stubGlobal("document", {
     addEventListener: (_name: string, listener: typeof leave) => {
@@ -94,7 +101,7 @@ const river = {
   slugEn: "reading-by-the-river",
 };
 
-it("makes the linked slug from its own language's title when the title is left", () => {
+it("makes the locked slug from its own language's title when the title is left", () => {
   open("de", { ...river });
   expect(render("slugDe")?.props.readOnly).toBe(true);
   type("slugDe", "title", "Lesung im Hafen");
@@ -114,7 +121,7 @@ it("carries the German slug along while English has none of its own", () => {
   expect(harness.values).toMatchObject({ slugDe: "lesung", slugEn: "reading" });
 });
 
-it("keeps a slug written by hand until it is linked again", () => {
+it("keeps a slug written by hand until it is locked again", () => {
   open("de", { ...river, slugDe: "hafenlesung" });
   expect(render("slugDe")?.props.readOnly).toBe(false);
   type("slugDe", "title", "Lesung im Hafen");
@@ -155,4 +162,28 @@ it("makes both slugs from a changed pseudonym", () => {
     slugDe: "tagfalter",
     slugEn: "tagfalter",
   });
+});
+
+it("makes a single slug from the German title, or from any while it is missing", () => {
+  open("de", { title: "Lesung", slug: "lesung" });
+  type("slug", "title", "Lesung im Hafen");
+  expect(harness.values).toEqual({
+    title: "Lesung im Hafen",
+    slug: "lesung-im-hafen",
+  });
+
+  open("en", { title: "", slug: "" });
+  type("slug", "title", "Reading");
+  expect(harness.values.slug).toBe("reading");
+  type("slug", "title", "Harbour reading");
+  expect(harness.values.slug).toBe("reading");
+  expect(render("slug")?.props.readOnly).toBe(true);
+  expect(render("slug")?.props.AfterInput).toBeUndefined();
+});
+
+it("makes a single slug in every language from an unlocalized title", () => {
+  open("en", { title: "Ankommen", slug: "ankommen" });
+  type("slug", "title", "Bleiben", undefined, true);
+  expect(harness.values.slug).toBe("bleiben");
+  expect(render("slug", undefined, true)?.props.AfterInput).toBeDefined();
 });

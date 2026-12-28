@@ -23,6 +23,20 @@ export const validPublicSlug: TextFieldSingleValidation = async (
   return message("slug_format", options.req.i18n.language);
 };
 
+const slugInput = (clientProps: {
+  source: string;
+  preferred?: string;
+  unlocalized?: boolean;
+}) => ({
+  components: {
+    Field: { path: "./components/SlugField#SlugField", clientProps },
+  },
+});
+
+/** The admin input of a record with one `slug` for all languages, made from its title. */
+export const singleSlugAdmin = (options: { unlocalized?: boolean } = {}) =>
+  slugInput({ source: "title", ...options });
+
 type Slot = "slugDe" | "slugEn";
 type Slugs = Partial<Record<Slot, string | null>>;
 
@@ -167,14 +181,7 @@ const slot = (name: Slot, source: Source): TextField => {
     name,
     type: "text",
     label: label(key),
-    admin: {
-      components: {
-        Field: {
-          path: "./components/SlugField#SlugField",
-          clientProps: { source: source.field, preferred: source.preferred },
-        },
-      },
-    },
+    admin: slugInput({ source: source.field, preferred: source.preferred }),
     unique: true,
     index: true,
     hooks: { beforeValidate: [resolve(name, source)] },
@@ -210,7 +217,7 @@ const slot = (name: Slot, source: Source): TextField => {
  * Not a `slug: { de, en }` group: Payload reads `slug.de` in a query as a locale suffix.
  * Empty slots are filled on save: German from the German `source`, English from German.
  * Until the first publish, slots not edited by hand follow the German title. In the admin,
- * `SlugField` keeps each linked slot on its own language's title, also after that.
+ * `SlugField` keeps each locked slot on its own language's title, also after that.
  * A filled `preferred` field, such as a pseudonym, names both slots instead of `field`.
  */
 export const localeSlugField = (

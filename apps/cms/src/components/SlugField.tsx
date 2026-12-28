@@ -1,6 +1,7 @@
 "use client";
 
 import {
+  Button,
   FieldError,
   FieldLabel,
   TextInput,
@@ -20,39 +21,53 @@ interface Props extends TextFieldClientProps {
   source: string;
   /** An unlocalized field that names it instead when filled, such as a pseudonym. */
   preferred?: string;
+  /** The source has one value for all languages, so it names the slug in each of them. */
+  unlocalized?: boolean;
 }
 
 /**
  * One slug per language: German owns `slugDe`, English owns `slugEn`, and every other language
- * shows the English one read-only. Linked, the slug follows the title each time the editor
- * leaves it, even once public, because old links forward. Unlinked, it is written by hand.
- * The link is not stored: a slug that its title would not make opens unlinked.
+ * shows the English one read-only. A record with a single `slug` takes it from the German title
+ * and shows it read-only in the other languages. Locked, the slug follows the title each time the editor
+ * leaves it, even once public, because old links forward. Unlocked, it is written by hand.
+ * The lock is not stored: a slug that its title would not make opens unlocked.
+ * It looks like Payload's own slug field.
  */
-export function SlugField({ path, readOnly, source, preferred }: Props) {
-  const { i18n } = useTranslation();
+export function SlugField({
+  path,
+  readOnly,
+  source,
+  preferred,
+  unlocalized,
+}: Props) {
+  const single = path === "slug";
+  const { i18n, t } = useTranslation();
   const { code } = useLocale();
   const { value, setValue, showError, disabled } = useField<string>({ path });
-  const { setValue: setSlugEn } = useField<string>({ path: "slugEn" });
+  const { setValue: setSlugEn } = useField<string>({
+    path: single ? path : "slugEn",
+  });
   const [title, name, slugDe, slugEn] = useFormFields(([fields]) =>
     [source, preferred, "slugDe", "slugEn"].map((field) =>
       String((field && fields[field]?.value) || "").trim(),
     ),
   );
 
-  const german = path === "slugDe";
-  const own = code === (german ? "de" : "en");
+  const german = path !== "slugEn";
+  const own = unlocalized || code === (german ? "de" : "en");
   const fixed = Boolean(readOnly || disabled);
-  // Another language's title cannot name this slug, but a pseudonym counts for all.
-  const generated = slugify(name || (own ? title : ""));
+  // Another language's title cannot name this slug, unless a single slug is still missing.
+  // A pseudonym counts for all.
+  const generated = slugify(name || (own || (single && !value) ? title : ""));
   // Saving fills an empty English slug from the German one, so nobody wrote it by hand.
-  const borrowed = slugEn === slugDe;
+  const borrowed = !single && slugEn === slugDe;
 
-  const [unlinked, setUnlinked] = useState(
+  const [unlocked, setUnlocked] = useState(
     () => own && Boolean(value) && value !== generated && (german || !borrowed),
   );
   const [followed, setFollowed] = useState(generated);
   // An error blocks publishing in every language, so it can be fixed in every language.
-  const editable = !fixed && (unlinked || showError);
+  const editable = !fixed && (unlocked || showError);
 
   const change = (next: string) => {
     setValue(next);
@@ -67,9 +82,9 @@ export function SlugField({ path, readOnly, source, preferred }: Props) {
           ? target.name
           : "";
       if (!left || (left !== source && left !== preferred)) return;
-      if (fixed || unlinked) return;
+      if (fixed || unlocked) return;
       if (!generated || generated === value) return;
-      if (!own && value !== followed) return;
+      if (!own && value && value !== followed) return;
       setFollowed(generated);
       change(generated);
     };
@@ -77,15 +92,14 @@ export function SlugField({ path, readOnly, source, preferred }: Props) {
     return () => document.removeEventListener("focusout", leave);
   });
 
-  if (german === (code !== "de") && !editable) return null;
+  if (!single && german === (code !== "de") && !editable) return null;
 
   const text = (key: Parameters<typeof message>[0]) =>
     message(key, i18n.language);
   const toggle = () => {
-    setUnlinked(!editable);
+    setUnlocked(!editable);
     if (editable && generated) change(generated);
   };
-  const linkLabel = text(editable ? "slug_link" : "slug_unlink");
 
   return (
     <TextInput
@@ -93,7 +107,7 @@ export function SlugField({ path, readOnly, source, preferred }: Props) {
       value={value ?? ""}
       onChange={(event: React.ChangeEvent<HTMLInputElement>) => {
         // Stays editable when the error it was opened for goes away while typing.
-        setUnlinked(true);
+        setUnlocked(true);
         change(event.target.value);
       }}
       readOnly={!editable}
@@ -102,45 +116,22 @@ export function SlugField({ path, readOnly, source, preferred }: Props) {
       Label={
         <FieldLabel
           path={path}
-          label={text(own ? "slug" : german ? "slug_de" : "slug_en")}
+          label={text(own || single ? "slug" : german ? "slug_de" : "slug_en")}
         />
       }
       Error={<FieldError path={path} showError={showError} />}
       AfterInput={
         own && !fixed ? (
-          <button
-            type="button"
-            className={styles.link}
-            aria-label={linkLabel}
-            title={linkLabel}
+          <Button
+            buttonStyle="none"
+            className={styles.lock}
+            margin={false}
             onClick={toggle}
           >
-            <LinkIcon broken={editable} />
-          </button>
+            {t(editable ? "general:lock" : "general:unlock")}
+          </Button>
         ) : undefined
       }
     />
   );
 }
-
-/** Payload's link icon, and the same link broken, which Payload lacks. */
-const LinkIcon = ({ broken }: { broken: boolean }) => (
-  <svg
-    aria-hidden="true"
-    width="20"
-    height="20"
-    viewBox="0 0 20 20"
-    fill="none"
-    stroke="currentColor"
-    strokeLinecap="round"
-    strokeLinejoin="round"
-  >
-    <path
-      d={
-        broken
-          ? "M7 13.33H5.67a3.33 3.33 0 0 1 0-6.66H7m6 0h1.33a3.33 3.33 0 0 1 0 6.66H13M10 3.5v2M7 4l.8 1.5M13 4l-.8 1.5M10 14.5v2M7.8 14.5 7 16m5.2-1.5L13 16"
-          : "M8 13.33H6.67a3.33 3.33 0 0 1 0-6.66H8m4 0h1.33a3.33 3.33 0 0 1 0 6.66H12M7.33 10h5.34"
-      }
-    />
-  </svg>
-);
