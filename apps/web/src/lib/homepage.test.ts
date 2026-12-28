@@ -6,6 +6,7 @@ import {
   upcomingEvents,
   sectionItems,
   featuredItem,
+  featuresPastEvent,
 } from "./homepage";
 
 const event = (
@@ -107,6 +108,20 @@ describe("composed homepage content", () => {
         (item) => item.id,
       ),
     ).toEqual([1, 2]);
+  });
+  it("drops a featured event once its day in Berlin is over", () => {
+    const section = (value: Event | number) => ({
+      blockType: "featured" as const,
+      item: { relationTo: "events" as const, value },
+    });
+    const workshop = section(event(1, "2026-11-01T09:00:00Z"));
+    expect(featuresPastEvent(workshop, new Date("2026-11-01T22:59:00Z"))).toBe(
+      false,
+    );
+    expect(featuresPastEvent(workshop, new Date("2026-11-01T23:00:00Z"))).toBe(
+      true,
+    );
+    expect(featuresPastEvent(section(1))).toBe(false);
   });
   it("features populated records only and protects drafts while allowing authorized preview", () => {
     const section = {

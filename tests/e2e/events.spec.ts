@@ -93,6 +93,14 @@ test("event details render the current fields and rich text", async ({
   await expect(page.locator(".prose p")).toBeVisible();
 });
 
+test("a past event offers no registration", async ({ page }) => {
+  await page.goto("/en/events/past");
+  await expect(page.locator("aside time")).toBeVisible();
+  await expect(
+    page.getByRole("link", { name: "Register now", exact: true }),
+  ).toHaveCount(0);
+});
+
 test("unsafe registration links are omitted", async ({ page }) => {
   await page.goto("/en/events/unsafe-registration");
   await expect(page.getByRole("heading", { level: 1 })).toBeVisible();

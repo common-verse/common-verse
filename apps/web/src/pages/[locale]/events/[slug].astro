@@ -1,6 +1,6 @@
 ---
 import { Fact, Facts } from '$lib/components/ui/facts'
-import { formatEventDate, formatEventTime } from '$lib/event-date'
+import { formatEventDate, formatEventTime, isPastEvent } from '$lib/event-date'
 import { locationText } from "../../../lib/location"
 import { richTextHTML } from '../../../lib/rich-text'
 import { Heading } from '$lib/components/ui/heading'
@@ -43,7 +43,7 @@ const structuredData = {
   eventStatus: 'https://schema.org/EventScheduled',
 }
 const html = richTextHTML(event.content, cmsUrl)
-const registrationUrl = registrationHref(event.registrationUrl, locale)
+const registrationUrl = isPastEvent(event.startDate) ? undefined : registrationHref(event.registrationUrl, locale)
 const credit = mediaCredit(eventMedia?.credit)
 const alternateLocales = await getEventLocales(event, preview ? suppliedSecret : undefined)
 const localePath = (target: Locale) => recordPath('events', event, target, alternateLocales)

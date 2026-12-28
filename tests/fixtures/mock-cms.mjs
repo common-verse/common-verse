@@ -112,6 +112,18 @@ function homepage(locale, preview) {
     {
       blockType: "featured",
       enabled: true,
+      heading: "Featured past event",
+      item: {
+        relationTo: "events",
+        value: {
+          ...event(locale, false),
+          startDate: new Date(Date.now() - 7 * 86_400_000).toISOString(),
+        },
+      },
+    },
+    {
+      blockType: "featured",
+      enabled: true,
       heading: "Featured poetry",
       item: { relationTo: "poems", value: homepagePoem(201, locale) },
     },
@@ -982,6 +994,8 @@ const server = http.createServer((request, response) => {
       });
       document.title = `Reading ${locale}`;
     }
+    if (requestedSlug === "past")
+      document.startDate = new Date(Date.now() - 7 * 86_400_000).toISOString();
     if (requestedSlug === "bare-registration")
       document.registrationUrl = " google.de ";
     if (requestedSlug === "unsafe-registration")

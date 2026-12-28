@@ -18,12 +18,14 @@ content and UI remain supported. Custom editor labels use the CMS UI catalog des
 ## Editorial controls
 
 - **Hero:** choose a poem, workshop/event, or project announcement.
+  An event disappears once its day is over; the headline stays.
   The headline and short introduction are translated independently. Poems keep
   their original language and show a translation only when one actually exists.
 - **Featured:** add a promotion anywhere in the section order. Choose a poem,
   author, or event/workshop, then give the section a translated title and short
   introduction. The selected record supplies its own content and destination;
-  editing that record updates the promotion too. A poem shows as a poem card, an
+  editing that record updates the promotion too. The section disappears once
+  its event's day is over. A poem shows as a poem card, an
   author as an author card with their biography. Articles are available in their
   own collection and public archive.
 - **Mission:** the project introduction. Edit its heading, text, image, link,

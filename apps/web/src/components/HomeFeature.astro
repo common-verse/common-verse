@@ -10,10 +10,11 @@ import { Link } from '$lib/components/ui/link'
 import type { Homepage } from '@poetry/types'
 import { safeHref } from '../lib/homepage'
 import EditorialImage from './EditorialImage.astro'
+import { isPastEvent } from '../lib/event-date'
 import * as m from '../paraglide/messages.js'
 interface Props { feature?: Homepage['feature']; poem?: PoemTeaser; locale: Locale; preview?: boolean }
 const { feature, poem, locale, preview = false } = Astro.props
-const event = feature?.kind === 'event' && typeof feature.event === 'object' && (preview || feature.event?._status !== 'draft') && feature.event?.title ? feature.event : null
+const event = feature?.kind === 'event' && typeof feature.event === 'object' && (preview || feature.event?._status !== 'draft') && feature.event?.title && !isPastEvent(feature.event.startDate) ? feature.event : null
 const announcement = feature?.kind === 'announcement' && feature.announcement?.title ? feature.announcement : null
 const announcementHref = announcement?.linkLabel ? safeHref(announcement.linkUrl, locale) : undefined
 const o = { locale }

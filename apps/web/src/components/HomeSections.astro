@@ -8,7 +8,7 @@ import { localizedPath, type Locale } from '@poetry/i18n'
 import type { Author, HomepageSection, Poem, Event } from '@poetry/types'
 import type { AuthorCardData } from '../lib/cms'
 import type { PoemTeaser } from '../lib/poems'
-import { mediaObject, safeHref, upcomingEvents, sectionItems, featuredItem } from '../lib/homepage'
+import { featuresPastEvent, mediaObject, safeHref, upcomingEvents, sectionItems, featuredItem } from '../lib/homepage'
 import EditorialImage from './EditorialImage.astro'
 import FeaturedContent from './FeaturedContent.astro'
 import Carousel from './Carousel.astro'
@@ -29,7 +29,7 @@ const o = { locale }
 // Neighbours differ in colour, also where the end of the row meets its beginning.
 const avatarTone = (index: number, count: number) => `avatar-tone-${index && index === count - 1 && count % 3 === 1 ? 2 : (index % 3) + 1}`
 ---
-{sections.filter((section) => section.blockType === 'introduction' || section.enabled !== false).map((section, index) => {
+{sections.filter((section) => section.blockType === 'introduction' || (section.enabled !== false && !featuresPastEvent(section))).map((section, index) => {
   const id = section.blockType === 'events' ? (sections.findIndex((entry) => entry.blockType === 'events' && entry.enabled !== false) === sections.indexOf(section) ? 'upcoming' : `upcoming-${index}`) : `home-${section.blockType}-${index}`
   const headingId = `${id}-heading`
   const selectedAuthors = sectionItems(recentAuthors, section.authors, section.selectionMode, preview).flatMap((author) => cards.get(author.id) ?? [])
