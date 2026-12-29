@@ -30,15 +30,14 @@ are shared writer profiles, independent of CMS user accounts. Their related poem
 are shown through Payload’s native join field in the admin. Fixed shared pages do
 not need a byline; events describe activities rather than authored texts.
 
-Keep Payload’s native dashboard and cards. Organize the editorial sidebar as
-Content (Articles, Events, Locations, Poems, Authors, Cities), Media (Images & Files), Administration (Users),
-Pages (Home, Events page, Overview page images, About, Contact, Privacy, Legal Notice, Terms of sale), then Shop
-(Products, Orders, Shop settings). Collection IDs, route identities and labels use the same editorial names, including `locations`.
+Keep Payload’s native dashboard cards. The sidebar and the dashboard share one order
+(`src/components/Nav.tsx`):
+Content (Articles, Events, Locations, Poems, Authors, Cities), Media (Images & Files), Pages (Home, Poems, Authors, Events, Articles, Shop, About, Contact, Privacy, Legal Notice, Terms of sale), Shop
+(Products, Orders, Shop settings), then Administration (Users, API keys) at the very bottom. Collection IDs, route identities and labels use the same editorial names, including `locations`.
 
-Home, the Events page, About, Contact, Privacy, Legal Notice, and Terms of sale & withdrawal are fixed Payload globals. Event,
+Home, the five overview pages, About, Contact, Privacy, Legal Notice, and Terms of sale & withdrawal are fixed Payload globals. Event,
 author, and poem detail pages come from their collections. Articles are an MVP collection with localized native rich text, drafts, preview
-and public article routes. Do not add arbitrary pages. The legacy `pages` collection remains
-hidden to preserve existing records and is not used by public routing or seeding.
+and public article routes. Do not add arbitrary pages.
 
 Authors have a localized name, written once in German in Latin script. Publishing requires the German name. The CMS returns stored
 values only; the website shows the German name (marked `lang="de"`) in locales
@@ -66,24 +65,28 @@ and required localized Lexical content. Drafts and authorized previews remain su
 There are no event subtypes, prices, end dates, or separate SEO fields. Public
 metadata derives from the title, description, and cover image. Upcoming events remain active through their date in Europe/Berlin; the time tells visitors when the event starts.
 
-The Events page has its own global under **Pages → Events page**, separate from
+The Events page has its own global under **Pages → Events**, separate from
 the Events collection. Editors can translate its heading and introduction and
 select a primary featured event and up to four additional events in display order. With no eligible selection, the nearest
 upcoming published event is featured automatically. Past events, drafts, and
 events without a title in the current language cannot be featured. Featured events
 are shown once in a manually browsed, non-rotating feature beside the main page heading and introduction, above the remaining chronological programme. Featured events use an image and compact caption, separate from the list layout. The list uses text-only date and title columns; event images appear only in the featured section of the programme page. On compact screens, dates stack above the event text. Only events today or tomorrow receive a relative-day badge. A collapsed archive
 shows past events newest first. The page supports drafts and authorized Live
-Preview; missing introduction translations use UI copy in the visitor’s language,
-never another language’s editorial text.
+Preview; a missing introduction translation is left out, never replaced by
+another language’s editorial text.
 
-**Pages → Overview page images** holds one optional picture each for the poems
-and authors overview; the shop has none. It appears beside the page's introduction, or below it
-on small screens; without a picture the introduction stands alone. The introductions
-themselves are interface text. An author's biography is rich text with the same editor
+Every overview has its own global under **Pages**: Poems, Authors, Events, Articles and
+Shop (`apps/cms/src/globals/OverviewPages.ts`). Each holds a localized heading (up to
+80 characters) and introduction (up to 180), with drafts and authorized Live Preview. All
+except the Events page also hold one optional picture; it appears beside the introduction,
+or below it on small screens. Without a heading the page uses its menu name, without an
+introduction it shows none and metadata uses the site description.
+
+An author's biography is rich text with the same editor
 as event content; an opening paragraph is set larger. The poem page, the homepage and
 metadata use its first paragraph as plain text.
 
-Event titles have an 80-character maximum and descriptions a 160-character maximum, enforced by Payload’s native validation with translated editor guidance. Events-page headings allow 80 characters and introductions 180. The content
+Event titles have an 80-character maximum and descriptions a 160-character maximum, enforced by Payload’s native validation with translated editor guidance. The content
 editor supports headings, lists, quotes, alignment, indentation, emphasis, links,
 separators, and Media images with alternative text and credits. Articles retain
 their simpler toolbar. The location is a structured address/coordinate snapshot.
@@ -150,5 +153,4 @@ poets are authors with published poems, not a separate account or collection.
 Homepage author sections and relationship fields use `authors` too.
 
 Collection slugs and block identifiers are stable data contracts. Public path
-segments belong to [routing](routing.md), not UI translations. Historical
-migrations retain the names of the schema they originally created.
+segments belong to [routing](routing.md), not UI translations.

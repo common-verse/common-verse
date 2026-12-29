@@ -17,7 +17,7 @@ examples from `scripts/seed/showcase/`:
   authors of the set as well
 - 12 events that name their authors and poems, dated November 2026 to June 2027
 - 4 articles that link to authors, poems and events
-- the homepage, the events page and the pictures of the poems and authors overviews
+- the homepage, the headings and introductions of all overview pages, and the pictures of the poems and authors overviews
 
 **The people, poems, events and quotes are invented, and all pictures are made with AI.**
 Each picture says so in its credit, and the footer says so wherever the showcase is

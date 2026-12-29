@@ -15,10 +15,12 @@ const entityOrder = [
   "authors",
   "cities",
   "media",
-  "users",
   "homepage",
+  "poems-page",
+  "authors-page",
   "events-page",
-  "overview-images",
+  "articles-page",
+  "shop-page",
   "about",
   "contact",
   "privacy",
@@ -30,7 +32,11 @@ const entityOrder = [
   "carts",
   "transactions",
 ];
-const rank = (slug: string) => {
+// Below everything else, also below entries this list does not know.
+const administration = ["users", "payload-mcp-api-keys"];
+export const rank = (slug: string) => {
+  const last = administration.indexOf(slug);
+  if (last !== -1) return entityOrder.length + 1 + last;
   const index = entityOrder.indexOf(slug);
   return index === -1 ? entityOrder.length : index;
 };

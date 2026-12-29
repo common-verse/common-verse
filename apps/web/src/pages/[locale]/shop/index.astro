@@ -12,6 +12,7 @@ import CollectionIntro from '../../../components/CollectionIntro.astro'
 import { loadCart } from '../../../lib/cart-actions'
 import { getProducts } from '../../../lib/cms'
 import { cartCookie, formatPrice, isPurchasable, titleAttributes } from '../../../lib/shop'
+import { loadOverview } from '../../../lib/overview'
 import * as m from '../../../paraglide/messages.js'
 
 const { locale: rawLocale } = Astro.params
@@ -20,7 +21,7 @@ const locale = rawLocale
 const o = { locale }
 // Only visitors with a cart cost a cart request, to mark the books already in it.
 // A failed cart read only loses the marks and the count; the list still renders.
-const [products, cart] = await Promise.all([
+const [products, cart, overview] = await Promise.all([
   getProducts(locale),
   Astro.cookies.has(cartCookie)
     ? loadCart(Astro.cookies, locale).catch((error) => {
@@ -28,20 +29,21 @@ const [products, cart] = await Promise.all([
         return null
       })
     : null,
+  loadOverview('shop', locale, Astro.url),
 ])
+if (!overview) return new Response('Invalid preview link', { status: 401 })
 if (cart) Astro.response.headers.set('Cache-Control', 'no-store')
 const inCart = new Set(cart?.view.lines.map((line) => line.product))
 const summary = (product: (typeof products)[number]) =>
   product.description ? convertLexicalToPlaintext({ data: product.description }).trim() : ''
 const cartPath = localizedPath(locale, 'shop/cart')
-const title = m.nav_shop({}, o)
-const description = m.shop_intro({}, o)
+const title = overview.heading ?? m.nav_shop({}, o)
 ---
 
-<BaseLayout {locale} title={`${title} · ${m.site_title({}, o)}`} {description} canonicalPath="shop">
+<BaseLayout {locale} title={`${title} · ${m.site_title({}, o)}`} description={overview.introduction} canonicalPath="shop" preview={overview.preview}>
   <section class="shop">
     <Heading level={1} class="page-title shop-heading">{title}</Heading>
-    <CollectionIntro text={description} {locale} />
+    <CollectionIntro text={overview.introduction} image={overview.page?.image} {locale} />
     {products.length ? (
       <ul class="book-grid">
         {products.map((product) => (

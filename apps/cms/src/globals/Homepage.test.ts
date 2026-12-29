@@ -95,7 +95,7 @@ describe("homepage publishing and preview", () => {
 });
 
 describe("homepage sections", () => {
-  it("offers all section variants with four-item limits and preserves legacy selections", () => {
+  it("offers all section variants with four-item limits and automatic content by default", () => {
     const field = Homepage.fields.find(
       (field) => "name" in field && field.name === "sections",
     );
@@ -120,14 +120,7 @@ describe("homepage sections", () => {
         (field) => "name" in field && field.name === "selectionMode",
       )!;
       if (mode.type !== "select") throw new Error("Missing mode");
-      const read = mode.hooks!.afterRead![0];
-      expect(
-        read({ value: undefined, siblingData: { authors: [3] } } as never),
-      ).toBe("manual");
-      expect(read({ value: undefined, siblingData: {} } as never)).toBe("auto");
-      expect(
-        read({ value: "auto", siblingData: { authors: [3] } } as never),
-      ).toBe("auto");
+      expect(mode).toMatchObject({ required: true, defaultValue: "auto" });
     }
   });
 });

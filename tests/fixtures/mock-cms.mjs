@@ -844,12 +844,25 @@ const server = http.createServer((request, response) => {
       }),
     );
   }
-  if (url.pathname === "/api/globals/overview-images") {
-    // Ukrainian stands in for pages without a picture.
+  const overview = url.pathname.match(
+    /^\/api\/globals\/(poems|authors|articles|shop)-page\//,
+  )?.[1];
+  if (overview)
     return response.end(
-      JSON.stringify(locale === "uk" ? {} : { poems: media, authors: media }),
+      JSON.stringify({
+        // Persian stands in for untranslated texts, Ukrainian for pages without a picture.
+        heading: null,
+        introduction:
+          locale === "fa"
+            ? null
+            : `Introduction ${overview} ${locale}${isPreview ? " — draft" : ""}`,
+        image:
+          locale !== "uk" && ["poems", "authors"].includes(overview)
+            ? media
+            : null,
+        _status: isPreview ? "draft" : "published",
+      }),
     );
-  }
   if (url.pathname === "/api/globals/shop-settings") {
     // Ukrainian stands in for settings that no editor has saved yet.
     if (locale === "uk") return response.end("{}");

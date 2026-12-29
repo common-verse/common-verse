@@ -5,35 +5,34 @@ import { isLocale, localizedPath } from '@poetry/i18n'
 import BaseLayout from '../../../layouts/BaseLayout.astro'
 import CollectionIntro from '../../../components/CollectionIntro.astro'
 import EmptyState from '../../../components/EmptyState.astro'
-import { getOverviewImage, getPublishedPoems, poemTeasers, poemVersions } from '../../../lib/cms'
+import { getPublishedPoems, poemTeasers, poemVersions } from '../../../lib/cms'
 import { byYear, poemsPerPage } from '../../../lib/poems'
+import { loadOverview } from '../../../lib/overview'
 import * as m from '../../../paraglide/messages.js'
 
 const { locale: rawLocale } = Astro.params
 if (!isLocale(rawLocale)) return new Response('Not found', { status: 404 })
 const locale = rawLocale
 const o = { locale }
+const overview = await loadOverview('poems', locale, Astro.url)
+if (!overview) return new Response('Invalid preview link', { status: 401 })
 const rawPage = Astro.url.searchParams.get('page') ?? '1'
 const page = /^[1-9]\d{0,5}$/.test(rawPage) ? Number(rawPage) : 0
 // Poems without a version to show are left out before counting, so count and pages agree.
 const poems = await poemVersions((await getPublishedPoems(locale)).sort(byYear), locale)
 const pageCount = Math.max(1, Math.ceil(poems.length / poemsPerPage))
 if (!page || page > pageCount) return new Response('Not found', { status: 404 })
-const [teasers, image] = await Promise.all([
-  poemTeasers(poems.slice((page - 1) * poemsPerPage, page * poemsPerPage), locale),
-  getOverviewImage('poems', locale),
-])
-const title = m.nav_poems({}, o)
-const description = m.poems_intro({}, o)
+const teasers = await poemTeasers(poems.slice((page - 1) * poemsPerPage, page * poemsPerPage), locale)
+const title = overview.heading ?? m.nav_poems({}, o)
 const pagePath = (number: number) => (number === 1 ? 'poems' : `poems?page=${number}`)
 ---
 
-<BaseLayout {locale} title={`${title} · ${m.site_title({}, o)}`} {description} canonicalPath={pagePath(page)}>
+<BaseLayout {locale} title={`${title} · ${m.site_title({}, o)}`} description={overview.introduction} canonicalPath={pagePath(page)} preview={overview.preview}>
   <section>
     <Heading level={1} class="page-title">{title}</Heading>
     {poems.length ? (
       <>
-        <CollectionIntro text={description} {image} {locale} />
+        <CollectionIntro text={overview.introduction} image={overview.page?.image} {locale} />
         <ul class="poem-cards">
           {teasers.map((poem) => <li><PoemCard {poem} {locale} /></li>)}
         </ul>

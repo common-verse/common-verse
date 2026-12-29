@@ -43,7 +43,7 @@ async function fixture() {
 
 describe("showcase seed", () => {
   it("leaves a CMS with any content alone", async () => {
-    for (const collection of ["authors", "media", "pages", "poems", "events"]) {
+    for (const collection of ["authors", "media", "poems", "events"]) {
       const f = await fixture();
       f.payload.count.mockImplementation(async (args) => ({
         totalDocs: args.collection === collection ? 1 : 0,
@@ -71,7 +71,16 @@ describe("showcase seed", () => {
     );
     expect(
       new Set(f.payload.updateGlobal.mock.calls.map(([args]) => args.slug)),
-    ).toEqual(new Set(["homepage", "events-page", "overview-images"]));
+    ).toEqual(
+      new Set([
+        "homepage",
+        "poems-page",
+        "authors-page",
+        "events-page",
+        "articles-page",
+        "shop-page",
+      ]),
+    );
     expect(f.payload.delete).not.toHaveBeenCalled();
     expect(f.payload.db.commitTransaction).toHaveBeenCalledOnce();
   });

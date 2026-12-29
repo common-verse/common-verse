@@ -6,24 +6,25 @@ import BaseLayout from '../../../layouts/BaseLayout.astro'
 import CollectionIntro from '../../../components/CollectionIntro.astro'
 import EmptyState from '../../../components/EmptyState.astro'
 import { getArticles } from '../../../lib/cms'
+import { loadOverview } from '../../../lib/overview'
 import * as m from '../../../paraglide/messages.js'
 
 const { locale: rawLocale } = Astro.params
 if (!isLocale(rawLocale)) return new Response('Not found', { status: 404 })
 const locale = rawLocale
 const o = { locale }
-const articles = await getArticles(locale)
-const title = m.nav_articles({}, o)
-const description = m.articles_intro({}, o)
+const [articles, overview] = await Promise.all([getArticles(locale), loadOverview('articles', locale, Astro.url)])
+if (!overview) return new Response('Invalid preview link', { status: 401 })
+const title = overview.heading ?? m.nav_articles({}, o)
 const cmsUrl = import.meta.env.PUBLIC_CMS_URL ?? 'http://localhost:3001'
 ---
 
-<BaseLayout {locale} title={`${title} · ${m.site_title({}, o)}`} {description} canonicalPath="articles">
+<BaseLayout {locale} title={`${title} · ${m.site_title({}, o)}`} description={overview.introduction} canonicalPath="articles" preview={overview.preview}>
   <section>
     <Heading level={1} class="page-title">{title}</Heading>
     {articles.length ? (
       <>
-        <CollectionIntro text={description} {locale} />
+        <CollectionIntro text={overview.introduction} image={overview.page?.image} {locale} />
         <ul class="article-cards">{articles.map((article, index) => <li><ArticleCard {article} {locale} {cmsUrl} eager={index < 2} /></li>)}</ul>
       </>
     ) : (

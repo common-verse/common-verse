@@ -18,7 +18,6 @@ import { Articles } from "./collections/Articles";
 import { Authors } from "./collections/Authors";
 import { Cities } from "./collections/Cities";
 import { Media } from "./collections/Media";
-import { Pages } from "./collections/Pages";
 import { Poems } from "./collections/Poems";
 import { Users } from "./collections/Users";
 import { Locations } from "./collections/Locations";
@@ -27,8 +26,7 @@ import { contentFields } from "./components/contentFields";
 import { smtpAdapter } from "./email";
 import { FixedPages } from "./globals/FixedPages";
 import { Homepage } from "./globals/Homepage";
-import { EventsPage } from "./globals/EventsPage";
-import { OverviewImages } from "./globals/OverviewImages";
+import { OverviewPages } from "./globals/OverviewPages";
 import { ShopSettings } from "./globals/ShopSettings";
 import { shop } from "./shop/plugin";
 
@@ -39,6 +37,17 @@ export default buildConfig({
   admin: {
     user: Users.slug,
     components: { Nav: "./components/Nav#Nav" },
+    dashboard: {
+      widgets: [
+        {
+          slug: "overview",
+          label: label("overview"),
+          Component: "./components/DashboardCards#DashboardCards",
+          minWidth: "full",
+        },
+      ],
+      defaultLayout: [{ widgetSlug: "overview", width: "full" }],
+    },
     importMap: { baseDir: path.resolve(dirname) },
     meta: { titleSuffix: " · The Poetry Project" },
   },
@@ -51,7 +60,6 @@ export default buildConfig({
     Cities,
     Media,
     Users,
-    Pages,
   ].map((collection) => ({
     ...collection,
     fields: contentFields(collection.fields),
@@ -68,26 +76,22 @@ export default buildConfig({
       },
     },
   })),
-  globals: [
-    Homepage,
-    EventsPage,
-    OverviewImages,
-    ...FixedPages,
-    ShopSettings,
-  ].map((global) => ({
-    ...global,
-    fields: contentFields(global.fields),
-    admin: {
-      ...global.admin,
-      components: {
-        elements: {
-          beforeDocumentControls: [
-            "./components/CollectionLabels#CollectionLabels",
-          ],
+  globals: [Homepage, ...OverviewPages, ...FixedPages, ShopSettings].map(
+    (global) => ({
+      ...global,
+      fields: contentFields(global.fields),
+      admin: {
+        ...global.admin,
+        components: {
+          elements: {
+            beforeDocumentControls: [
+              "./components/CollectionLabels#CollectionLabels",
+            ],
+          },
         },
       },
-    },
-  })),
+    }),
+  ),
   plugins: [
     mcpPlugin({
       overrideApiKeyCollection: (collection) => ({
@@ -130,7 +134,6 @@ export default buildConfig({
   ],
   db: postgresAdapter({
     pool: { connectionString: process.env.DATABASE_URL },
-    migrationDir: path.resolve(dirname, "migrations"),
   }),
   editor: lexicalEditor(),
   email: smtpAdapter(),

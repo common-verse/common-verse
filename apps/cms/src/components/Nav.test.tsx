@@ -45,8 +45,8 @@ it.each([
     expect(props.groups.map(({ label }) => label)).toEqual([
       content,
       media,
-      administration,
       pages,
+      administration,
     ]);
     expect(
       props.groups.flatMap(({ entities }) => entities.map(({ slug }) => slug)),
@@ -55,12 +55,12 @@ it.each([
       "poems",
       "authors",
       "media",
-      "users",
       "homepage",
       "about",
       "contact",
       "privacy",
       "legal",
+      "users",
     ]);
     expect(props.navPreferences).toEqual({ open: true });
     expect(ordered.props.children[1].props).toEqual(controls.props);

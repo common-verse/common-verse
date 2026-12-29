@@ -37,7 +37,6 @@
   "nav_events": "الفعاليات",
   "home_no_authors": "ستظهر ملفات الكتّاب هنا قريبًا.",
   "events_empty": "لا توجد فعاليات متاحة بهذه اللغة حاليًا. عُد لاحقًا.",
-  "events_intro": "يجمعنا الشعر. اكتشف ورش العمل والأمسيات الشعرية وفرص اللقاء.",
   "events_details": "لمحة سريعة",
   "events_when": "الموعد",
   "events_where": "المكان",
@@ -48,7 +47,6 @@
   "events_time": "{time}",
   "nav_shop": "المتجر",
   "home_terms": "الشروط وحق الإلغاء",
-  "shop_intro": "كتب من The Poetry Project، مع الشحن داخل ألمانيا.",
   "shop_empty": "لا تتوفر كتب حالياً. يُرجى العودة لاحقاً.",
   "shop_sold_out": "نفدت الكمية",
   "shop_not_available": "غير متوفر بعد",
@@ -192,7 +190,6 @@
   "order_status_payment_failed": "فشل الدفع",
   "order_status_cancelled_text": "لا تحتاج إلى فعل شيء. إن كنت قد دفعت، فستسترد المبلغ.",
   "order_status_failed_text": "لم يتم الدفع. راسلنا على {email}.",
-  "poems_intro": "شباب يكتبون عن الوصول والذاكرة والحياة اليومية، بلغتهم الأصلية وفي الترجمة.",
   "poem_not_available": "غير متوفرة بالعربية",
   "pagination_label": "الصفحات",
   "pagination_page": "الصفحة {page}",
@@ -216,8 +213,6 @@
   "author_no_poems": "لم تُنشر قصائد لـ{name} بعد.",
   "poems_discover": "اكتشف كل القصائد",
   "authors_title": "الكتّاب",
-  "articles_intro": "قصص من ورش الكتابة وحوارات ولمحات من عملنا.",
   "articles_empty": "لا توجد مقالات بعد.",
-  "authors_intro": "الشابات والشبان وراء القصائد، بعضهم بأسمائهم وبعضهم بأسماء مستعارة.",
   "nav_events_short": "الفعاليات"
 }

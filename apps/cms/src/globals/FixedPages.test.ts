@@ -6,13 +6,12 @@ import { FixedPages, fixedPagePreviewUrl } from "./FixedPages";
 
 afterEach(() => vi.unstubAllEnvs());
 
-it("provides five fixed editors and hides the legacy page builder", async () => {
+it("provides five fixed editors and no page builder", async () => {
   const config = await configPromise;
   expect(FixedPages.map((page) => page.slug)).toEqual([...fixedPageKeys]);
   expect(
-    config.collections.find((collection) => collection.slug === "pages")?.admin
-      .hidden,
-  ).toBe(true);
+    config.collections.map((collection) => String(collection.slug)),
+  ).not.toContain("pages");
   for (const slug of fixedPageKeys) {
     const page = config.globals.find((global) => global.slug === slug)!;
     expect(page.access.read).toBe(authenticated);

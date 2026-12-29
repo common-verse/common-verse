@@ -1,5 +1,5 @@
 import { afterEach, expect, it, vi } from "vitest";
-import { EventsPage, eventsPagePreviewUrl } from "./EventsPage";
+import { EventsPage, OverviewPages, overviewPreviewUrl } from "./OverviewPages";
 
 afterEach(() => vi.unstubAllEnvs());
 
@@ -49,10 +49,13 @@ it("protects unpublished page copy and populated event drafts", async () => {
 
 it("previews the localized listing and keeps the editor language independent", () => {
   vi.stubEnv("PREVIEW_SECRET", "secret");
-  const url = new URL(eventsPagePreviewUrl("de", "uk")!);
+  const url = new URL(overviewPreviewUrl("events", "de", "uk")!);
   expect(url.pathname).toBe("/veranstaltungen");
   expect(url.searchParams.get("editorLanguage")).toBe("uk");
-  expect(eventsPagePreviewUrl("unknown")).toBeNull();
+  expect(new URL(overviewPreviewUrl("authors", "de")!).pathname).toBe(
+    "/autoren",
+  );
+  expect(overviewPreviewUrl("events", "unknown")).toBeNull();
 });
 
 it("bounds the hero selection and introductory copy without replacing the primary event field", () => {
@@ -67,4 +70,25 @@ it("bounds the hero selection and introductory copy without replacing the primar
   expect(named.find((field) => field.name === "introduction")).toMatchObject({
     maxLength: 180,
   });
+});
+
+it("gives every overview the same bounded heading and introduction", () => {
+  expect(OverviewPages.map(({ slug }) => slug)).toEqual([
+    "poems-page",
+    "authors-page",
+    "events-page",
+    "articles-page",
+    "shop-page",
+  ]);
+  for (const page of OverviewPages) {
+    const field = (name: string) =>
+      page.fields.find((field) => "name" in field && field.name === name);
+    expect(field("heading")).toMatchObject({ localized: true, maxLength: 80 });
+    expect(field("introduction")).toMatchObject({
+      localized: true,
+      maxLength: 180,
+    });
+    if (page !== EventsPage)
+      expect(field("image")).toMatchObject({ relationTo: "media" });
+  }
 });

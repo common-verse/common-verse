@@ -5,26 +5,27 @@ import { isLocale } from '@poetry/i18n'
 import BaseLayout from '../../../layouts/BaseLayout.astro'
 import CollectionIntro from '../../../components/CollectionIntro.astro'
 import EmptyState from '../../../components/EmptyState.astro'
-import { authorCards, getOverviewImage, getPublishedAuthors } from '../../../lib/cms'
+import { authorCards, getPublishedAuthors } from '../../../lib/cms'
+import { loadOverview } from '../../../lib/overview'
 import * as m from '../../../paraglide/messages.js'
 
 const { locale: rawLocale } = Astro.params
 if (!isLocale(rawLocale)) return new Response('Not found', { status: 404 })
 const locale = rawLocale
 const o = { locale }
-const [authors, image] = await Promise.all([getPublishedAuthors(locale), getOverviewImage('authors', locale)])
+const [authors, overview] = await Promise.all([getPublishedAuthors(locale), loadOverview('authors', locale, Astro.url)])
+if (!overview) return new Response('Invalid preview link', { status: 401 })
 const collator = new Intl.Collator(locale)
 const cards = (await authorCards(authors, locale)).sort((a, b) => collator.compare(a.name, b.name))
-const title = m.authors_title({}, o)
-const description = m.authors_intro({}, o)
+const title = overview.heading ?? m.authors_title({}, o)
 ---
 
-<BaseLayout {locale} title={`${title} · ${m.site_title({}, o)}`} {description} canonicalPath="authors">
+<BaseLayout {locale} title={`${title} · ${m.site_title({}, o)}`} description={overview.introduction} canonicalPath="authors" preview={overview.preview}>
   <section>
     <Heading level={1} class="page-title">{title}</Heading>
     {cards.length ? (
       <>
-        <CollectionIntro text={description} {image} {locale} />
+        <CollectionIntro text={overview.introduction} image={overview.page?.image} {locale} />
         <ul class="author-cards">{cards.map(({ id, ...card }) => <li><AuthorCard {...card} {locale} /></li>)}</ul>
       </>
     ) : (

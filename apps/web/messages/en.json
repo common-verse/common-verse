@@ -37,7 +37,6 @@
   "nav_events": "Events",
   "home_no_authors": "Author profiles will appear here soon.",
   "events_empty": "No events are currently available in this language. Check back later.",
-  "events_intro": "Poetry brings us together. Find workshops, readings, and opportunities to meet.",
   "events_details": "At a glance",
   "events_when": "When",
   "events_where": "Where",
@@ -48,7 +47,6 @@
   "events_time": "{time}",
   "nav_shop": "Shop",
   "home_terms": "Terms & cancellation",
-  "shop_intro": "Books from The Poetry Project, shipped within Germany.",
   "shop_empty": "No books are available right now. Please check back later.",
   "shop_sold_out": "Sold out",
   "shop_not_available": "Not available yet",
@@ -192,7 +190,6 @@
   "order_status_payment_failed": "Payment failed",
   "order_status_cancelled_text": "You do not need to do anything. If you have already paid, you will get your money back.",
   "order_status_failed_text": "The payment did not go through. Write to us at {email}.",
-  "poems_intro": "Young people write about arrival, memory and everyday life – in the original and in translation.",
   "poem_not_available": "Not available in English",
   "pagination_label": "Pages",
   "pagination_page": "Page {page}",
@@ -216,8 +213,6 @@
   "author_no_poems": "No poems by {name} have been published yet.",
   "poems_discover": "Discover all poems",
   "authors_title": "Authors",
-  "articles_intro": "Stories from the workshops, conversations and glimpses of our work.",
   "articles_empty": "No articles yet.",
-  "authors_intro": "The young people behind the poems – some with their names, some with a pseudonym.",
   "nav_events_short": "Events"
 }

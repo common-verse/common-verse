@@ -8,7 +8,7 @@ import { homepageContent } from "./homepage-content";
 import { articles } from "./showcase/articles";
 import { authorEntries, cities, type AuthorKey } from "./showcase/authors";
 import { events, places } from "./showcase/events";
-import { eventsPage, homepage, overviewPictures } from "./showcase/pages";
+import { eventsPage, homepage, overviewPages } from "./showcase/pages";
 import { pictures, type PictureName } from "./showcase/pictures";
 import { poems } from "./showcase/poems";
 import { articleContent, eventContent } from "./showcase/rich-text";
@@ -99,7 +99,7 @@ interface Common {
 }
 
 async function hasContent(payload: Payload, common: Common) {
-  for (const collection of [...editorial, "pages", "media"] as const)
+  for (const collection of [...editorial, "media"] as const)
     if ((await payload.count({ ...common, collection })).totalDocs) return true;
   const homepage = await payload.findGlobal({
     ...common,
@@ -345,13 +345,19 @@ async function createShowcase(
         _status: "published",
       },
     });
+    for (const route of ["poems", "authors", "articles", "shop"] as const) {
+      const { heading, introduction, picture } = overviewPages[route];
+      await payload.updateGlobal({
+        ...common,
+        slug: `${route}-page`,
+        locale,
+        data: {
+          heading: heading[locale],
+          introduction: introduction[locale],
+          image: picture && pictureIDs[picture],
+          _status: "published",
+        },
+      });
+    }
   }
-  await payload.updateGlobal({
-    ...common,
-    slug: "overview-images",
-    data: {
-      poems: pictureIDs[overviewPictures.poems],
-      authors: pictureIDs[overviewPictures.authors],
-    },
-  });
 }

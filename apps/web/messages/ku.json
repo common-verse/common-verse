@@ -37,7 +37,6 @@
   "nav_events": "Bûyer",
   "home_no_authors": "Profîlên nivîskaran dê di demeke nêzîk de li vir xuya bibin.",
   "events_empty": "Niha bi vî zimanî bûyer tune ne. Paşê dîsa ser bide.",
-  "events_intro": "Helbest me digihîne hev. Li vir atolyeyan, xwendinên helbestê û derfetên hevdîtinê bibîne.",
   "events_details": "Bi kurtî",
   "events_when": "Kengî",
   "events_where": "Li ku",
@@ -48,7 +47,6 @@
   "events_time": "{time}",
   "nav_shop": "Firoşgeh",
   "home_terms": "Merc û vegerandin",
-  "shop_intro": "Pirtûkên The Poetry Project, bi şandinê li hundirê Almanyayê.",
   "shop_empty": "Niha tu pirtûk tune ne. Ji kerema xwe paşê dîsa werin.",
   "shop_sold_out": "Firotî qediya",
   "shop_not_available": "Hîn ne berdest e",
@@ -192,7 +190,6 @@
   "order_status_payment_failed": "Dayîn bi ser neket",
   "order_status_cancelled_text": "Ne hewce ye tu tiştekî bikî. Heke te berê dabe, pereyê te dê vegere.",
   "order_status_failed_text": "Dayîn pêk nehat. Ji me re binivîse: {email}.",
-  "poems_intro": "Ciwan li ser gihîştin, bîranîn û jiyana rojane dinivîsin – bi zimanê orîjînal û bi wergerê.",
   "poem_not_available": "Bi kurdî tune ye",
   "pagination_label": "Rûpel",
   "pagination_page": "Rûpel {page}",
@@ -216,8 +213,6 @@
   "author_no_poems": "Hîn tu helbestên {name} nehatine weşandin.",
   "poems_discover": "Hemû helbestan keşf bike",
   "authors_title": "Nivîskar",
-  "articles_intro": "Çîrokên ji atolyeyan, hevpeyvîn û nêrînek li xebata me.",
   "articles_empty": "Hîn gotar tune ne.",
-  "authors_intro": "Ciwanên li pişt helbestan – hin bi navê xwe, hin bi navekî xwestî.",
   "nav_events_short": "Bûyer"
 }
