@@ -134,10 +134,12 @@ const noticeText = (page: Page, tone: "success" | "error") =>
   notice(page, tone).locator(".notice-text");
 
 // The 6 s timer is a CSS animation, which page.clock does not drive; DevTools' playback rate does.
+/** Returns a function that restores the normal speed, which otherwise stays fast after a navigation. */
 async function fastAnimations(page: Page) {
   const cdp = await page.context().newCDPSession(page);
   await cdp.send("Animation.enable");
   await cdp.send("Animation.setPlaybackRate", { playbackRate: 100 });
+  return () => cdp.send("Animation.setPlaybackRate", { playbackRate: 1 });
 }
 
 // Astro removes `ssr` from an island once it has hydrated.
@@ -646,12 +648,13 @@ test("the drawer steps within stock, removes with an undo row and restores the l
   await expect(book.locator(".cart-line-hint")).toHaveText(
     "Nur noch 5 vorrätig",
   );
-  // Pressing again at the limit sends nothing; the control keeps focus.
-  await more.press("Enter");
-  await expect(more).toBeFocused();
   await expect(page.locator("#cart-status")).toHaveText(
     "Menge 5, Zwischensumme 75,00 €",
   );
+  // Pressing again at the limit only reads the limit; the control keeps focus.
+  await more.press("Enter");
+  await expect(more).toBeFocused();
+  await expect(page.locator("#cart-status")).toHaveText("Nur noch 5 vorrätig");
   await expect(book.locator("output")).toHaveText("5");
   for (let step = 0; step < 4; step++) await fewer.click();
   await expect(book.locator("output")).toHaveText("1");
@@ -687,8 +690,13 @@ test("the drawer steps within stock, removes with an undo row and restores the l
   await expect(page.locator("#cart-status")).toHaveText("Nur noch 5 vorrätig");
 
   // Removing right after a step: the waiting change is dropped, no error follows.
-  await fewer.click();
-  await book.getByRole("button", { name: "Entfernen" }).click();
+  // Both presses in one go, because the step is sent after 400 ms.
+  await book.evaluate((element) => {
+    const press = (name: string) =>
+      element.querySelector<HTMLElement>(`[aria-label="${name}"]`)!.click();
+    press("Ein Exemplar weniger");
+    press("Entfernen");
+  });
   await expect(page.getByRole("button", { name: "Rückgängig" })).toBeFocused();
   // A double press on Undo restores the line once.
   await page.getByRole("button", { name: "Rückgängig" }).dblclick();
@@ -696,6 +704,32 @@ test("the drawer steps within stock, removes with an undo row and restores the l
   await page.waitForTimeout(500);
   await expect(book.locator("output")).toHaveText("5");
   await expect(notice(page, "error")).toHaveCount(0);
+});
+
+test("removing a line while its quantity is being saved still removes it", async ({
+  page,
+}) => {
+  await addToCart(page, "/shop/german-only", "4");
+  const book = line(page, "Nur auf Deutsch");
+  let answer = () => {};
+  const held = new Promise<void>((resolve) => (answer = resolve));
+  await page.route("**/api/cart?*", async (route) => {
+    if (route.request().postDataJSON()?.action === "update") await held;
+    await route.continue();
+  });
+  const saving = page.waitForRequest(
+    (request) => request.postDataJSON()?.action === "update",
+  );
+  await book.getByRole("button", { name: "Ein Exemplar weniger" }).click();
+  await saving;
+  await book.getByRole("button", { name: "Entfernen" }).click();
+  answer();
+  const undo = page.getByRole("button", { name: "Rückgängig" });
+  await expect(undo).toBeFocused();
+  await expect(notice(page, "error")).toHaveCount(0);
+  // The change was saved before the removal, so undo brings back the new quantity.
+  await undo.click();
+  await expect(book.locator("output")).toHaveText("3");
 });
 
 test("the shop grid aligns its rows, never scrolls sideways and skips motion when reduced", async ({
@@ -1123,25 +1157,28 @@ test("success notifications close themselves; errors stay until closed", async (
     "true",
   );
   await expect(notice(page, "success")).not.toBeFocused();
-  await fastAnimations(page);
+  let normalSpeed = await fastAnimations(page);
   await expect(notice(page, "success")).toHaveCount(0);
+  await normalSpeed();
 
   // A pointer resting on it pauses the timer.
   await page.goto("/en/shop/cart?status=updated");
   await notice(page, "success").hover();
-  await fastAnimations(page);
+  normalSpeed = await fastAnimations(page);
   await page.waitForTimeout(300);
   await expect(notice(page, "success")).toBeVisible();
   await page.mouse.move(5, 600);
   await expect(notice(page, "success")).toHaveCount(0);
+  await normalSpeed();
 
   // Reduced motion fades instead of sliding but keeps the reading time.
   await page.emulateMedia({ reducedMotion: "reduce" });
   await page.goto("/en/shop/cart?status=updated");
   await expect(notice(page, "success")).toBeVisible();
   await expect(notice(page, "success")).toHaveCSS("translate", "none");
-  await fastAnimations(page);
+  normalSpeed = await fastAnimations(page);
   await expect(notice(page, "success")).toHaveCount(0);
+  await normalSpeed();
   await page.emulateMedia({ reducedMotion: "no-preference" });
 
   await page.goto("/en/shop/cart?status=failed");
@@ -1340,6 +1377,8 @@ test("a failed payment keeps the cart and leads back to checkout", async ({
   );
   await expect(page.locator(".summary-lines")).toContainText("Sei neben mir");
   await page.setViewportSize({ width: 375, height: 667 });
+  // The summary folds up with a transition that moves everything below it.
+  await expect(page.locator(".summary-body")).toBeHidden();
   await expectFocusNeverObscured(page, ".site-footer nav a >> nth=-1");
   await page.setViewportSize({ width: 1280, height: 720 });
   expect((await context.cookies()).map(({ name }) => name).sort()).toEqual([

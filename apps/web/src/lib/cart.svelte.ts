@@ -35,6 +35,7 @@ export class CartStore {
   #undo = new SvelteMap<string, Undo>();
   #pending = new SvelteMap<string, number>();
   #busy = new SvelteSet<string>();
+  #removing = new Set<string>();
   #restoring = new Set<string>();
   #timers = new Map<string, ReturnType<typeof setTimeout>>();
   #queue: Promise<unknown> = Promise.resolve();
@@ -205,7 +206,8 @@ export class CartStore {
     } finally {
       if (this.#pending.get(id) === quantity && !this.#timers.has(id))
         this.#pending.delete(id);
-      this.#busy.delete(id);
+      // A removal waiting behind this change keeps the line busy.
+      if (!this.#removing.has(id)) this.#busy.delete(id);
     }
   }
 
@@ -223,7 +225,9 @@ export class CartStore {
       );
     },
     remove: async (line) => {
-      if (this.#busy.has(line.id)) return;
+      // A running quantity change does not block it: requests run one after the other.
+      if (this.#removing.has(line.id)) return;
+      this.#removing.add(line.id);
       this.#busy.add(line.id);
       // A waiting stepper change would update a line that is gone.
       clearTimeout(this.#timers.get(line.id));
@@ -248,6 +252,7 @@ export class CartStore {
       } catch {
         this.#failure();
       } finally {
+        this.#removing.delete(line.id);
         this.#busy.delete(line.id);
       }
     },
