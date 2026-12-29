@@ -13,7 +13,8 @@ They take precedence over the skill's own output format.
 
 - Use the `accessibility-review` skill. This project requires WCAG 2.2 AA, so where the
   skill quotes 2.1, apply the references of `web-accessibility` in `.agents/skills/`.
-  Targets below 24 by 24 px block; the skill's 44 by 44 px is AAA and only minor.
+  Targets below 24 by 24 px block unless a WCAG 2.5.8 exception applies, such as
+  spacing or links in text; the skill's 44 by 44 px is AAA and only minor.
 - Use the changed UI with the keyboard only, run axe, and check contrast in light and
   dark, a 375 px viewport, and one right-to-left locale.
 - If nothing visible or operable changed, say so and pass.

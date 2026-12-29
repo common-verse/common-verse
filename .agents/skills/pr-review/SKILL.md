@@ -28,7 +28,7 @@ run `/pr-review <number>`.
    acceptance criteria.
 2. The developer checks each finding against the code, then fixes it or rejects it
    with a reason. A proving test joins the pull request with the fix.
-3. The reviewers that reported something check again: their own open findings, the
+3. All three check again, each from its own point of view: its open findings, the
    fixes, and what the fixes touch. The reviewer decides whether a finding is closed,
    also when the developer rejected it.
 4. The review passes when no reviewer has a blocking finding left. After three
