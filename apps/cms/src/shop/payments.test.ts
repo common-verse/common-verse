@@ -149,7 +149,7 @@ it.each([
 });
 
 function webhook(order: number | null) {
-  const fetch = vi.fn().mockResolvedValue(new Response("{}"));
+  const fetch = vi.fn(async () => Response.json({ orderID: 9 }));
   vi.stubGlobal("fetch", fetch);
   const payload = {
     config: { serverURL: "http://cms", routes: { api: "/api" } },
@@ -188,6 +188,12 @@ it("confirms a paid order the return page never confirmed", async () => {
       }),
     }),
   );
+  expect(sendOrderConfirmation).toHaveBeenCalledExactlyOnceWith(payload, 9);
+});
+
+it("lets Stripe retry when the email for a new order fails", async () => {
+  vi.mocked(sendOrderConfirmation).mockRejectedValueOnce(new Error("SMTP"));
+  await expect(webhook(null).run()).rejects.toThrow("SMTP");
 });
 
 it("only emails orders that already exist and lets Stripe retry failures", async () => {

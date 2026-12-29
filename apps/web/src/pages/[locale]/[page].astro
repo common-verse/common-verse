@@ -1,6 +1,6 @@
 ---
 import { Heading } from '$lib/components/ui/heading'
-import { getSecret } from 'astro:env/server'
+import { invalidPreview, previewSecret } from '../../lib/preview'
 import { convertLexicalToHTML } from '@payloadcms/richtext-lexical/html'
 import { convertLexicalToPlaintext } from '@payloadcms/richtext-lexical/plaintext'
 import { fixedPageKeys, getLocaleMetadata, isLocale, locales } from '@poetry/i18n'
@@ -12,11 +12,10 @@ const { locale: rawLocale, page: rawPage } = Astro.params
 const page = fixedPageKeys.find((key) => key === rawPage)
 if (!isLocale(rawLocale) || !page) return new Response('Not found', { status: 404 })
 const locale = rawLocale
-const suppliedSecret = Astro.url.searchParams.get('previewSecret') ?? undefined
-const previewSecret = getSecret('PREVIEW_SECRET')
-const preview = Boolean(suppliedSecret && previewSecret && suppliedSecret === previewSecret)
-if (suppliedSecret && !preview) return new Response('Invalid preview link', { status: 401 })
-const document = await getFixedPage(page, locale, preview ? suppliedSecret : undefined)
+const secret = previewSecret(Astro.url)
+if (secret === null) return invalidPreview()
+const preview = secret !== undefined
+const document = await getFixedPage(page, locale, secret)
 if (!document) return new Response('Not found', { status: 404 })
 const title = document.title
 const translations = preview ? [] : await Promise.all(locales.map(async (language) => {

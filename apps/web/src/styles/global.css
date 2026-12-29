@@ -485,9 +485,6 @@ main {
 main:has(.breadcrumbs) {
   padding-block-start: var(--space-sm);
 }
-.hero {
-  max-width: 52rem;
-}
 h1,
 h2,
 h3,
@@ -580,11 +577,6 @@ html:has(.page-banners > :not([hidden])) {
 .rich-text hr {
   margin-block: var(--space-lg);
   border: 0;
-  border-block-start: 1px solid var(--color-soft);
-}
-.translation {
-  margin-block: var(--space-xl);
-  padding-block-start: var(--space-lg);
   border-block-start: 1px solid var(--color-soft);
 }
 footer {
@@ -805,7 +797,6 @@ main.homepage {
 .book-line-price .price {
   margin-inline-start: auto;
 }
-/* The line stays compact; the tap area extends to 44px. */
 /* Beside the text, an info card stays in view until the text ends, on every page. */
 @media (min-width: 52rem) {
   aside.info-card,
@@ -1047,7 +1038,6 @@ main.homepage {
   }
 }
 
-.meta-card,
 .featured-event,
 .section-introduction,
 .participation-grid > li {
@@ -1135,15 +1125,6 @@ main.homepage {
   }
 }
 
-.shop-control {
-  min-block-size: 2.75rem;
-  padding-inline: var(--space-xs);
-  border: 1px solid var(--input);
-  border-radius: var(--radius-control);
-  background: var(--background);
-  color: var(--foreground);
-  font: inherit;
-}
 .price {
   /* Amounts stay in the sans font, also inside serif text. */
   font-family: var(--font-sans);

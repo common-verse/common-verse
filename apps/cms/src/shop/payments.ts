@@ -404,7 +404,10 @@ export async function syncPaymentStatus({
   });
 }
 
-/** Creates the order when the buyer paid but never reached the return page. */
+/**
+ * Creates the order when the buyer paid but never reached the return page, and emails the
+ * confirmation. Any error makes Stripe repeat the webhook, for up to three days.
+ */
 export async function confirmPaidOrder({
   event,
   req,
@@ -424,7 +427,6 @@ export async function confirmPaidOrder({
     req,
   });
   if (transaction?.order)
-    // Sends the email if the return page's attempt failed; an error makes Stripe retry.
     return sendOrderConfirmation(
       req.payload,
       typeof transaction.order === "object"
@@ -463,7 +465,8 @@ export async function confirmPaidOrder({
       }),
     },
   );
-  // Failing the webhook makes Stripe retry it later.
   if (!response.ok)
     throw new Error(`Order confirmation failed (${response.status}).`);
+  const { orderID } = await response.json();
+  await sendOrderConfirmation(req.payload, orderID);
 }

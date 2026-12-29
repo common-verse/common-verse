@@ -7,7 +7,7 @@ import { formatEventDate } from '../../../lib/event-date'
 import { mediaCredit } from '../../../lib/media-credit'
 import { richTextHTML } from '../../../lib/rich-text'
 import EditorialImage from '../../../components/EditorialImage.astro'
-import { getSecret } from 'astro:env/server'
+import { invalidPreview, previewSecret } from '../../../lib/preview'
 import { convertLexicalToPlaintext } from '@payloadcms/richtext-lexical/plaintext'
 import { isLocale, locales } from '@poetry/i18n'
 import { getArticle, movedOrNotFound } from '../../../lib/cms'
@@ -18,11 +18,10 @@ import * as m from '../../../paraglide/messages.js'
 const { locale: rawLocale, slug } = Astro.params
 if (!isLocale(rawLocale) || !slug) return new Response('Not found', { status: 404 })
 const locale = rawLocale
-const suppliedSecret = Astro.url.searchParams.get('previewSecret') ?? undefined
-const previewSecret = getSecret('PREVIEW_SECRET')
-const preview = Boolean(suppliedSecret && previewSecret && suppliedSecret === previewSecret)
-if (suppliedSecret && !preview) return new Response('Invalid preview link', { status: 401 })
-const article = await getArticle(slug, locale, preview ? suppliedSecret : undefined)
+const secret = previewSecret(Astro.url)
+if (secret === null) return invalidPreview()
+const preview = secret !== undefined
+const article = await getArticle(slug, locale, secret)
 if (!article) return movedOrNotFound('articles', slug, locale, preview)
 const translated = preview ? [] : await Promise.all(locales.map(async (language) => ({ language, article: language === locale ? article : await getArticle(slug, language) })))
 const alternateLocales = translated.filter(({ article }) => article !== null).map(({ language }) => language)

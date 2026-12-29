@@ -1,5 +1,5 @@
 ---
-import { getSecret } from 'astro:env/server'
+import { invalidPreview, previewSecret } from '../../../lib/preview'
 import { Heading } from '$lib/components/ui/heading'
 import { Text } from '$lib/components/ui/text'
 import { Link } from '$lib/components/ui/link'
@@ -14,11 +14,10 @@ import * as m from '../../../paraglide/messages.js'
 const { locale: rawLocale } = Astro.params
 if (!isLocale(rawLocale)) return new Response('Not found', { status: 404 })
 const locale = rawLocale
-const suppliedSecret = Astro.url.searchParams.get('previewSecret') ?? undefined
-const secret = getSecret('PREVIEW_SECRET')
-const preview = Boolean(suppliedSecret && secret && suppliedSecret === secret)
-if (suppliedSecret && !preview) return new Response('Invalid preview link', { status: 401 })
-const [events, page] = await Promise.all([getEvents(locale), getEventsPage(locale, preview ? suppliedSecret : undefined)])
+const secret = previewSecret(Astro.url)
+if (secret === null) return invalidPreview()
+const preview = secret !== undefined
+const [events, page] = await Promise.all([getEvents(locale), getEventsPage(locale, secret)])
 const now = new Date()
 const { features, upcoming, past } = eventProgramme(events, [page?.featuredEvent, ...(page?.additionalFeaturedEvents ?? [])], now)
 const title = page?.heading?.trim() || m.nav_events({}, { locale })
