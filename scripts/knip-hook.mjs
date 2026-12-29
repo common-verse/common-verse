@@ -9,8 +9,11 @@ if (stop_hook_active) process.exit(0);
 const git = (...args) =>
   execFileSync("git", args, { cwd, encoding: "utf8" }).trim();
 const root = git("rev-parse", "--show-toplevel");
+// Uncommitted work only: a clean checkout of someone else's branch must not run its code.
+// CI checks what is committed.
+// This does not make checking out a fork safe: its hooks could differ too.
 const changed = [
-  git("diff", "--name-only", "--merge-base", "origin/dev"),
+  git("diff", "--name-only", "HEAD"),
   git("ls-files", "--others", "--exclude-standard", "--full-name", root),
 ].join("\n");
 if (!/\.(ts|tsx|mjs|js|svelte|astro)$|package\.json$/m.test(changed))
@@ -20,8 +23,9 @@ const { status, stdout } = spawnSync("pnpm", ["--silent", "knip"], {
   cwd: root,
   encoding: "utf8",
 });
-// Knip exits with 1 for findings and 2 when it could not run.
-if (status === 1 && stdout.includes("Unused")) {
+// Knip exits with 1 for findings and 2 when it could not run. Unresolved imports alone
+// mean that the generated CMS types are missing.
+if (status === 1 && /Unused|Unlisted/.test(stdout)) {
   console.error(
     `Knip found unused code:\n${stdout}\nRemove what this change left behind. Keep anything unfinished work still needs and say so.`,
   );

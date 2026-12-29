@@ -30,7 +30,7 @@ the impact spans the workspace. Check formatting with
 
 `pnpm knip` reports unused files, dependencies, and exports. It runs on every pull
 request, and a Claude Code hook (`scripts/knip-hook.mjs`) runs it when an agent
-finishes changing code. Delete what it finds; use `knip.json` only for false alarms.
+stops with uncommitted code changes. Delete what it finds; use `knip.json` only for false alarms.
 
 Run affected browser tests with `pnpm test:e2e tests/e2e/<file>.spec.ts`.
 Stop development servers first: Playwright starts its own mock CMS and built web
