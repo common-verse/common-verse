@@ -53,9 +53,13 @@ describe("showcase seed", () => {
       expect(f.payload.delete).not.toHaveBeenCalled();
       expect(f.payload.updateGlobal).not.toHaveBeenCalled();
     }
-    const f = await fixture();
-    f.payload.findGlobal.mockResolvedValue({ createdAt: "2026-12-01" });
-    expect(await f.run()).toBe(false);
+    for (const page of ["homepage", "poems-page", "shop-page"]) {
+      const f = await fixture();
+      f.payload.findGlobal.mockImplementation(async ({ slug }) =>
+        slug === page ? { createdAt: "2026-12-01" } : {},
+      );
+      expect(await f.run()).toBe(false);
+    }
   });
 
   it("writes everything in one transaction, without users, products or fixed pages", async () => {

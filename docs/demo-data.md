@@ -25,8 +25,8 @@ expected: with `APP_ENV=dev` and on local development servers. Do not seed a pub
 production site with it. No picture shows a person: the authors have no portrait, so
 their cards show the drawn figures.
 
-Automatic seeding does nothing if any author, poem, event, article, page, city, picture
-or a saved homepage exists. All writes share one PostgreSQL transaction. A failure rolls
+Automatic seeding does nothing if any author, poem, event, article, city, picture,
+saved homepage or saved overview page exists. All writes share one PostgreSQL transaction. A failure rolls
 back records and removes only files belonging to that attempt.
 
 `pnpm --filter @poetry/cms seed --replace` starts over: it **deletes** all authors,

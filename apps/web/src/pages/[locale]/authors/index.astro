@@ -23,11 +23,9 @@ const title = overview.heading ?? m.authors_title({}, o)
 <BaseLayout {locale} title={`${title} · ${m.site_title({}, o)}`} description={overview.introduction} canonicalPath="authors" preview={overview.preview}>
   <section>
     <Heading level={1} class="page-title">{title}</Heading>
+    <CollectionIntro text={overview.introduction} image={overview.page?.image} {locale} />
     {cards.length ? (
-      <>
-        <CollectionIntro text={overview.introduction} image={overview.page?.image} {locale} />
-        <ul class="author-cards">{cards.map(({ id, ...card }) => <li><AuthorCard {...card} {locale} /></li>)}</ul>
-      </>
+      <ul class="author-cards">{cards.map(({ id, ...card }) => <li><AuthorCard {...card} {locale} /></li>)}</ul>
     ) : (
       <EmptyState {locale} message={m.home_no_authors({}, o)} illustration="stage" />
     )}

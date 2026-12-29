@@ -1,8 +1,15 @@
-import { createElement, isValidElement } from "react";
+import { createElement, isValidElement, type ReactElement } from "react";
 import { expect, it, vi } from "vitest";
 import { orderNavigation } from "./Nav";
 
 vi.mock("@payloadcms/next/rsc", () => ({ DefaultNav: vi.fn() }));
+
+type Group = { label: string; entities: { slug: string }[] };
+type Section = ReactElement<{
+  role: string;
+  "aria-label": string;
+  children: ReactElement<{ groups: Group[]; navPreferences?: object }>;
+}>;
 
 it.each([
   ["Content", "Media", "Administration", "Pages"],
@@ -36,20 +43,22 @@ it.each([
       controls,
     );
     const ordered = orderNavigation(tree);
-    if (!isValidElement<{ children: (typeof tree)[] }>(ordered))
+    if (!isValidElement<{ children: ReactElement[] }>(ordered))
       throw new Error("Missing navigation");
-    const props = ordered.props.children[0].props as {
-      groups: typeof groups;
-      navPreferences: object;
-    };
-    expect(props.groups.map(({ label }) => label)).toEqual([
+    const sections = ordered.props.children.slice(0, -1) as Section[];
+    expect(sections.every(({ props }) => props.role === "group")).toBe(true);
+    expect(sections.map(({ props }) => props["aria-label"])).toEqual([
       content,
       media,
       pages,
       administration,
     ]);
     expect(
-      props.groups.flatMap(({ entities }) => entities.map(({ slug }) => slug)),
+      sections.flatMap(({ props }) =>
+        props.children.props.groups.flatMap(({ entities }) =>
+          entities.map(({ slug }) => slug),
+        ),
+      ),
     ).toEqual([
       "events",
       "poems",
@@ -62,8 +71,10 @@ it.each([
       "legal",
       "users",
     ]);
-    expect(props.navPreferences).toEqual({ open: true });
-    expect(ordered.props.children[1].props).toEqual(controls.props);
+    expect(sections[0].props.children.props.navPreferences).toEqual({
+      open: true,
+    });
+    expect(ordered.props.children.at(-1)!.props).toEqual(controls.props);
     expect(groups[0].entities[0].slug).toBe("legal");
   },
 );
@@ -73,8 +84,11 @@ it("preserves permission-filtered entries and leaves unfamiliar entities availab
     { label: "Tools", entities: [{ slug: "plugin" }] },
     { label: "Pages", entities: [{ slug: "contact" }] },
   ];
-  const ordered = orderNavigation(createElement("div", { groups }));
-  if (!isValidElement<{ groups: typeof groups }>(ordered))
-    throw new Error("Missing navigation");
-  expect(ordered.props.groups).toEqual([groups[1], groups[0]]);
+  const ordered = orderNavigation(
+    createElement("div", { groups }),
+  ) as Section[];
+  expect(ordered.flatMap(({ props }) => props.children.props.groups)).toEqual([
+    groups[1],
+    groups[0],
+  ]);
 });

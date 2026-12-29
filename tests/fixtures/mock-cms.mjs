@@ -851,9 +851,9 @@ const server = http.createServer((request, response) => {
     return response.end(
       JSON.stringify({
         // Persian stands in for untranslated texts, Ukrainian for pages without a picture.
-        heading: null,
+        heading: isPreview ? `Heading ${overview} ${locale}` : null,
         introduction:
-          locale === "fa"
+          locale === "fa" && !isPreview
             ? null
             : `Introduction ${overview} ${locale}${isPreview ? " — draft" : ""}`,
         image:

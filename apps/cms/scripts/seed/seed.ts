@@ -101,12 +101,17 @@ interface Common {
 async function hasContent(payload: Payload, common: Common) {
   for (const collection of [...editorial, "media"] as const)
     if ((await payload.count({ ...common, collection })).totalDocs) return true;
-  const homepage = await payload.findGlobal({
-    ...common,
-    slug: "homepage",
-    draft: true,
-  });
-  return Boolean(homepage.createdAt);
+  for (const slug of [
+    "homepage",
+    "poems-page",
+    "authors-page",
+    "events-page",
+    "articles-page",
+    "shop-page",
+  ] as const)
+    if ((await payload.findGlobal({ ...common, slug, draft: true })).createdAt)
+      return true;
+  return false;
 }
 
 async function mediaWithoutProduct(payload: Payload, common: Common) {

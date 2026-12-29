@@ -22,11 +22,9 @@ const cmsUrl = import.meta.env.PUBLIC_CMS_URL ?? 'http://localhost:3001'
 <BaseLayout {locale} title={`${title} · ${m.site_title({}, o)}`} description={overview.introduction} canonicalPath="articles" preview={overview.preview}>
   <section>
     <Heading level={1} class="page-title">{title}</Heading>
+    <CollectionIntro text={overview.introduction} image={overview.page?.image} {locale} />
     {articles.length ? (
-      <>
-        <CollectionIntro text={overview.introduction} image={overview.page?.image} {locale} />
-        <ul class="article-cards">{articles.map((article, index) => <li><ArticleCard {article} {locale} {cmsUrl} eager={index < 2} /></li>)}</ul>
-      </>
+      <ul class="article-cards">{articles.map((article, index) => <li><ArticleCard {article} {locale} {cmsUrl} eager={index < 2} /></li>)}</ul>
     ) : (
       <EmptyState {locale} message={m.articles_empty({}, o)} illustration="stage" />
     )}

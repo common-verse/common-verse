@@ -30,9 +30,9 @@ const pagePath = (number: number) => (number === 1 ? 'poems' : `poems?page=${num
 <BaseLayout {locale} title={`${title} · ${m.site_title({}, o)}`} description={overview.introduction} canonicalPath={pagePath(page)} preview={overview.preview}>
   <section>
     <Heading level={1} class="page-title">{title}</Heading>
+    <CollectionIntro text={overview.introduction} image={overview.page?.image} {locale} />
     {poems.length ? (
       <>
-        <CollectionIntro text={overview.introduction} image={overview.page?.image} {locale} />
         <ul class="poem-cards">
           {teasers.map((poem) => <li><PoemCard {poem} {locale} /></li>)}
         </ul>

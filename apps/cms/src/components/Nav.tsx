@@ -57,17 +57,18 @@ export function orderNavigation(node: ReactNode): ReactNode {
           Math.min(...a.entities.map(({ slug }) => rank(slug))) -
           Math.min(...b.entities.map(({ slug }) => rank(slug))),
       );
-    if (
-      ordered.every(
-        (group, index) =>
-          group.label === groups[index].label &&
-          group.entities.every(
-            (entity, item) => entity === groups[index].entities[item],
-          ),
-      )
-    )
-      return node;
-    return cloneElement(node, { groups: ordered });
+    // Payload does not expose its groups, but entries such as "Poems" need them:
+    // both the collection and its page carry that name.
+    return ordered.map((group) => (
+      <div
+        key={group.label}
+        role="group"
+        aria-label={group.label}
+        style={{ width: "100%" }}
+      >
+        {cloneElement(node, { groups: [group] })}
+      </div>
+    ));
   }
   if (!children) return node;
   return cloneElement(node, {
