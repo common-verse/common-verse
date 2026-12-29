@@ -207,7 +207,12 @@ test("five failed lookups block the client for a while, even for a right code", 
 });
 
 test.describe("without JavaScript", () => {
-  test.use({ javaScriptEnabled: false });
+  // The page transition covers the form for a moment, and Playwright cannot retry a click
+  // without JavaScript: timers in the page never fire. Reduced motion skips the transition.
+  test.use({
+    javaScriptEnabled: false,
+    contextOptions: { reducedMotion: "reduce" },
+  });
 
   test("the form posts, shows errors and finds the order", async ({ page }) => {
     await page.goto("/en/order-status?code=sh1p0003");
@@ -221,7 +226,7 @@ test.describe("without JavaScript", () => {
     await expect(page.getByRole("heading", { level: 1 })).toHaveText("Shipped");
     await expect(
       page.locator(".order-steps [aria-current=step]"),
-    ).toContainText("Shipped on 2 November 2026");
+    ).toContainText("Shipped on November 2, 2026");
   });
 });
 
