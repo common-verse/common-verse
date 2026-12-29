@@ -51,10 +51,6 @@ export const displayName = (
       ? { name: name.trim(), lang: locale }
       : { name: germanName?.trim() ?? "", lang: "de" };
 
-/** Years and counts keep Latin digits in every locale, like the CMS data. */
-export const formatNumber = (value: number, locale: Locale) =>
-  new Intl.NumberFormat(locale, { numberingSystem: "latn" }).format(value);
-
 export const regionName = (country: string, locale: Locale) =>
   new Intl.DisplayNames([locale], { type: "region" }).of(country) ?? country;
 

@@ -45,7 +45,7 @@ This app renders the public website with Astro and Svelte 5. Apply the
   components. Import UI primitives from their folder barrels. Read
   [UI components](../../docs/ui-components.md) for project APIs and composition.
 - Use `shadcn-svelte` for component work and `web-accessibility` for interaction
-  behavior. Reuse the project's Bits UI primitives for managed focus.
+  behavior. Add Bits UI only with a component that needs its managed focus.
 - Theme tokens live in `src/styles/token.css`, imported by `global.css`.
   Use semantic tokens instead of literal component colors or separate dark-mode
   overrides. Read [design tokens](../../docs/design-tokens.md) before theme changes.

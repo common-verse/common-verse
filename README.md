@@ -27,7 +27,7 @@ The database and uploads are local data and are not transferred by cloning.
 
 ## Checks
 
-`pnpm check`, `pnpm test`, `pnpm lint`, and `pnpm build`.
+`pnpm check`, `pnpm test`, `pnpm lint`, `pnpm knip`, and `pnpm build`.
 For browser tests, run `pnpm exec playwright install chromium` once, then
 `pnpm test:e2e` with development servers stopped. The browser suite uses a mock CMS.
 

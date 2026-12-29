@@ -29,7 +29,6 @@
     "@poetry/cms-ui": "workspace:*",
     "@poetry/i18n": "workspace:*",
     "@poetry/types": "workspace:*",
-    "cross-env": "7.0.3",
     "dotenv": "16.6.1",
     "graphql": "16.11.0",
     "leaflet": "1.9.4",
