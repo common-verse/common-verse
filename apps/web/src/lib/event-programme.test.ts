@@ -26,7 +26,7 @@ it("features the nearest date, keeps today active, and orders the archive newest
   expect(programme.features).toEqual([today]);
   expect(programme.upcoming).toEqual([next]);
   expect(programme.past).toEqual([past, older]);
-  expect(upcomingEvents([today, next, past], [], 4, now)).toEqual([
+  expect(upcomingEvents([today, next, past], [], "auto", now)).toEqual([
     today,
     next,
   ]);

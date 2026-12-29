@@ -36,7 +36,6 @@
   "nav_articles": "Artikel",
   "nav_events": "Veranstaltungen",
   "home_no_authors": "Hier erscheinen bald Profile der Autor:innen.",
-  "events_intro": "Poesie bringt uns zusammen. Hier findest du Workshops, Lesungen und Gelegenheiten zur Begegnung.",
   "events_details": "Auf einen Blick",
   "events_when": "Wann",
   "events_where": "Wo",
@@ -47,7 +46,6 @@
   "events_time": "{time} Uhr",
   "nav_shop": "Shop",
   "home_terms": "AGB & Widerruf",
-  "shop_intro": "Bücher von The Poetry Project, versandt innerhalb Deutschlands.",
   "shop_empty": "Gerade sind keine Bücher verfügbar. Schau bald wieder vorbei.",
   "shop_sold_out": "Ausverkauft",
   "shop_not_available": "Noch nicht erhältlich",
@@ -189,7 +187,6 @@
   "order_status_payment_failed": "Zahlung fehlgeschlagen",
   "order_status_cancelled_text": "Du musst nichts tun. Falls du schon bezahlt hast, bekommst du das Geld zurück.",
   "order_status_failed_text": "Die Zahlung ist nicht durchgegangen. Schreib uns an {email}.",
-  "poems_intro": "Junge Menschen schreiben über Ankunft, Erinnerung und Alltag – im Original und in Übersetzung.",
   "poem_not_available": "Nicht auf Deutsch verfügbar",
   "pagination_label": "Seiten",
   "pagination_page": "Seite {page}",
@@ -213,8 +210,6 @@
   "author_no_poems": "Von {name} sind noch keine Gedichte veröffentlicht.",
   "poems_discover": "Alle Gedichte entdecken",
   "authors_title": "Autor:innen",
-  "articles_intro": "Geschichten aus den Workshops, Gespräche und Einblicke in unsere Arbeit.",
   "articles_empty": "Noch keine Artikel.",
-  "authors_intro": "Die jungen Menschen hinter den Gedichten – manche mit Namen, manche mit Pseudonym.",
   "nav_events_short": "Termine"
 }

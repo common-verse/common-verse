@@ -1,5 +1,4 @@
 ---
-import { invalidPreview, previewSecret } from '../../../lib/preview'
 import { Heading } from '$lib/components/ui/heading'
 import { Text } from '$lib/components/ui/text'
 import { Link } from '$lib/components/ui/link'
@@ -7,26 +6,25 @@ import EventRow from '$lib/components/sections/EventRow.svelte'
 import { isLocale, localizedPath } from '@poetry/i18n'
 import EventsHero from '../../../components/EventsHero.astro'
 import BaseLayout from '../../../layouts/BaseLayout.astro'
-import { getEvents, getEventsPage } from '../../../lib/cms'
+import { getEvents } from '../../../lib/cms'
 import { eventProgramme } from '../../../lib/event-programme'
+import { loadOverview } from '../../../lib/overview'
+import { invalidPreview } from '../../../lib/preview'
 import * as m from '../../../paraglide/messages.js'
 
 const { locale: rawLocale } = Astro.params
 if (!isLocale(rawLocale)) return new Response('Not found', { status: 404 })
 const locale = rawLocale
-const secret = previewSecret(Astro.url)
-if (secret === null) return invalidPreview()
-const preview = secret !== undefined
-const [events, page] = await Promise.all([getEvents(locale), getEventsPage(locale, secret)])
+const [events, overview] = await Promise.all([getEvents(locale), loadOverview('events', locale, Astro.url)])
+if (!overview) return invalidPreview()
+const { page, preview, introduction } = overview
 const now = new Date()
 const { features, upcoming, past } = eventProgramme(events, [page?.featuredEvent, ...(page?.additionalFeaturedEvents ?? [])], now)
-const title = page?.heading?.trim() || m.nav_events({}, { locale })
-// Only an editor's introduction is shown; the general one describes the page to search engines.
-const introduction = page?.introduction?.trim()
+const title = overview.heading ?? m.nav_events({}, { locale })
 const cmsUrl = import.meta.env.PUBLIC_CMS_URL ?? 'http://localhost:3001'
 ---
 
-<BaseLayout {locale} {title} description={introduction || m.events_intro({}, { locale })} canonicalPath="events" {preview} mainClass="events-page">
+<BaseLayout {locale} {title} description={introduction} canonicalPath="events" {preview} mainClass="events-page">
   <EventsHero events={features} {locale} {title} {introduction} {cmsUrl} {now} />
   {upcoming.length > 0 && <section class="events-section" aria-labelledby="upcoming-heading">
     <Heading level={2} id="upcoming-heading">{m.events_upcoming({}, { locale })}</Heading>

@@ -40,6 +40,6 @@ returns 401; without one, drafts stay hidden (404).
 Use [testing guidance](testing.md) for authorization, live-preview, and
 signed-in editor checks.
 
-The Events listing also supports preview via **Pages → Events page**. Its localized
+The overview pages also support preview, such as **Pages → Events**. Their localized
 heading, introduction, and chosen upcoming event use the same protected preview
 flow; the listing itself continues to show published event records.

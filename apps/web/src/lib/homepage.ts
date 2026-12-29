@@ -43,9 +43,8 @@ export function mediaObject(
 export function upcomingEvents(
   events: Event[],
   pinned: HomepageSection["pinnedEvents"],
-  limit: number,
+  mode: HomepageSection["selectionMode"],
   now = new Date(),
-  selectionMode?: HomepageSection["selectionMode"],
   preview = false,
 ): Event[] {
   const upcoming = (event: Event) =>
@@ -56,21 +55,21 @@ export function upcomingEvents(
     (event): event is Event =>
       Boolean(event) && typeof event === "object" && upcoming(event),
   );
-  const ordered = [
-    ...(selectionMode === "auto" ? [] : selected),
-    ...(selectionMode === "manual" ? [] : events)
-      .filter(upcoming)
-      .sort((a, b) => Date.parse(a.startDate) - Date.parse(b.startDate)),
-  ];
+  const source =
+    mode === "manual"
+      ? selected
+      : events
+          .filter(upcoming)
+          .sort((a, b) => Date.parse(a.startDate) - Date.parse(b.startDate));
   const seen = new Set<string>();
-  return ordered
+  return source
     .filter((event) => {
       const id = String(event.id);
       if (seen.has(id)) return false;
       seen.add(id);
       return true;
     })
-    .slice(0, Math.max(1, Math.min(4, limit)));
+    .slice(0, 4);
 }
 
 /** Explicit manual selections never silently fill empty slots with automatic content. */
@@ -82,10 +81,7 @@ export function sectionItems<
   mode: HomepageSection["selectionMode"],
   preview = false,
 ): T[] {
-  const source =
-    mode === "manual" || (!mode && selected?.length)
-      ? (selected ?? [])
-      : automatic;
+  const source = mode === "manual" ? (selected ?? []) : automatic;
   const seen = new Set<string>();
   return source
     .filter((item): item is T => {

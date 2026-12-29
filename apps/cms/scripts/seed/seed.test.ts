@@ -43,7 +43,7 @@ async function fixture() {
 
 describe("showcase seed", () => {
   it("leaves a CMS with any content alone", async () => {
-    for (const collection of ["authors", "media", "pages", "poems", "events"]) {
+    for (const collection of ["authors", "media", "poems", "events"]) {
       const f = await fixture();
       f.payload.count.mockImplementation(async (args) => ({
         totalDocs: args.collection === collection ? 1 : 0,
@@ -53,9 +53,13 @@ describe("showcase seed", () => {
       expect(f.payload.delete).not.toHaveBeenCalled();
       expect(f.payload.updateGlobal).not.toHaveBeenCalled();
     }
-    const f = await fixture();
-    f.payload.findGlobal.mockResolvedValue({ createdAt: "2026-12-01" });
-    expect(await f.run()).toBe(false);
+    for (const page of ["homepage", "poems-page", "shop-page"]) {
+      const f = await fixture();
+      f.payload.findGlobal.mockImplementation(async ({ slug }) =>
+        slug === page ? { createdAt: "2026-12-01" } : {},
+      );
+      expect(await f.run()).toBe(false);
+    }
   });
 
   it("writes everything in one transaction, without users, products or fixed pages", async () => {
@@ -71,7 +75,16 @@ describe("showcase seed", () => {
     );
     expect(
       new Set(f.payload.updateGlobal.mock.calls.map(([args]) => args.slug)),
-    ).toEqual(new Set(["homepage", "events-page", "overview-images"]));
+    ).toEqual(
+      new Set([
+        "homepage",
+        "poems-page",
+        "authors-page",
+        "events-page",
+        "articles-page",
+        "shop-page",
+      ]),
+    );
     expect(f.payload.delete).not.toHaveBeenCalled();
     expect(f.payload.db.commitTransaction).toHaveBeenCalledOnce();
   });

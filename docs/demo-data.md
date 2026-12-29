@@ -17,7 +17,7 @@ examples from `scripts/seed/showcase/`:
   authors of the set as well
 - 12 events that name their authors and poems, dated November 2026 to June 2027
 - 4 articles that link to authors, poems and events
-- the homepage, the events page and the pictures of the poems and authors overviews
+- the homepage, the headings and introductions of all overview pages, and the pictures of the poems and authors overviews
 
 **The people, poems, events and quotes are invented, and all pictures are made with AI.**
 Each picture says so in its credit, and the footer says so wherever the showcase is
@@ -25,8 +25,8 @@ expected: with `APP_ENV=dev` and on local development servers. Do not seed a pub
 production site with it. No picture shows a person: the authors have no portrait, so
 their cards show the drawn figures.
 
-Automatic seeding does nothing if any author, poem, event, article, page, city, picture
-or a saved homepage exists. All writes share one PostgreSQL transaction. A failure rolls
+Automatic seeding does nothing if any author, poem, event, article, city, picture,
+saved homepage or saved overview page exists. All writes share one PostgreSQL transaction. A failure rolls
 back records and removes only files belonging to that attempt.
 
 `pnpm --filter @poetry/cms seed --replace` starts over: it **deletes** all authors,

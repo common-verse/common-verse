@@ -33,7 +33,8 @@ import type {
   Poem,
   OrderLookup,
   Product,
-  OverviewImages,
+  OverviewPage,
+  OverviewRoute,
   ShopSettings,
 } from "@poetry/types";
 import type { CartAccess, CartLine } from "./shop";
@@ -462,12 +463,13 @@ export async function getHomepage(
   return response.json();
 }
 
-export async function getEventsPage(
+export async function getOverviewPage<Route extends OverviewRoute>(
+  route: Route,
   locale: Locale,
   previewSecret?: string,
-): Promise<EventsPage | null> {
+): Promise<(Route extends "events" ? EventsPage : OverviewPage) | null> {
   const url = new URL(
-    `/api/globals/events-page/${previewSecret ? "preview" : "public"}`,
+    `/api/globals/${route}-page/${previewSecret ? "preview" : "public"}`,
     cmsUrl,
   );
   url.searchParams.set("locale", locale);
@@ -477,7 +479,7 @@ export async function getEventsPage(
   });
   if (response.status === 404) return null;
   if (!response.ok)
-    throw new Error(`Events page request failed with ${response.status}`);
+    throw new Error(`Overview page request failed with ${response.status}`);
   return response.json();
 }
 
@@ -571,23 +573,6 @@ export const getProduct = (slug: string, locale: Locale) =>
 /** For the no-JavaScript undo row, which knows only the removed product's ID. */
 export const getProductByID = (id: string, locale: Locale) =>
   fetchDocument<Product>("products", id, locale, undefined, "id");
-
-/** The picture is decoration: when it cannot load, the page shows its text only. */
-export async function getOverviewImage(
-  page: keyof OverviewImages,
-  locale: Locale,
-): Promise<OverviewImages[keyof OverviewImages]> {
-  const url = new URL("/api/globals/overview-images", cmsUrl);
-  url.searchParams.set("locale", locale);
-  url.searchParams.set("depth", "1");
-  try {
-    const response = await fetch(url, { cache: "no-store" });
-    if (!response.ok) return null;
-    return ((await response.json()) as OverviewImages)[page] ?? null;
-  } catch {
-    return null;
-  }
-}
 
 export async function getShopSettings(
   locale: Locale,

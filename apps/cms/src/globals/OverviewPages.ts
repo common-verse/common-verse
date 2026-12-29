@@ -1,14 +1,19 @@
 import { label } from "@poetry/cms-ui";
 import { isLocale, localizedPath } from "@poetry/i18n";
-import type { GlobalConfig } from "payload";
+import type { OverviewRoute } from "@poetry/types";
+import type { Field, GlobalConfig } from "payload";
 import { authenticated } from "../collections/access";
 import { publishedContent } from "./Homepage";
 
-export function eventsPagePreviewUrl(locale = "de", editorLanguage = "en") {
+export function overviewPreviewUrl(
+  route: OverviewRoute,
+  locale = "de",
+  editorLanguage = "en",
+) {
   const secret = process.env.PREVIEW_SECRET;
   if (!secret || !isLocale(locale)) return null;
   const url = new URL(
-    localizedPath(locale, "events"),
+    localizedPath(locale, route),
     process.env.PUBLIC_SITE_URL ?? "http://localhost:4321",
   );
   url.searchParams.set("previewSecret", secret);
@@ -16,16 +21,17 @@ export function eventsPagePreviewUrl(locale = "de", editorLanguage = "en") {
   return url.href;
 }
 
-export const EventsPage: GlobalConfig = {
-  slug: "events-page",
-  label: label("events_page"),
+const overviewPage = (route: OverviewRoute, fields: Field[]): GlobalConfig => ({
+  slug: `${route}-page`,
+  // The group "Pages" already says that these are pages.
+  label: label(route),
   admin: {
     group: label("pages"),
     preview: (_, { locale, req }) =>
-      eventsPagePreviewUrl(locale, req.i18n.language),
+      overviewPreviewUrl(route, locale, req.i18n.language),
     livePreview: {
       url: ({ locale, req }) =>
-        eventsPagePreviewUrl(locale?.code, req.i18n.language),
+        overviewPreviewUrl(route, locale?.code, req.i18n.language),
     },
   },
   access: {
@@ -52,7 +58,7 @@ export const EventsPage: GlobalConfig = {
       if (!isLocale(locale))
         return Response.json({ error: "Invalid locale" }, { status: 400 });
       const doc = await req.payload.findGlobal({
-        slug: "events-page",
+        slug: `${route}-page`,
         locale,
         fallbackLocale: false,
         depth: 1,
@@ -80,26 +86,46 @@ export const EventsPage: GlobalConfig = {
     {
       name: "introduction",
       maxLength: 180,
-      admin: { description: label("events_introduction_limit") },
+      admin: { description: label("overview_introduction_limit") },
       label: label("introduction"),
       type: "textarea",
       localized: true,
     },
-    {
-      name: "featuredEvent",
-      label: label("featured_event"),
-      type: "relationship",
-      relationTo: "events",
-      admin: { description: label("events_feature_help") },
-    },
-    {
-      name: "additionalFeaturedEvents",
-      label: label("additional_featured_events"),
-      type: "relationship",
-      relationTo: "events",
-      hasMany: true,
-      maxRows: 4,
-      admin: { description: label("additional_featured_events_help") },
-    },
+    ...fields,
   ],
+});
+
+const image: Field = {
+  name: "image",
+  label: label("image"),
+  type: "upload",
+  relationTo: "media",
+  admin: { description: label("overview_image_help") },
 };
+
+export const EventsPage = overviewPage("events", [
+  {
+    name: "featuredEvent",
+    label: label("featured_event"),
+    type: "relationship",
+    relationTo: "events",
+    admin: { description: label("events_feature_help") },
+  },
+  {
+    name: "additionalFeaturedEvents",
+    label: label("additional_featured_events"),
+    type: "relationship",
+    relationTo: "events",
+    hasMany: true,
+    maxRows: 4,
+    admin: { description: label("additional_featured_events_help") },
+  },
+]);
+
+export const OverviewPages: GlobalConfig[] = [
+  overviewPage("poems", [image]),
+  overviewPage("authors", [image]),
+  EventsPage,
+  overviewPage("articles", [image]),
+  overviewPage("shop", [image]),
+];

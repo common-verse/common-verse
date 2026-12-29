@@ -75,26 +75,7 @@ const selectionMode: Field = {
   type: "select",
   label: label("choose_content"),
   required: true,
-  hooks: {
-    afterRead: [
-      ({ value, siblingData }) =>
-        value ??
-        (siblingData.authors?.length ||
-        siblingData.pinnedEvents?.length ||
-        siblingData.poems?.length
-          ? "manual"
-          : "auto"),
-    ],
-    beforeValidate: [
-      ({ value, siblingData }) =>
-        value ??
-        (siblingData.authors?.length ||
-        siblingData.pinnedEvents?.length ||
-        siblingData.poems?.length
-          ? "manual"
-          : "auto"),
-    ],
-  },
+  defaultValue: "auto",
   options: [
     { label: label("automatic"), value: "auto" },
     { label: label("select_manually"), value: "manual" },
@@ -165,14 +146,6 @@ const blocks: Block[] = [
             "choose_up_to_four_past_draft_and_untranslated_events_are_omitted_on_the_public_site",
           ),
         },
-      },
-      // Existing homepages retain their stored limit until editors choose a mode.
-      {
-        name: "limit",
-        type: "number",
-        min: 1,
-        max: 6,
-        admin: { hidden: true },
       },
     ],
   },

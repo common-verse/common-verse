@@ -8,8 +8,7 @@ import {
   poemVersions,
   getUpcomingEvents,
   getEvents,
-  getEventsPage,
-  getOverviewImage,
+  getOverviewPage,
   getProducts,
   getEventLocales,
   getCart,
@@ -186,13 +185,15 @@ it("keeps events page request errors separate from missing editorial copy", asyn
     .mockResolvedValueOnce(new Response(null, { status: 503 }))
     .mockResolvedValueOnce(Response.json({ heading: "Private programme" }));
   vi.stubGlobal("fetch", fetch);
-  expect(await getEventsPage("en")).toBeNull();
-  await expect(getEventsPage("ar")).rejects.toThrow(
-    "Events page request failed with 503",
+  expect(await getOverviewPage("events", "en")).toBeNull();
+  await expect(getOverviewPage("events", "ar")).rejects.toThrow(
+    "Overview page request failed with 503",
   );
-  expect(await getEventsPage("ar", "runtime-secret")).toMatchObject({
-    heading: "Private programme",
-  });
+  expect(await getOverviewPage("events", "ar", "runtime-secret")).toMatchObject(
+    {
+      heading: "Private programme",
+    },
+  );
   const [url, options] = fetch.mock.calls[2];
   expect(new URL(url).pathname).toBe("/api/globals/events-page/preview");
   expect(new URL(url).searchParams.get("locale")).toBe("ar");
@@ -273,19 +274,4 @@ describe("poem originals", () => {
     expect(previewUrl.searchParams.get("locale")).toBe("ar");
     expect(init.headers).toEqual({ "x-preview-secret": "secret" });
   });
-});
-
-it("shows overview pages without a picture when it is missing or fails to load", async () => {
-  const picture = { id: 1, alt: "Shapes", url: "/media/shapes.webp" };
-  const fetch = vi
-    .fn()
-    .mockResolvedValueOnce(Response.json({ poems: picture }))
-    .mockResolvedValueOnce(Response.json({ poems: picture }))
-    .mockResolvedValueOnce(new Response(null, { status: 503 }))
-    .mockRejectedValueOnce(new Error("offline"));
-  vi.stubGlobal("fetch", fetch);
-  expect(await getOverviewImage("poems", "de")).toEqual(picture);
-  expect(await getOverviewImage("authors", "de")).toBeNull();
-  expect(await getOverviewImage("authors", "de")).toBeNull();
-  expect(await getOverviewImage("authors", "de")).toBeNull();
 });

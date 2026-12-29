@@ -30,6 +30,7 @@ import { RoleField as RoleField_f96784b8b8f3c6be62056c5b6c5bfa8d } from '../../.
 import { PriceCell as PriceCell_e27bf7b8cc50640dcdd584767b8eac3c } from '@payloadcms/plugin-ecommerce/client'
 import { PriceInput as PriceInput_b91672ccd6e8b071c11142ab941fedfb } from '@payloadcms/plugin-ecommerce/rsc'
 import { Nav as Nav_0def0093354eba26caa57440017abaea } from '../../../components/Nav'
+import { DashboardCards as DashboardCards_acbbfebdbbb9c3c167e7f53ff6f414b0 } from '../../../components/DashboardCards'
 import { CollectionCards as CollectionCards_f9c02e79a4aed9a3924487c0cd4cafb1 } from '@payloadcms/next/rsc'
 
 /** @type import('payload').ImportMap */
@@ -66,5 +67,6 @@ export const importMap = {
   "@payloadcms/plugin-ecommerce/client#PriceCell": PriceCell_e27bf7b8cc50640dcdd584767b8eac3c,
   "@payloadcms/plugin-ecommerce/rsc#PriceInput": PriceInput_b91672ccd6e8b071c11142ab941fedfb,
   "./components/Nav#Nav": Nav_0def0093354eba26caa57440017abaea,
+  "./components/DashboardCards#DashboardCards": DashboardCards_acbbfebdbbb9c3c167e7f53ff6f414b0,
   "@payloadcms/next/rsc#CollectionCards": CollectionCards_f9c02e79a4aed9a3924487c0cd4cafb1
 }

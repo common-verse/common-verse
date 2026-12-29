@@ -23,26 +23,31 @@ const event = (
   ...extra,
 });
 describe("homepage editorial behaviour", () => {
-  it("prioritises pins, excludes past and unpublished events, and removes duplicates", () => {
+  it("excludes past and unpublished events and removes duplicates", () => {
     const now = new Date("2026-10-08T12:00:00Z");
     const first = event(1, "2026-10-09T12:00:00Z");
-    const pinned = event(2, "2026-10-10T12:00:00Z");
+    const later = event(2, "2026-10-10T12:00:00Z");
     const started = event(3, "2026-10-07T12:00:00Z");
     const past = event(4, "2026-10-01T12:00:00Z");
     const draft = event(5, "2026-10-11T12:00:00Z", { _status: "draft" });
     expect(
       upcomingEvents(
-        [first, pinned, started, past, draft],
-        [past, pinned],
-        3,
+        [first, later, first, started, past, draft],
+        [],
+        "auto",
         now,
       ).map((entry) => entry.id),
+    ).toEqual([1, 2]);
+    expect(
+      upcomingEvents([], [past, later, first, later, draft], "manual", now).map(
+        (entry) => entry.id,
+      ),
     ).toEqual([2, 1]);
     expect(
       upcomingEvents(
         [event(6, "invalid"), event(7, "2026-10-09", { title: "" })],
         [],
-        3,
+        "auto",
         now,
       ),
     ).toEqual([]);
@@ -88,9 +93,6 @@ describe("composed homepage content", () => {
       sectionItems(automatic, selected, "manual").map((item) => item.id),
     ).toEqual([4, 1]);
     expect(
-      sectionItems(automatic, selected, undefined).map((item) => item.id),
-    ).toEqual([4, 1]);
-    expect(
       sectionItems(automatic, selected, "manual", true).map((item) => item.id),
     ).toEqual([4, 1, 9]);
   });
@@ -98,15 +100,11 @@ describe("composed homepage content", () => {
     const now = new Date("2026-10-08T12:00:00Z");
     const events = [event(1, "2026-10-09"), event(2, "2026-10-11")];
     expect(
-      upcomingEvents(events, [events[1]], 4, now, "manual").map(
-        (item) => item.id,
-      ),
+      upcomingEvents(events, [events[1]], "manual", now).map((item) => item.id),
     ).toEqual([2]);
-    expect(upcomingEvents(events, [], 4, now, "manual")).toEqual([]);
+    expect(upcomingEvents(events, [], "manual", now)).toEqual([]);
     expect(
-      upcomingEvents(events, [events[1]], 4, now, "auto").map(
-        (item) => item.id,
-      ),
+      upcomingEvents(events, [events[1]], "auto", now).map((item) => item.id),
     ).toEqual([1, 2]);
   });
   it("drops a featured event once its day in Berlin is over", () => {

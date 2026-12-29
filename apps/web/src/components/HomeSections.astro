@@ -34,7 +34,7 @@ const avatarTone = (index: number, count: number) => `avatar-tone-${index && ind
   const headingId = `${id}-heading`
   const selectedAuthors = sectionItems(recentAuthors, section.authors, section.selectionMode, preview).flatMap((author) => cards.get(author.id) ?? [])
   const selectedPoems = sectionItems(recentPoems, section.poems, section.selectionMode, preview).flatMap((poem) => teasers.get(poem.id) ?? [])
-  const upcoming = upcomingEvents(events, section.pinnedEvents, section.selectionMode ? 4 : section.limit ?? 4, new Date(), section.selectionMode, preview)
+  const upcoming = upcomingEvents(events, section.pinnedEvents, section.selectionMode, new Date(), preview)
   // The section shows the picture of the next event that has one.
   const eventImage = section.blockType === 'events' ? upcoming.find((event) => mediaObject(event.image))?.image : null
   const links = (section.links ?? []).filter((link) => link.title && safeHref(link.url, locale))

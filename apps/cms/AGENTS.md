@@ -8,8 +8,6 @@ Apply the [root guide](../../AGENTS.md) alongside these rules.
 - Use the `payload` skill and existing model, access, and preview helpers.
   Extend Payload's native controls before replacing them.
 - Home and the five informational pages use globals, not arbitrary page records.
-  Legacy Pages are hidden from navigation; preserve their records and
-  existing public behavior.
 - Preserve poem originals, optional per-locale translations, and translator credits.
   Do not require a translation for every site locale or turn UI labels into content.
 - Before changing roles or account access, read
@@ -18,8 +16,7 @@ Apply the [root guide](../../AGENTS.md) alongside these rules.
 - Existing secret-authorized preview and public-global endpoints deliberately
   use `overrideAccess: true`; preserve their authorization and publication checks.
   Do not copy that bypass into user-authorized operations.
-- Follow [migration guidance](../../docs/migrations.md) for persisted schema changes;
-  preserve historical migration names and existing stored identifiers.
+- Follow [migration guidance](../../docs/migrations.md) for persisted schema changes.
 
 ## Languages and generated files
 

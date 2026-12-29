@@ -26,12 +26,24 @@ export interface Event extends LocaleSlugs {
   _status?: "draft" | "published";
 }
 
-export interface EventsPage {
+export type OverviewRoute =
+  | "poems"
+  | "authors"
+  | "events"
+  | "articles"
+  | "shop";
+
+/** What editors write at the top of an overview. */
+export interface OverviewPage {
   heading?: string | null;
   introduction?: string | null;
+  image?: MediaReference | number | null;
+  _status?: "draft" | "published";
+}
+
+export interface EventsPage extends OverviewPage {
   featuredEvent?: Event | number | string | null;
   additionalFeaturedEvents?: (Event | number | string)[] | null;
-  _status?: "draft" | "published";
 }
 
 /** `slugDe` serves the German site, `slugEn` every other locale (`slugField`). */
@@ -112,7 +124,6 @@ export interface HomepageSection {
   poems?: (Poem | number)[] | null;
   authors?: (Author | number)[] | null;
   pinnedEvents?: (Event | number | string)[] | null;
-  limit?: number | null;
   links?: HomepageLink[] | null;
 }
 
@@ -195,12 +206,6 @@ export interface Product {
   pages?: number | null;
   publisher?: string | null;
   year?: number | null;
-}
-
-/** The picture beside the introduction of the poems and authors overviews. */
-export interface OverviewImages {
-  poems?: MediaReference | number | null;
-  authors?: MediaReference | number | null;
 }
 
 export interface ShopSettings {

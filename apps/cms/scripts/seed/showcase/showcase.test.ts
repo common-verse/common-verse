@@ -4,7 +4,7 @@ import { expect, it } from "vitest";
 import { articles } from "./articles";
 import { authorEntries, authors, cities } from "./authors";
 import { events } from "./events";
-import { eventsPage, homepage, overviewPictures } from "./pages";
+import { eventsPage, homepage, overviewPages } from "./pages";
 import { pictures } from "./pictures";
 import { poems } from "./poems";
 import { articleContent, eventContent, reference } from "./rich-text";
@@ -21,7 +21,7 @@ it("has every picture it names, uses each one and describes it in all languages"
   const used = new Set<string>([
     ...events.map((event) => event.picture),
     ...articles.map((article) => article.picture),
-    ...Object.values(overviewPictures),
+    ...Object.values(overviewPages).flatMap(({ picture }) => picture ?? []),
     homepage.introduction,
   ]);
   expect(Object.keys(pictures).filter((name) => !used.has(name))).toEqual([]);
@@ -80,8 +80,10 @@ it("keeps events within the limits of the CMS and in order", () => {
   const starts = events.map((event) => Date.parse(event.start));
   expect(starts).toEqual([...starts].sort((a, b) => a - b));
   for (const locale of locales) {
-    expect(eventsPage.heading[locale].length).toBeLessThanOrEqual(80);
-    expect(eventsPage.introduction[locale].length).toBeLessThanOrEqual(180);
+    for (const page of [eventsPage, ...Object.values(overviewPages)]) {
+      expect(page.heading[locale].length).toBeLessThanOrEqual(80);
+      expect(page.introduction[locale].length).toBeLessThanOrEqual(180);
+    }
   }
 });
 

@@ -2,7 +2,6 @@ import { describe, expect, it, vi } from "vitest";
 import configPromise from "../payload.config";
 import { Authors } from "./Authors";
 import { Media } from "./Media";
-import { Pages } from "./Pages";
 import { Articles } from "./Articles";
 import { Users } from "./Users";
 import { Poems } from "./Poems";
@@ -41,26 +40,17 @@ describe("editorial schemas", () => {
       expect.arrayContaining(["media", "authors", "events", "poems"]),
     );
     expect(names).not.toContain("users");
-    expect(names).not.toContain("pages");
     expect(names).not.toContain("delete");
   });
 
   it("requires authentication for editorial mutations and version history", async () => {
-    const collections = [
-      Articles,
-      Authors,
-      Media,
-      Pages,
-      Events,
-      Poems,
-      Locations,
-    ];
+    const collections = [Articles, Authors, Media, Events, Poems, Locations];
     for (const collection of collections) {
       expect(collection.access?.create).toBe(authenticated);
       expect(collection.access?.update).toBe(authenticated);
       expect(collection.access?.delete).toBe(authenticated);
     }
-    for (const collection of [Articles, Pages, Events, Poems, Authors]) {
+    for (const collection of [Articles, Events, Poems, Authors]) {
       expect(collection.access?.readVersions).toBe(authenticated);
     }
     expect(await authenticated({ req: { user: null } } as never)).toBe(false);

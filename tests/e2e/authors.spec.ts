@@ -88,6 +88,37 @@ test("overview pages show their introduction beside a picture", async ({
   await expect(page.locator(".collection-intro img")).toHaveCount(0);
 });
 
+test("overview introductions come from the CMS, with protected draft previews", async ({
+  page,
+}) => {
+  for (const route of ["poems", "authors", "articles", "shop"]) {
+    const introduction = page.locator(".collection-intro p");
+    await page.goto(`/en/${route}`);
+    await expect(introduction).toHaveText(`Introduction ${route} en`);
+    expect(
+      (await page.goto(`/en/${route}?previewSecret=wrong`))?.status(),
+    ).toBe(401);
+    await page.goto(`/en/${route}?previewSecret=test-preview`);
+    await expect(introduction).toHaveText(`Introduction ${route} en — draft`);
+    await expect(page.getByRole("heading", { level: 1 })).toHaveText(
+      `Heading ${route} en`,
+    );
+    await expect(page.locator('meta[name="robots"]')).toHaveAttribute(
+      "content",
+      "noindex,nofollow",
+    );
+  }
+  await page.goto("/fa/poems");
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText("شعرها");
+  await expect(page.locator(".collection-intro p")).toHaveCount(0);
+  // There are no Persian articles: the introduction also shows above an empty list.
+  await page.goto("/fa/articles?previewSecret=test-preview");
+  await expect(page.locator(".collection-intro p")).toHaveText(
+    "Introduction articles fa — draft",
+  );
+  await expect(page.locator(".article-cards")).toHaveCount(0);
+});
+
 test("author page shows place, biography, awards and every poem", async ({
   page,
 }) => {
