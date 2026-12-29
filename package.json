@@ -14,6 +14,7 @@
     "dev:cms": "pnpm --filter @poetry/cms dev",
     "build": "pnpm -r --if-present build",
     "check": "pnpm -r --if-present check",
+    "knip": "pnpm --filter @poetry/cms-ui compile && pnpm dlx knip@6.59.0 --no-progress",
     "lint": "prettier --check .",
     "test": "node --test scripts/*.test.mjs && pnpm -r --if-present test",
     "test:e2e": "playwright test",

@@ -18,8 +18,7 @@ require it. They use the existing semantic tokens in `src/styles/token.css`.
 
 Native HTML attributes, including `id`, `lang`, `dir`, ARIA attributes and event
 handlers, are forwarded. Use `class` for layout; use component props for typography
-and appearance. `Button` and `Link` also expose a bindable `ref` for composition
-with Bits UI triggers.
+and appearance. `Button` and `Link` also expose a bindable `ref`.
 
 `Button` renders an anchor when given `href`. A disabled button anchor has no
 `href`, exposes `aria-disabled`, leaves the tab order and ignores click handlers.

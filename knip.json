@@ -1,0 +1,14 @@
+{
+  "$schema": "https://unpkg.com/knip@6/schema.json",
+  "ignoreExportsUsedInFile": true,
+  "workspaces": {
+    ".": {
+      "entry": ["scripts/knip-hook.mjs", "tests/fixtures/*.mjs"],
+      "project": ["{scripts,tests}/**/*.{js,mjs,ts}", "*.{js,mjs,ts}"]
+    },
+    "apps/web": {
+      "entry": ["src/lib/components/ui/*/index.ts"],
+      "ignoreDependencies": ["@inlang/plugin-.+"]
+    }
+  }
+}

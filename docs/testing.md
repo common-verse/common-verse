@@ -28,6 +28,10 @@ Run commands from the root using `pnpm --filter @poetry/web` or
 the impact spans the workspace. Check formatting with
 `pnpm exec prettier --check <changed-files>`; `pnpm lint` checks the whole repo.
 
+`pnpm knip` reports unused files, dependencies, and exports. It runs on every pull
+request, and a Claude Code hook (`scripts/knip-hook.mjs`) runs it when an agent
+finishes changing code. Delete what it finds; use `knip.json` only for false alarms.
+
 Run affected browser tests with `pnpm test:e2e tests/e2e/<file>.spec.ts`.
 Stop development servers first: Playwright starts its own mock CMS and built web
 server. These tests do not prove the real editor-to-database flow, which requires

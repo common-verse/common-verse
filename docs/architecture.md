@@ -29,6 +29,7 @@ Editorial schemas and access controls live in Payload. PostgreSQL is configured
 through its database adapter. See [editorial models](editorial-models.md),
 [migrations](migrations.md), and [draft previews](previews.md) for their contracts.
 
-UI uses project-owned shadcn-svelte components and Bits UI, with semantic theme
-tokens. See [UI components](ui-components.md) and [design tokens](design-tokens.md).
+UI uses project-owned shadcn-svelte components with semantic theme tokens. Bits UI
+covers primitives that native HTML cannot; add it with the first one that needs it.
+See [UI components](ui-components.md) and [design tokens](design-tokens.md).
 Do not add a second general-purpose component framework.

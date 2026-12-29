@@ -183,9 +183,6 @@ importers:
       "@poetry/types":
         specifier: workspace:*
         version: link:../../packages/types
-      cross-env:
-        specifier: 7.0.3
-        version: 7.0.3
       dotenv:
         specifier: 16.6.1
         version: 16.6.1
@@ -280,9 +277,6 @@ importers:
       astro:
         specifier: 7.3.5
         version: 7.3.5(@types/node@26.6.4)(jiti@2.7.0)(sass@1.77.4)(tsx@4.22.4)(yaml@2.9.1)
-      bits-ui:
-        specifier: 2.19.3
-        version: 2.19.3(@internationalized/date@3.12.4)(svelte@5.57.1)
       clsx:
         specifier: 2.1.1
         version: 2.1.1
@@ -311,12 +305,6 @@ importers:
       "@inlang/plugin-message-format":
         specifier: 4.4.4
         version: 4.4.4
-      "@internationalized/date":
-        specifier: ^3.12.4
-        version: 3.12.4
-      shadcn-svelte:
-        specifier: 1.7.0
-        version: 1.7.0(svelte@5.57.1)
       typescript:
         specifier: 5.9.3
         version: 5.9.3
@@ -2334,12 +2322,6 @@ packages:
       }
     engines: { node: ">=20.0.0" }
 
-  "@internationalized/date@3.12.4":
-    resolution:
-      {
-        integrity: sha512-M1dEn4c1U1HsSlaVR8upZtSqvXrTkHDfv18H01uCSJyjVLDxnBR38v/fMxecmlwXKR4i9HeZcmgQAPE6A+aGJQ==,
-      }
-
   "@jridgewell/gen-mapping@0.3.13":
     resolution:
       {
@@ -4057,16 +4039,6 @@ packages:
       }
     hasBin: true
 
-  bits-ui@2.19.3:
-    resolution:
-      {
-        integrity: sha512-04COIqqht1h0YRnVTJVHy3+F8NhzS5x0eSM8eqvavaWmK/GLDTgYJW2h1CA//8hh9vSk4rG7rOvJ3QAIpCuYIw==,
-      }
-    engines: { node: ">=20" }
-    peerDependencies:
-      "@internationalized/date": ^3.8.1
-      svelte: ^5.33.0
-
   body-parser@2.3.0:
     resolution:
       {
@@ -4258,14 +4230,6 @@ packages:
       }
     engines: { node: ">=0.10.0" }
 
-  cn@0.3.3:
-    resolution:
-      {
-        integrity: sha512-OEiyJkSpYm2kOuNOKQ+c2wmzZRG8orrb9fnObtHTbCGNx/E9KLnGcmcocItOzREKk5KzQN5I2e3BUCj563KEpw==,
-      }
-    engines: { node: ">=20" }
-    hasBin: true
-
   color-convert@2.0.1:
     resolution:
       {
@@ -4297,13 +4261,6 @@ packages:
         integrity: sha512-yPVavfyCcRhmorC7rWlkHn15b4wDVgVmBA7kV4QVBsF7kv/9TKJAbAXVTxvTnwP8HHKjRCJDClKbciiYS7p0DQ==,
       }
     engines: { node: ">=16" }
-
-  commander@14.0.3:
-    resolution:
-      {
-        integrity: sha512-H+y0Jo/T1RZ9qPP4Eh1pkcQcLRglraJaSLoyOtHxu6AapkjWVCy2Sit1QQ4x3Dng8qDlSsZEet7g5Pq06MvTgw==,
-      }
-    engines: { node: ">=20" }
 
   commander@2.20.3:
     resolution:
@@ -4412,14 +4369,6 @@ packages:
         integrity: sha512-ixNtAJndqh173VQ4KodSdJEI6nuioBWI0V1ITNKhZZsO0pEMoDxz539T4FTTbSZ/xIOSuDnzxLVRqBVSvPNE2g==,
       }
     engines: { node: ">=18.0" }
-
-  cross-env@7.0.3:
-    resolution:
-      {
-        integrity: sha512-+/HKd6EgcQCJGh2PSjZuUitQBQynKor4wrFbRg4DtAgS1aWO+gU52xpH7M9ScGgXSYmAVS9bIJ8EzuaGw0oNAw==,
-      }
-    engines: { node: ">=10.14", npm: ">=6", yarn: ">=1" }
-    hasBin: true
 
   cross-spawn@7.0.6:
     resolution:
@@ -5403,12 +5352,6 @@ packages:
         integrity: sha512-k/vGaX4/Yla3WzyMCvTQOXYeIHvqOKtnqBduzTHpzpQZzAskKMhZ2K+EnBiSM9zGSoIFeMpXKxa4dYeZIQqewQ==,
       }
 
-  inline-style-parser@0.2.7:
-    resolution:
-      {
-        integrity: sha512-Nb2ctOyNR8DqQoR0OwRG95uNWIC0C1lCgf5Naz5H6Ji72KZ8OcFZLz2P5sNgwlyoJ8Yif11oMuYs5pBQa86csA==,
-      }
-
   ip-address@10.7.2:
     resolution:
       {
@@ -5978,13 +5921,6 @@ packages:
     deprecated: Package deprecated. Please use @lucide/svelte instead.
     peerDependencies:
       svelte: ^3 || ^4 || ^5.0.0-next.42
-
-  lz-string@1.5.0:
-    resolution:
-      {
-        integrity: sha512-h5bgJWpxJNswbU7qCrV0tIKQCaS3blPDrqKWx+QxzuzL1zGUzij9XCWLrSLsJPu5t+eWA/ycetzYAO5IOMcWAQ==,
-      }
-    hasBin: true
 
   magic-string@0.30.21:
     resolution:
@@ -7185,18 +7121,6 @@ packages:
       }
     engines: { node: ">= 18" }
 
-  runed@0.35.1:
-    resolution:
-      {
-        integrity: sha512-2F4Q/FZzbeJTFdIS/PuOoPRSm92sA2LhzTnv6FXhCoENb3huf5+fDuNOg1LNvGOouy3u/225qxmuJvcV3IZK5Q==,
-      }
-    peerDependencies:
-      "@sveltejs/kit": ^2.21.0
-      svelte: ^5.7.0
-    peerDependenciesMeta:
-      "@sveltejs/kit":
-        optional: true
-
   safe-stable-stringify@2.5.0:
     resolution:
       {
@@ -7294,15 +7218,6 @@ packages:
       {
         integrity: sha512-E5LDX7Wrp85Kil5bhZv46j8jOeboKq5JMmYM3gVGdGH8xFpPWXUMsNrlODCrkoxMEeNi/XZIwuRvY4XNwYMJpw==,
       }
-
-  shadcn-svelte@1.7.0:
-    resolution:
-      {
-        integrity: sha512-AK3ZsYOL8PN/RxcEBCHGvQj2TrLfaaBsbw0QohyEb3nn/yPNDRC/+9iSjnTp/uKEe+tAi0tBxB/Yhzno0N7EEg==,
-      }
-    hasBin: true
-    peerDependencies:
-      svelte: ^5.0.0
 
   sharp@0.34.4:
     resolution:
@@ -7526,12 +7441,6 @@ packages:
       }
     engines: { node: ">=18" }
 
-  style-to-object@1.0.14:
-    resolution:
-      {
-        integrity: sha512-LIN7rULI0jBscWQYaSswptyderlarFkjQ+t79nzty8tcIAceVomEVlLzH5VP4Cmsv6MtKhs7qaAiwlcp+Mgaxw==,
-      }
-
   styled-jsx@5.1.6:
     resolution:
       {
@@ -7560,15 +7469,6 @@ packages:
         integrity: sha512-ot0WnXS9fgdkgIcePe6RHNk1WA8+muPa6cSjeR3V8K27q9BB1rTE3R1p7Hv0z1ZyAc8s6Vvv8DIyWf681MAt0w==,
       }
     engines: { node: ">= 0.4" }
-
-  svelte-toolbelt@0.10.6:
-    resolution:
-      {
-        integrity: sha512-YWuX+RE+CnWYx09yseAe4ZVMM7e7GRFZM6OYWpBKOb++s+SQ8RBIMMe+Bs/CznBMc0QPLjr+vDBxTAkozXsFXQ==,
-      }
-    engines: { node: ">=18", pnpm: ">=8.7.0" }
-    peerDependencies:
-      svelte: ^5.30.2
 
   svelte2tsx@0.7.61:
     resolution:
@@ -9507,10 +9407,6 @@ snapshots:
       kysely: 0.28.17
       uuid: 14.0.2
 
-  "@internationalized/date@3.12.4":
-    dependencies:
-      "@swc/helpers": 0.5.23
-
   "@jridgewell/gen-mapping@0.3.13":
     dependencies:
       "@jridgewell/sourcemap-codec": 1.6.0
@@ -10764,19 +10660,6 @@ snapshots:
 
   binaryen@130.0.0: {}
 
-  bits-ui@2.19.3(@internationalized/date@3.12.4)(svelte@5.57.1):
-    dependencies:
-      "@floating-ui/core": 1.8.0
-      "@floating-ui/dom": 1.8.0
-      "@internationalized/date": 3.12.4
-      esm-env: 1.2.2
-      runed: 0.35.1(svelte@5.57.1)
-      svelte: 5.57.1
-      svelte-toolbelt: 0.10.6(svelte@5.57.1)
-      tabbable: 6.5.0
-    transitivePeerDependencies:
-      - "@sveltejs/kit"
-
   body-parser@2.3.0:
     dependencies:
       bytes: 3.1.2
@@ -10877,8 +10760,6 @@ snapshots:
 
   cluster-key-slot@1.1.2: {}
 
-  cn@0.3.3: {}
-
   color-convert@2.0.1:
     dependencies:
       color-name: 1.1.4
@@ -10890,8 +10771,6 @@ snapshots:
   comma-separated-tokens@2.0.3: {}
 
   commander@11.1.0: {}
-
-  commander@14.0.3: {}
 
   commander@2.20.3: {}
 
@@ -10938,10 +10817,6 @@ snapshots:
       yaml: 1.10.3
 
   croner@10.0.1: {}
-
-  cross-env@7.0.3:
-    dependencies:
-      cross-spawn: 7.0.6
 
   cross-spawn@7.0.6:
     dependencies:
@@ -11515,8 +11390,6 @@ snapshots:
 
   inherits@2.0.4: {}
 
-  inline-style-parser@0.2.7: {}
-
   ip-address@10.7.2: {}
 
   ipaddr.js@1.9.1: {}
@@ -11751,8 +11624,6 @@ snapshots:
   lucide-svelte@1.0.1(svelte@5.57.1):
     dependencies:
       svelte: 5.57.1
-
-  lz-string@1.5.0: {}
 
   magic-string@0.30.21:
     dependencies:
@@ -12562,13 +12433,6 @@ snapshots:
     transitivePeerDependencies:
       - supports-color
 
-  runed@0.35.1(svelte@5.57.1):
-    dependencies:
-      dequal: 2.0.3
-      esm-env: 1.2.2
-      lz-string: 1.5.0
-      svelte: 5.57.1
-
   safe-stable-stringify@2.5.0: {}
 
   safer-buffer@2.1.2: {}
@@ -12640,14 +12504,6 @@ snapshots:
   server-destroy@1.0.1: {}
 
   setprototypeof@1.2.0: {}
-
-  shadcn-svelte@1.7.0(svelte@5.57.1):
-    dependencies:
-      cn: 0.3.3
-      commander: 14.0.3
-      node-fetch-native: 1.6.7
-      postcss: 8.5.28
-      svelte: 5.57.1
 
   sharp@0.34.4:
     dependencies:
@@ -12827,10 +12683,6 @@ snapshots:
     dependencies:
       "@tokenizer/token": 0.3.0
 
-  style-to-object@1.0.14:
-    dependencies:
-      inline-style-parser: 0.2.7
-
   styled-jsx@5.1.6(babel-plugin-macros@3.1.0)(react@19.3.0):
     dependencies:
       client-only: 0.0.1
@@ -12841,15 +12693,6 @@ snapshots:
   stylis@4.2.0: {}
 
   supports-preserve-symlinks-flag@1.0.0: {}
-
-  svelte-toolbelt@0.10.6(svelte@5.57.1):
-    dependencies:
-      clsx: 2.1.1
-      runed: 0.35.1(svelte@5.57.1)
-      style-to-object: 1.0.14
-      svelte: 5.57.1
-    transitivePeerDependencies:
-      - "@sveltejs/kit"
 
   svelte2tsx@0.7.61(svelte@5.57.1)(typescript@5.9.3):
     dependencies:
