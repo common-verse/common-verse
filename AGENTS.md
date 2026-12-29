@@ -35,6 +35,8 @@ UI translations use Paraglide/inlang; editorial translations are stored in Paylo
 - Match checks to the affected behavior using
   [testing guidance](docs/testing.md). Report checks
   performed and any remaining gaps.
+- Every pull request passes the three reviewers in
+  [`pr-review`](.agents/skills/pr-review/SKILL.md) before it is ready to merge.
 - Use pnpm package scripts so required translation catalogs compile before checks,
   tests, and builds. For startup or environment changes, read
   [development](docs/development.md).

@@ -6,6 +6,8 @@ them. Keep downloaded skills unchanged; maintain project-specific rules in
 
 ## Project overrides
 
+`pr-review` is this project's own skill: edit it here, it is not in `skills-lock.json`.
+
 Project requirements take precedence over upstream defaults. In Codex, use managed
 worktree tools when a new worktree is needed; the `conventional-git` skill's
 `.claude/worktrees/` location is not a project requirement.
@@ -17,12 +19,17 @@ decision first (see [shop](shop.md)). Review and plan paths named by
 `requesting-code-review`, such as `docs/superpowers/plans/`, are not project
 requirements.
 
+Where `modern-web-guidance` calls `npx -y modern-web-guidance@latest`, use the reviewed
+version instead: `pnpm dlx modern-web-guidance@1.0.5` with the same arguments. `.mwgrc`
+turns off its usage telemetry. Where it conflicts with [design tokens](design-tokens.md) or
+[UI components](ui-components.md), the project rules win.
+
 ## Installation and updates
 
 Install selected external skills from the repository root:
 
 ```sh
-npx skills add <owner/repo> --skill <name> -a codex -y
+npx skills add <owner/repo> --skill <name> -a codex claude-code -y
 ```
 
 If `npx` stops with `EBADDEVENGINES` because the local Node patch version differs

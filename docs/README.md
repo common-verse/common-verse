@@ -33,6 +33,7 @@ procedures; agent instructions live in the [root](../AGENTS.md),
 - [Testing and verification](testing.md) — Checks by change type, browser setup, and limits of mock-CMS tests.
 - [Deployment](deployment.md) — Server, dev environment, images, CI deploy key, and access.
 - [Skills](skills.md) — Upstream skill installation, updates, and project overrides.
+- [Pull request review](../.agents/skills/pr-review/SKILL.md) — Three isolated reviewers, proof for every finding, and at most three rounds.
 - [Agent team](agent-team.md) — Sub-agent roles and skills, GitHub board workflow, approval gates, briefs, and reports.
 
 ## Research and historical records
