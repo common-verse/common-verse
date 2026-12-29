@@ -5,22 +5,21 @@ it on GitHub. The user approves the spec and design before any code is written.
 
 ## Roles
 
-| Role            | Delivers                                                              | Skills                                                                          |
-| --------------- | --------------------------------------------------------------------- | ------------------------------------------------------------------------------- |
-| Manager (main)  | Issues, briefs, shared contract, merge, own verification              | `conventional-git`, `verification-before-completion`, `requesting-code-review`  |
-| Spec            | User stories with testable acceptance criteria                        | `user-stories`                                                                  |
-| Designer        | Flow, every screen state, layout from existing components, a11y       | `frontend-design`, `apple-design`, `web-design-guidelines`, `web-accessibility` |
-| Developer       | Code and tests in one app (`apps/cms` or `apps/web`)                  | per app, see below                                                              |
-| Code review     | Bugs, repo rules, simplicity                                          | `requesting-code-review` (its `code-reviewer.md` template)                      |
-| Security review | Access, private data, secrets; only when the feature touches them     | `security-audit`                                                                |
-| Design QA       | Built flow against the design, WCAG 2.2, RTL, 375 px                  | `web-accessibility`, `web-design-guidelines`                                    |
-| QA              | Every acceptance criterion on the [real stack](testing.md#real-stack) | `test-scenarios`, `playwright-cli`, `verification-before-completion`            |
+| Role           | Delivers                                                                                           | Skills                                                                          |
+| -------------- | -------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------- |
+| Manager (main) | Issues, briefs, shared contract, merge, own verification                                           | `conventional-git`, `verification-before-completion`                            |
+| Spec           | User stories with testable acceptance criteria                                                     | `user-stories`                                                                  |
+| Designer       | Flow, every screen state, layout from existing components, a11y                                    | `frontend-design`, `apple-design`, `web-design-guidelines`, `web-accessibility` |
+| Developer      | Code and tests in one app (`apps/cms` or `apps/web`)                                               | per app, see below                                                              |
+| PR reviewers   | Three isolated reviews with proven findings, see [PR review](../.agents/skills/pr-review/SKILL.md) | `ponytail-review`, `accessibility-review`, `security-review`                    |
+| Design QA      | Built flow against the design, WCAG 2.2, RTL, 375 px                                               | `web-accessibility`, `web-design-guidelines`                                    |
+| QA             | Every acceptance criterion on the [real stack](testing.md#real-stack)                              | `test-scenarios`, `playwright-cli`, `verification-before-completion`            |
 
 Developer skills per app, plus `ponytail`, `vitest`, `receiving-code-review` and
 `verification-before-completion` for both:
 
 - `apps/cms`: `payload`.
-- `apps/web`: `svelte-code-writer`, `shadcn-svelte`; Astro APIs come from the
+- `apps/web`: `modern-web-guidance`, `svelte-code-writer`, `shadcn-svelte`; Astro APIs come from the
   `astro-docs` MCP server (`search_astro_docs`), there is no Astro skill.
 
 Feature docs add their own skills and checks, for example [shop](shop.md#agent-team).
@@ -45,7 +44,8 @@ Work is tracked on the project board of `common-verse/common-verse`.
 2. Developers run `pnpm check` and the affected tests before reporting done.
 3. Reviewers get the diff and the acceptance criteria, never the developer's
    summary.
-4. Failures go back to the developer who wrote the code.
+4. Findings go back to the developer who wrote the code, for at most three
+   [review rounds](../.agents/skills/pr-review/SKILL.md#rounds).
 5. The manager re-runs the checks before reporting to the user. Commits, pushes,
    and pull requests wait for the user's go.
 

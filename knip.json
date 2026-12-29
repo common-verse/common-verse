@@ -3,7 +3,7 @@
   "ignoreExportsUsedInFile": true,
   "workspaces": {
     ".": {
-      "entry": ["scripts/knip-hook.mjs", "tests/fixtures/*.mjs"],
+      "entry": ["scripts/*-hook.mjs", "tests/fixtures/*.mjs"],
       "project": ["{scripts,tests}/**/*.{js,mjs,ts}", "*.{js,mjs,ts}"]
     },
     "apps/web": {

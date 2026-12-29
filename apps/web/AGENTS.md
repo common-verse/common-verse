@@ -44,6 +44,8 @@ This app renders the public website with Astro and Svelte 5. Apply the
 - Reuse `src/lib/components/ui` and `src/lib/components/sections` before adding
   components. Import UI primitives from their folder barrels. Read
   [UI components](../../docs/ui-components.md) for project APIs and composition.
+- Load `modern-web-guidance` before any HTML, CSS or client-side JavaScript change and
+  search it for the pattern you need.
 - Use `shadcn-svelte` for component work and `web-accessibility` for interaction
   behavior. Add Bits UI only with a component that needs its managed focus.
 - Theme tokens live in `src/styles/token.css`, imported by `global.css`.
