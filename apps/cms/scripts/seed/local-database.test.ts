@@ -14,4 +14,6 @@ it("accepts only the local poetry database outside production", () => {
   expect(check(local, "production")).toThrow("production");
   expect(check("postgresql://poetry@db.example.org/poetry")).toThrow("local");
   expect(check("postgresql://poetry@localhost/other")).toThrow("local");
+  // The database driver prefers this parameter over the host.
+  expect(check(`${local}?host=db.example.org`)).toThrow("local");
 });

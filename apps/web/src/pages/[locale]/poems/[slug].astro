@@ -5,7 +5,7 @@ import { Heading } from '$lib/components/ui/heading'
 import { Link } from '$lib/components/ui/link'
 import * as Card from '$lib/components/ui/card'
 import { PoemCard } from '$lib/components/sections'
-import { getSecret } from 'astro:env/server'
+import { invalidPreview, previewSecret } from '../../../lib/preview'
 import { getLocaleMetadata, isLocale, localizedPath, recordPath, type Locale } from '@poetry/i18n'
 import type { Author } from '@poetry/types'
 import { authorNames, getAuthorPoemTeasers, getPoem, movedOrNotFound } from '../../../lib/cms'
@@ -21,11 +21,10 @@ const { locale: rawLocale, slug } = Astro.params
 if (!isLocale(rawLocale) || !slug) return new Response('Not found', { status: 404 })
 const locale = rawLocale
 const o = { locale }
-const suppliedSecret = Astro.url.searchParams.get('previewSecret') ?? undefined
-const previewSecret = getSecret('PREVIEW_SECRET')
-const preview = Boolean(suppliedSecret && previewSecret && suppliedSecret === previewSecret)
-if (suppliedSecret && !preview) return new Response('Invalid preview link', { status: 401 })
-const found = await getPoem(slug, locale, preview ? suppliedSecret : undefined)
+const secret = previewSecret(Astro.url)
+if (secret === null) return invalidPreview()
+const preview = secret !== undefined
+const found = await getPoem(slug, locale, secret)
 if (!found) return movedOrNotFound('poems', slug, locale, preview)
 const { poem, versions } = found
 const language = selectVersion(Object.keys(versions) as Locale[], locale, poem.originalLanguage)

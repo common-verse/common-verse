@@ -71,12 +71,16 @@ export async function sendOrderConfirmation(
   }
 }
 
-/** Sends the confirmation after the order is committed; the buyer's page does not wait for the mail server. */
+/**
+ * Without webhooks, the return page's confirmation sends the email, once and without making the
+ * buyer wait for the mail server. With webhooks only `confirmPaidOrder` sends it, because Stripe
+ * repeats a webhook that failed.
+ */
 export const withOrderConfirmation =
   (handler: PayloadHandler): PayloadHandler =>
   async (req) => {
     const response = await handler(req);
-    if (response.ok) {
+    if (response.ok && !process.env.STRIPE_WEBHOOKS_SIGNING_SECRET) {
       const { orderID } = await response.clone().json();
       sendOrderConfirmation(req.payload, orderID).catch((err) =>
         req.payload.logger.error({

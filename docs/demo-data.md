@@ -51,7 +51,8 @@ Poetry Project website. Editors can replace them in the homepage sections. See
 Run `pnpm seed:pages` in `apps/cms` to import the German and English
 About, Contact, Privacy, Legal Notice, and Terms of sale & withdrawal content.
 This replaces those two locales for the five globals in one transaction and preserves other translations. Existing
-versions retain the previous content. The command refuses production.
+versions retain the previous content. The command refuses production and any database
+other than the local `poetry` one.
 
 The adaptations were prepared from [About](https://thepoetryproject.de/ueber-uns),
 [Association](https://thepoetryproject.de/ueber-uns/der-verein),

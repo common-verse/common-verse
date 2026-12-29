@@ -10,6 +10,7 @@ import {
   getEvents,
   getEventsPage,
   getOverviewImage,
+  getProducts,
   getEventLocales,
   getCart,
   initiatePayment,
@@ -163,6 +164,19 @@ it("loads every event archive page and reports failures on later pages", async (
     .mockResolvedValueOnce(Response.json({ docs: [], hasNextPage: true }))
     .mockResolvedValueOnce(new Response(null, { status: 503 }));
   await expect(getEvents("ar")).rejects.toThrow("503");
+});
+
+it("loads books beyond the first page", async () => {
+  const fetch = vi
+    .fn()
+    .mockResolvedValueOnce(
+      Response.json({ docs: [{ id: 1 }], hasNextPage: true }),
+    )
+    .mockResolvedValueOnce(
+      Response.json({ docs: [{ id: 2 }], hasNextPage: false }),
+    );
+  vi.stubGlobal("fetch", fetch);
+  expect(await getProducts("de")).toEqual([{ id: 1 }, { id: 2 }]);
 });
 
 it("keeps events page request errors separate from missing editorial copy", async () => {

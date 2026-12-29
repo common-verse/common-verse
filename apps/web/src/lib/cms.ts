@@ -70,7 +70,7 @@ async function fetchCollection<T>(
       throw new Error(`Payload request failed with ${response.status}`);
     const data = (await response.json()) as PayloadListResponse<T>;
     documents.push(...data.docs);
-    hasNextPage = collection === "events" && data.hasNextPage;
+    hasNextPage = data.hasNextPage;
     page += 1;
   } while (hasNextPage);
   return documents;

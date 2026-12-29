@@ -2,12 +2,10 @@ import "../../src/env";
 import { fixedPageKeys } from "@poetry/i18n";
 import { getPayload } from "payload";
 import config from "../../src/payload.config";
+import { assertLocalDatabase } from "./local-database";
 import { seedFixedPages } from "./seed-fixed-pages";
 
-if (process.env.NODE_ENV === "production")
-  throw new Error(
-    "Starting page content must not be imported into production.",
-  );
+assertLocalDatabase();
 const payload = await getPayload({ config });
 try {
   await seedFixedPages(payload);
