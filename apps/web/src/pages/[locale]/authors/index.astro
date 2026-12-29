@@ -7,6 +7,7 @@ import CollectionIntro from '../../../components/CollectionIntro.astro'
 import EmptyState from '../../../components/EmptyState.astro'
 import { authorCards, getPublishedAuthors } from '../../../lib/cms'
 import { loadOverview } from '../../../lib/overview'
+import { invalidPreview } from '../../../lib/preview'
 import * as m from '../../../paraglide/messages.js'
 
 const { locale: rawLocale } = Astro.params
@@ -14,7 +15,7 @@ if (!isLocale(rawLocale)) return new Response('Not found', { status: 404 })
 const locale = rawLocale
 const o = { locale }
 const [authors, overview] = await Promise.all([getPublishedAuthors(locale), loadOverview('authors', locale, Astro.url)])
-if (!overview) return new Response('Invalid preview link', { status: 401 })
+if (!overview) return invalidPreview()
 const collator = new Intl.Collator(locale)
 const cards = (await authorCards(authors, locale)).sort((a, b) => collator.compare(a.name, b.name))
 const title = overview.heading ?? m.authors_title({}, o)

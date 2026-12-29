@@ -1,7 +1,10 @@
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { sendOrderConfirmation, withOrderConfirmation } from "./confirmation";
 
-beforeEach(() => vi.stubEnv("PUBLIC_SITE_URL", "https://poetry.example"));
+beforeEach(() => {
+  vi.stubEnv("PUBLIC_SITE_URL", "https://poetry.example");
+  vi.stubEnv("STRIPE_WEBHOOKS_SIGNING_SECRET", "");
+});
 afterEach(() => vi.unstubAllEnvs());
 
 const receipt = {
@@ -121,4 +124,16 @@ it("sends nothing for a refused confirmation", async () => {
   );
   expect((await handler({ payload } as never)).status).toBe(400);
   expect(updateOne).not.toHaveBeenCalled();
+});
+
+it("leaves the email to Stripe's webhook where one is set up", async () => {
+  vi.stubEnv("STRIPE_WEBHOOKS_SIGNING_SECRET", "whsec_test");
+  const { payload } = shop();
+  const handler = withOrderConfirmation(async () =>
+    Response.json({ orderID: 9 }),
+  );
+  expect((await handler({ payload } as never)).status).toBe(200);
+  expect(
+    (payload as { findByID: ReturnType<typeof vi.fn> }).findByID,
+  ).not.toHaveBeenCalled();
 });

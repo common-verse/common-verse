@@ -9,13 +9,14 @@ import BaseLayout from '../../../layouts/BaseLayout.astro'
 import { getEvents } from '../../../lib/cms'
 import { eventProgramme } from '../../../lib/event-programme'
 import { loadOverview } from '../../../lib/overview'
+import { invalidPreview } from '../../../lib/preview'
 import * as m from '../../../paraglide/messages.js'
 
 const { locale: rawLocale } = Astro.params
 if (!isLocale(rawLocale)) return new Response('Not found', { status: 404 })
 const locale = rawLocale
 const [events, overview] = await Promise.all([getEvents(locale), loadOverview('events', locale, Astro.url)])
-if (!overview) return new Response('Invalid preview link', { status: 401 })
+if (!overview) return invalidPreview()
 const { page, preview, introduction } = overview
 const now = new Date()
 const { features, upcoming, past } = eventProgramme(events, [page?.featuredEvent, ...(page?.additionalFeaturedEvents ?? [])], now)

@@ -9,7 +9,7 @@ import { registrationHref } from '../../../lib/registration'
 import { mediaCredit } from '../../../lib/media-credit'
 import { Text } from '$lib/components/ui/text'
 import * as Card from '$lib/components/ui/card'
-import { getSecret } from 'astro:env/server'
+import { invalidPreview, previewSecret } from '../../../lib/preview'
 import { isLocale, localizedPath, recordPath, type Locale } from '@poetry/i18n'
 import { Button } from '$lib/components/ui/button'
 import { getEvent, getEventLocales, movedOrNotFound } from '../../../lib/cms'
@@ -20,11 +20,10 @@ import * as m from '../../../paraglide/messages.js'
 const { locale: rawLocale, slug } = Astro.params
 if (!isLocale(rawLocale) || !slug) return new Response('Not found', { status: 404 })
 const locale = rawLocale
-const suppliedSecret = Astro.url.searchParams.get('previewSecret') ?? undefined
-const previewSecret = getSecret('PREVIEW_SECRET')
-const preview = Boolean(suppliedSecret && previewSecret && suppliedSecret === previewSecret)
-if (suppliedSecret && !preview) return new Response('Invalid preview link', { status: 401 })
-const event = await getEvent(slug, locale, preview ? suppliedSecret : undefined)
+const secret = previewSecret(Astro.url)
+if (secret === null) return invalidPreview()
+const preview = secret !== undefined
+const event = await getEvent(slug, locale, secret)
 if (!event) return movedOrNotFound('events', slug, locale, preview)
 if (!event.title) return new Response('Not found', { status: 404 })
 const description = event.description || m.site_description({}, { locale })
@@ -46,7 +45,7 @@ const structuredData = {
 const html = richTextHTML(event.content, cmsUrl)
 const registrationUrl = isPastEvent(event.startDate) ? undefined : registrationHref(event.registrationUrl, locale)
 const credit = mediaCredit(eventMedia?.credit)
-const alternateLocales = await getEventLocales(event, preview ? suppliedSecret : undefined)
+const alternateLocales = await getEventLocales(event, secret)
 const localePath = (target: Locale) => recordPath('events', event, target, alternateLocales)
 ---
 

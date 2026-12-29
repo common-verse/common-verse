@@ -153,10 +153,14 @@ invoice.
   `confirmation.ts` sends it. Subjects start with `[Test]` unless `APP_ENV=prod`.
 - Titles, prices, shipping and price note come from the transaction's hidden `receipt`,
   saved when payment starts, so later edits to a book do not change the email.
-- The return page and the webhook may both ask for it. `confirmationSentAt` on the order
-  is claimed first, so buyers get one email. If sending fails, the claim is given back and
-  the error logged; only a later webhook for the same payment tries again, so check
-  orders without a date.
+- With webhooks, `payment_intent.succeeded` sends it. If sending fails, the webhook fails
+  and Stripe repeats it for up to three days (a few times over a few hours in test mode).
+  Set the signing secret only where Stripe reaches the endpoint, locally with
+  `stripe listen`: otherwise no email is sent.
+- Without webhooks, the return page's confirmation sends it once and only logs an error, so
+  check orders without a date.
+- `confirmationSentAt` on the order is claimed first and given back when sending fails, so
+  buyers get one email. If the CMS stops during sending, the date stays and no email follows.
 - SEPA buyers get it only when the debit succeeds, days later, and only with
   [webhooks](#configuration).
 - Without `SMTP_HOST` and `EMAIL_FROM` ([configuration](configuration.md)) nothing is sent.

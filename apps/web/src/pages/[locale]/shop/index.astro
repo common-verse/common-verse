@@ -13,6 +13,7 @@ import { loadCart } from '../../../lib/cart-actions'
 import { getProducts } from '../../../lib/cms'
 import { cartCookie, formatPrice, isPurchasable, titleAttributes } from '../../../lib/shop'
 import { loadOverview } from '../../../lib/overview'
+import { invalidPreview } from '../../../lib/preview'
 import * as m from '../../../paraglide/messages.js'
 
 const { locale: rawLocale } = Astro.params
@@ -31,7 +32,7 @@ const [products, cart, overview] = await Promise.all([
     : null,
   loadOverview('shop', locale, Astro.url),
 ])
-if (!overview) return new Response('Invalid preview link', { status: 401 })
+if (!overview) return invalidPreview()
 if (cart) Astro.response.headers.set('Cache-Control', 'no-store')
 const inCart = new Set(cart?.view.lines.map((line) => line.product))
 const summary = (product: (typeof products)[number]) =>

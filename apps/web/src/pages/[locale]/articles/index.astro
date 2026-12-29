@@ -7,6 +7,7 @@ import CollectionIntro from '../../../components/CollectionIntro.astro'
 import EmptyState from '../../../components/EmptyState.astro'
 import { getArticles } from '../../../lib/cms'
 import { loadOverview } from '../../../lib/overview'
+import { invalidPreview } from '../../../lib/preview'
 import * as m from '../../../paraglide/messages.js'
 
 const { locale: rawLocale } = Astro.params
@@ -14,7 +15,7 @@ if (!isLocale(rawLocale)) return new Response('Not found', { status: 404 })
 const locale = rawLocale
 const o = { locale }
 const [articles, overview] = await Promise.all([getArticles(locale), loadOverview('articles', locale, Astro.url)])
-if (!overview) return new Response('Invalid preview link', { status: 401 })
+if (!overview) return invalidPreview()
 const title = overview.heading ?? m.nav_articles({}, o)
 const cmsUrl = import.meta.env.PUBLIC_CMS_URL ?? 'http://localhost:3001'
 ---
