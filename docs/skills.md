@@ -19,9 +19,9 @@ decision first (see [shop](shop.md)). Review and plan paths named by
 `requesting-code-review`, such as `docs/superpowers/plans/`, are not project
 requirements.
 
-`modern-web-guidance` calls `npx`; if that stops with `EBADDEVENGINES`, use
-`pnpm dlx modern-web-guidance@latest` with the same arguments. `.mwgrc` turns off its
-usage telemetry. Where it conflicts with [design tokens](design-tokens.md) or
+Where `modern-web-guidance` calls `npx -y modern-web-guidance@latest`, use the reviewed
+version instead: `pnpm dlx modern-web-guidance@1.0.5` with the same arguments. `.mwgrc`
+turns off its usage telemetry. Where it conflicts with [design tokens](design-tokens.md) or
 [UI components](ui-components.md), the project rules win.
 
 ## Installation and updates

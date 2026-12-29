@@ -21,6 +21,10 @@ test("a new pull request starts the reviews", () => {
     ),
     /security-review/,
   );
+  assert.match(
+    run("gh pr view 6; gh pr new", `${url.replace("7", "6")}\n${url}`),
+    /pull\/7 was/,
+  );
 });
 
 test("other commands and failed attempts do not", () => {
@@ -34,4 +38,16 @@ test("other commands and failed attempts do not", () => {
     "",
   );
   assert.equal(run("gh pr create --base dev", "aborted"), "");
+  assert.equal(run('gh pr comment 7 --body "after gh pr create"', url), "");
+  assert.equal(
+    run(
+      "gh api --method GET repos/common-verse/common-verse/pulls -f state=open",
+      url,
+    ),
+    "",
+  );
+  assert.equal(
+    run("gh pr create 2>&1 | tail -3", `a pull request already exists: ${url}`),
+    "",
+  );
 });

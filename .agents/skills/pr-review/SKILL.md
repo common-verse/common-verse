@@ -71,8 +71,8 @@ Each reviewer works in its own Git worktree, so builds and tests do not collide:
 4. Save test files and screenshots outside the repository and give their paths.
    Restore the worktree and stop every process you started.
 
-Reviewers do not change the pull request. Do not run code from a fork's pull request
-without the user's approval; read it only.
+Reviewers do not change the pull request. Never check out a fork's pull request without
+the user's approval, because hooks and scripts in it would run; read it with `gh pr diff`.
 
 ## Report
 
