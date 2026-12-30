@@ -86,9 +86,10 @@ Cloudflare Access (Zero Trust team `weimer`, application `common-verse`) protect
 the whole site and, on `cms-common-verse.weimer.pro`, `/admin`, `/api/users` and
 `/api/graphql`, which also accept logins. The rest of the CMS API and media stay public, because the website and
 browsers load them; the CMS admin keeps its own Payload login. Policy `Common Verse team` allows every `@thepoetryproject.de`
-and `@weimer.pro` address. Login is a one-time code by email or GitHub (OAuth app `common-verse Access`,
-which only confirms the address); it lasts one month
-(Cloudflare's maximum) and covers both hostnames. To admit someone else, add their
+and `@weimer.pro` address, and every member of the GitHub organisation `common-verse`.
+Login is a one-time code by email or GitHub (OAuth app `common-verse Access`); it lasts one month
+(Cloudflare's maximum) and covers both hostnames. Organisation membership only counts
+when signing in with GitHub, not with the email code. To admit someone else, add their
 address to the policy under Access controls, Policies. Both
 hostnames send `X-Robots-Tag: noindex`.
 
