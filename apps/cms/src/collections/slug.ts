@@ -154,6 +154,7 @@ const storedTitles = async (
     locale: "all",
     draft: true,
     depth: 0,
+    select: { [field]: true },
     // Not the whole request: the lookup would change its locale.
     req: { transactionID: req.transactionID },
   })) as unknown as Record<string, unknown>;

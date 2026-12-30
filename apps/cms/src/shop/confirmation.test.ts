@@ -5,7 +5,10 @@ beforeEach(() => {
   vi.stubEnv("PUBLIC_SITE_URL", "https://poetry.example");
   vi.stubEnv("STRIPE_WEBHOOKS_SIGNING_SECRET", "");
 });
-afterEach(() => vi.unstubAllEnvs());
+afterEach(() => {
+  vi.useRealTimers();
+  vi.unstubAllEnvs();
+});
 
 const receipt = {
   locale: "de",
@@ -47,6 +50,7 @@ function shop({
 }
 
 it("claims the order, then emails the buyer", async () => {
+  vi.useFakeTimers({ now: new Date("2026-12-27T10:15:00.000Z") });
   const { payload, sendEmail, updateOne } = shop();
   await sendOrderConfirmation(payload, 9);
   expect(updateOne).toHaveBeenCalledTimes(2);
@@ -57,10 +61,20 @@ it("claims the order, then emails the buyer", async () => {
         and: [
           { id: { equals: 9 } },
           { confirmationSentAt: { exists: false } },
-          expect.objectContaining({ or: expect.anything() }),
+          {
+            or: [
+              { confirmationClaimedAt: { exists: false } },
+              // Left by a stopped CMS 15 minutes ago.
+              {
+                confirmationClaimedAt: {
+                  less_than: "2026-12-27T10:00:00.000Z",
+                },
+              },
+            ],
+          },
         ],
       },
-      data: { confirmationClaimedAt: expect.any(String) },
+      data: { confirmationClaimedAt: "2026-12-27T10:15:00.000Z" },
       options: { atomic: true },
     }),
   );
