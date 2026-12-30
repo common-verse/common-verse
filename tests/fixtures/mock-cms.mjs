@@ -678,7 +678,7 @@ function poetryList(collection, params, locale) {
     params.get("where[slugDe][equals]") ?? (locale === "de" ? slugParam : null);
   const slugEn =
     params.get("where[slugEn][equals]") ?? (locale === "de" ? null : slugParam);
-  const publicSlug = params.get("where[publicSlugs][in]");
+  const publicSlug = params.get("where[or][0][publicSlugs][in]");
   const publishedOnly = params.get("where[_status][equals]") === "published";
   const docs = (collection === "poems" ? poems : authors)
     .filter((entry) => !publishedOnly || !entry.draft)
@@ -879,7 +879,7 @@ const server = http.createServer((request, response) => {
   if (url.pathname === "/api/products") {
     const slug = url.searchParams.get("where[slug][equals]");
     const id = url.searchParams.get("where[id][equals]");
-    const publicSlug = url.searchParams.get("where[publicSlugs][in]");
+    const publicSlug = url.searchParams.get("where[or][0][publicSlugs][in]");
     const docs = (id ? [findProduct(id)].filter(Boolean) : products)
       .filter((entry) => !slug || entry.slug === slug)
       .filter(
@@ -928,7 +928,7 @@ const server = http.createServer((request, response) => {
     const slug = isPreview
       ? url.searchParams.get("slug")
       : url.searchParams.get("where[slug][equals]");
-    const publicSlug = url.searchParams.get("where[publicSlugs][in]");
+    const publicSlug = url.searchParams.get("where[or][0][publicSlugs][in]");
     if (publicSlug)
       return response.end(
         JSON.stringify({
@@ -961,7 +961,7 @@ const server = http.createServer((request, response) => {
       ? url.searchParams.get("slug")
       : (url.searchParams.get("where[slugDe][equals]") ??
         url.searchParams.get("where[slugEn][equals]"));
-    const publicSlug = url.searchParams.get("where[publicSlugs][in]");
+    const publicSlug = url.searchParams.get("where[or][0][publicSlugs][in]");
     if (publicSlug)
       return response.end(
         JSON.stringify({

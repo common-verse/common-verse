@@ -109,8 +109,9 @@ async function fetchDocument<T>(
 }
 
 /**
- * The answer for a slug that serves no record: a permanent redirect when a published record was
- * reachable under it before, or is in another language, else 404.
+ * The answer for a slug that serves no record: a permanent redirect when a published record is
+ * reachable under it in another language, or was before, else 404. A record that has the slug
+ * now wins over earlier ones, also when it has no text in this language.
  */
 export async function movedOrNotFound(
   collection: Collection,
@@ -121,26 +122,31 @@ export async function movedOrNotFound(
   const notFound = new Response("Not found", { status: 404 });
   if (preview) return notFound;
   const url = new URL(`/api/${collection}`, cmsUrl);
+  const own = slugField(locale);
+  const slots =
+    collection === "articles" || collection === "products"
+      ? (["slug"] as const)
+      : ([own, own === "slugDe" ? "slugEn" : "slugDe"] as const);
   url.searchParams.set("depth", "0");
-  url.searchParams.set("limit", "1");
+  url.searchParams.set("pagination", "false");
   url.searchParams.set("sort", "-updatedAt");
-  url.searchParams.set("where[publicSlugs][in]", slug);
+  url.searchParams.set("where[or][0][publicSlugs][in]", slug);
+  slots.forEach((slot, index) =>
+    url.searchParams.set(`where[or][${index + 1}][${slot}][equals]`, slug),
+  );
   // Products have no drafts.
   if (collection !== "products")
     url.searchParams.set("where[_status][equals]", "published");
   const response = await fetch(url);
   if (!response.ok)
     throw new Error(`Payload request failed with ${response.status}`);
-  const record = (
-    (await response.json()) as PayloadListResponse<
-      LocaleSlugs & { slug?: string }
-    >
-  ).docs[0];
-  const current =
-    record &&
-    (collection === "articles" || collection === "products"
-      ? record.slug
-      : record[slugField(locale)]);
+  const { docs } = (await response.json()) as PayloadListResponse<
+    LocaleSlugs & { slug?: string }
+  >;
+  const owner = slots
+    .map((slot) => docs.find((record) => record[slot] === slug))
+    .find(Boolean);
+  const current = (owner ?? docs[0])?.[slots[0]];
   // The record may exist without a text in this language; a redirect would loop.
   if (!current || current === slug) return notFound;
   const section = collection === "products" ? "shop" : collection;

@@ -34,6 +34,11 @@ run `/pr-review <number>`.
 4. The review passes when no reviewer has a blocking finding left. After three
    rounds it stops, and the user decides on what is still open.
 
+GitHub Copilot also comments on pull requests, on its own and again after a push. Before
+the merge, read its open comments and treat them like findings: check each against the
+code, then fix it or say why not. It can be wrong, and the merge does not wait for it if it
+has not commented. Tell the user which comments stay open.
+
 ## Evidence
 
 A finding counts only with proof that someone else can repeat:

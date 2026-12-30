@@ -49,14 +49,26 @@ function shop({
 it("claims the order, then emails the buyer", async () => {
   const { payload, sendEmail, updateOne } = shop();
   await sendOrderConfirmation(payload, 9);
-  expect(updateOne).toHaveBeenCalledExactlyOnceWith(
+  expect(updateOne).toHaveBeenCalledTimes(2);
+  expect(updateOne).toHaveBeenNthCalledWith(
+    1,
     expect.objectContaining({
       where: {
-        and: [{ id: { equals: 9 } }, { confirmationSentAt: { exists: false } }],
+        and: [
+          { id: { equals: 9 } },
+          { confirmationSentAt: { exists: false } },
+          expect.objectContaining({ or: expect.anything() }),
+        ],
       },
+      data: { confirmationClaimedAt: expect.any(String) },
       options: { atomic: true },
     }),
   );
+  expect(updateOne).toHaveBeenLastCalledWith({
+    collection: "orders",
+    id: 9,
+    data: { confirmationSentAt: expect.any(String) },
+  });
   expect(sendEmail).toHaveBeenCalledExactlyOnceWith(
     expect.objectContaining({
       to: "reader@example.invalid",
@@ -76,7 +88,6 @@ it("drops the test mark only in production", async () => {
 it.each([
   ["without a mail server", { email: undefined }],
   ["twice", { order: { confirmationSentAt: "2026-12-27T10:00:01.000Z" } }],
-  ["when another request claimed the order", { claimed: null }],
   ["for orders older than the email", { transaction: { receipt: null } }],
   ["without an address", { order: { customerEmail: null } }],
 ])("sends nothing %s", async (name, options) => {
@@ -88,6 +99,14 @@ it.each([
   expect(sendEmail).not.toHaveBeenCalled();
 });
 
+it("fails while another request is sending, so Stripe repeats the webhook", async () => {
+  const { payload, sendEmail } = shop({ claimed: null });
+  await expect(sendOrderConfirmation(payload, 9)).rejects.toThrow(
+    "another request",
+  );
+  expect(sendEmail).not.toHaveBeenCalled();
+});
+
 it("gives the claim back when sending fails", async () => {
   const { payload, sendEmail, updateOne } = shop();
   sendEmail.mockRejectedValue(new Error("SMTP"));
@@ -95,7 +114,7 @@ it("gives the claim back when sending fails", async () => {
   expect(updateOne).toHaveBeenLastCalledWith({
     collection: "orders",
     id: 9,
-    data: { confirmationSentAt: null },
+    data: { confirmationClaimedAt: null },
   });
 });
 

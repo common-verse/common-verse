@@ -142,6 +142,29 @@ export const publicSlugsField = (
   },
 });
 
+// Both languages may have the same title, so equal slugs alone do not mean that the English
+// one was borrowed. With a preferred field, equal slugs always move together: a slug of the
+// name must not outlive the pseudonym.
+const ownsEnglishSlug = async (
+  { collection, originalDoc, req }: Parameters<FieldHook>[0],
+  { field, preferred }: Source,
+  slug: string,
+) => {
+  if (!collection || !originalDoc?.id || preferred) return false;
+  const english = (await req.payload.findByID({
+    collection: collection.slug as CollectionSlug,
+    id: originalDoc.id,
+    locale: "en",
+    fallbackLocale: false,
+    draft: true,
+    depth: 0,
+    // Not the whole request: the lookup would change its locale.
+    req: { transactionID: req.transactionID },
+  })) as unknown as Record<string, unknown>;
+  const title = english[field];
+  return typeof title === "string" && slugify(title) === slug;
+};
+
 const pick = (data: Data, field: string | undefined) =>
   field && data ? { [field]: data[field] } : {};
 
@@ -162,16 +185,33 @@ const resolve =
       (await slugFollows({ ...args, data }, source))
     ) {
       const previousTitle = slugTitle(originalDoc, source, req.locale);
-      if (slugs.slugEn === stored.slugDe) slugs.slugEn = null;
       if (
         typeof previousTitle === "string" &&
         slugs.slugDe === slugify(previousTitle)
       )
         slugs.slugDe = null;
-      if (takesOver(data, originalDoc, source))
-        for (const slot of ["slugDe", "slugEn"] as const)
-          if (slugs[slot] === stored[slot]) slugs[slot] = null;
+      // The form may still send a public slug after a draft already took the pseudonym.
+      const publicRow =
+        source.preferred &&
+        (await storedRow(args, [source.preferred, "slugDe", "slugEn"]));
+      for (const named of [originalDoc, publicRow])
+        if (named && takesOver(data, named, source))
+          for (const slot of ["slugDe", "slugEn"] as const)
+            if (slugs[slot] === named[slot]) slugs[slot] = null;
     }
+    // Overlapping saves of the form can bring back a slug of the name behind a pseudonym.
+    if (preferredTitle(data, source))
+      for (const { [source.field]: name } of [data, originalDoc ?? {}])
+        for (const slot of ["slugDe", "slugEn"] as const)
+          if (typeof name === "string" && slugs[slot] === slugify(name))
+            slugs[slot] = null;
+    if (
+      slugs.slugEn &&
+      slugs.slugEn === stored.slugDe &&
+      filled(slugs, title).slugDe !== stored.slugDe &&
+      !(await ownsEnglishSlug(args, source, slugs.slugEn))
+    )
+      slugs.slugEn = null;
     return filled(slugs, title)[name];
   };
 
@@ -216,6 +256,8 @@ const slot = (name: Slot, source: Source): TextField => {
  * Top-level `slugDe` for the German site and `slugEn` for every other locale.
  * Not a `slug: { de, en }` group: Payload reads `slug.de` in a query as a locale suffix.
  * Empty slots are filled on save: German from the German `source`, English from German.
+ * An English slug filled that way follows the German one until English has its own title,
+ * or, with a `preferred` field, its own slug.
  * Until the first publish, slots not edited by hand follow the German title. In the admin,
  * `SlugField` keeps each locked slot on its own language's title, also after that.
  * A filled `preferred` field, such as a pseudonym, names both slots instead of `field`.

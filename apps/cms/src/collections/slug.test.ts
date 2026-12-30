@@ -45,6 +45,7 @@ describe("German/English slug field", () => {
   const findOne = vi.fn(
     async (): Promise<Record<string, unknown>> => ({ _status: "published" }),
   );
+  const findByID = vi.fn(async () => ({ title: null as string | null }));
   const [de, en] = field.fields as TextField[];
   type Slots = { slugDe?: string | null; slugEn?: string | null };
   // Runs both slot hooks on the same input, as Payload does for one save.
@@ -53,7 +54,7 @@ describe("German/English slug field", () => {
       slot.hooks!.beforeValidate![0]({
         operation: "create",
         collection: { slug: "events", versions: { drafts: true } },
-        req: { locale: "de", payload: { db: { findOne } } },
+        req: { locale: "de", payload: { db: { findOne }, findByID } },
         siblingData: args.data,
         ...args,
       } as never);
@@ -133,6 +134,30 @@ describe("German/English slug field", () => {
         data: { title: "Über den Fluss" },
       }),
     ).toEqual(following);
+  });
+
+  it("moves the English slug along only while English has no title of its own", async () => {
+    findOne.mockResolvedValue({ _status: "published" });
+    const same = { slugDe: "poetry-slam", slugEn: "poetry-slam" };
+    const renamed = { ...same, slugDe: "gedichtabend" };
+    expect(await update(same, renamed)).toEqual({
+      slugDe: "gedichtabend",
+      slugEn: "gedichtabend",
+    });
+    findByID.mockResolvedValue({ title: "Poetry Slam" });
+    expect(await update(same, renamed)).toEqual(renamed);
+    expect(findByID).toHaveBeenLastCalledWith(
+      expect.objectContaining({ id: 7, locale: "en", draft: true }),
+    );
+    findOne.mockResolvedValue({ _status: "draft" });
+    expect(
+      await fill({
+        operation: "update",
+        originalDoc: { id: 7, title: "Poetry Slam", ...same },
+        data: { title: "Gedichtabend", ...same },
+      }),
+    ).toEqual(renamed);
+    findByID.mockResolvedValue({ title: null });
   });
 
   it("keeps the slugs of a record that was unpublished", async () => {
@@ -263,6 +288,42 @@ describe("slugs of authors with a pseudonym", () => {
     ).toEqual(["falke", "falke"]);
   });
 
+  it("replace a public one that the form sends after a draft took the pseudonym", async () => {
+    const row = { _status: "published", ...mira };
+    findOne.mockResolvedValue(row);
+    const draft = { ...mira, pseudonym: "Na", slugDe: "na", slugEn: "na" };
+    expect(
+      await save(draft, {
+        ...draft,
+        pseudonym: "Nacht",
+        slugDe: "nacht",
+        slugEn: mira.slugEn,
+      }),
+    ).toEqual(["nacht", "nacht"]);
+    findOne.mockResolvedValue({ _status: "published" });
+  });
+
+  it("never come from the name while there is a pseudonym, whatever the form sends", async () => {
+    const draft = {
+      name: "Mira Demo",
+      pseudonym: "Nacht",
+      slugDe: "nacht",
+      slugEn: "nacht",
+    };
+    for (const stale of [{ slugDe: "mira-demo" }, { slugEn: "mira-demo" }])
+      expect(await save(draft, { ...draft, ...stale })).toEqual([
+        "nacht",
+        "nacht",
+      ]);
+    expect(
+      await save(draft, { ...draft, name: "Mira D", slugDe: "mira-demo" }),
+    ).toEqual(["nacht", "nacht"]);
+    expect(await save(draft, { ...draft, slugDe: "falke" })).toEqual([
+      "falke",
+      "falke",
+    ]);
+  });
+
   it("replace once public ones of an unpublished author too", async () => {
     const unpublished = { _status: "draft", publicSlugs: ["mira"] };
     findOne.mockResolvedValueOnce(unpublished);
@@ -286,6 +347,9 @@ describe("slugs of authors with a pseudonym", () => {
       "nacht",
     ]);
     expect(await save(stored, { slugDe: "" })).toEqual(["nacht", "nacht"]);
+    expect(
+      await save(stored, { ...stored, pseudonym: "Tag", slugDe: "tag" }),
+    ).toEqual(["tag", "tag"]);
   });
 });
 
