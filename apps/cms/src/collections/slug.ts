@@ -161,6 +161,15 @@ const storedTitles = async (
   return (record[field] ?? {}) as Record<string, string | null | undefined>;
 };
 
+// Whole words only, so `mira-demo-2` reveals "Mira Demo". A pseudonym with the name in it hides
+// nothing, and its slug may need such an ending to be unique.
+const reveals = (slug: string, name: unknown, pseudonym: string) => {
+  const secret = typeof name === "string" && slugify(name);
+  if (!secret) return false;
+  const inside = (text: string) => `-${text}-`.includes(`-${secret}-`);
+  return slug === secret || (inside(slug) && !inside(slugify(pseudonym)));
+};
+
 const pick = (data: Data, field: string | undefined) =>
   field && data ? { [field]: data[field] } : {};
 
@@ -196,12 +205,12 @@ const resolve =
             if (slugs[slot] === named[slot]) slugs[slot] = null;
     }
     // Overlapping saves of the form can bring back a slug of the name behind a pseudonym.
-    if (preferredTitle(data, source)) {
+    const pseudonym = preferredTitle(data, source);
+    if (pseudonym) {
       const saved = Object.values(await storedTitles(args, source.field));
       for (const name of [data[source.field], ...saved])
         for (const slot of ["slugDe", "slugEn"] as const)
-          if (typeof name === "string" && slugs[slot] === slugify(name))
-            slugs[slot] = null;
+          if (reveals(slugs[slot] ?? "", name, pseudonym)) slugs[slot] = null;
     }
     // Equal slugs do not tell whether the English one was borrowed, but an English title does.
     // With a preferred field they always move together: a slug of the name must not outlive

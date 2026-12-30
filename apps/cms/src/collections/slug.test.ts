@@ -359,6 +359,21 @@ describe("slugs of authors with a pseudonym", () => {
     },
   );
 
+  it("never contain the name, also written by hand, unless the pseudonym does", async () => {
+    const author = { name: "Mira Demo", pseudonym: "Nacht" };
+    const byHand = { slugDe: "mira-demo-2", slugEn: "die-mira-demo" };
+    const nacht = ["nacht", "nacht"];
+    expect(await save(undefined, { ...author, ...byHand })).toEqual(nacht);
+    const stored = { ...author, slugDe: "nacht", slugEn: "nacht" };
+    expect(await save(stored, { ...stored, ...byHand })).toEqual(nacht);
+    const others = { slugDe: "mira-demografie", slugEn: "nacht-2" };
+    expect(await save(stored, { ...stored, ...others })).toEqual(
+      Object.values(others),
+    );
+    const open = { name: "Mira", pseudonym: "Mira", slugDe: "mira-2" };
+    expect(await save(undefined, open)).toEqual(["mira-2", "mira-2"]);
+  });
+
   it("replace once public ones of an unpublished author too", async () => {
     const unpublished = { _status: "draft", publicSlugs: ["mira"] };
     findOne.mockResolvedValueOnce(unpublished);
