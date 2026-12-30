@@ -361,7 +361,7 @@ describe("slugs of authors with a pseudonym", () => {
 
   it("never contain the name, also written by hand, unless the pseudonym does", async () => {
     const author = { name: "Mira Demo", pseudonym: "Nacht" };
-    const byHand = { slugDe: "mira-demo-2", slugEn: "die-mira-demo" };
+    const byHand = { slugDe: "mira--demo-2", slugEn: "die-mira-demo" };
     const nacht = ["nacht", "nacht"];
     expect(await save(undefined, { ...author, ...byHand })).toEqual(nacht);
     const stored = { ...author, slugDe: "nacht", slugEn: "nacht" };
@@ -409,14 +409,20 @@ describe("slugs a record was public under", () => {
     stored: object | null = null,
     drafts: unknown = { drafts: true },
   ) =>
-    publicSlugsField(["slugDe", "slugEn"], "pseudonym").hooks!.beforeChange![0](
-      {
-        collection: { slug: "authors", versions: drafts },
-        data,
-        originalDoc: stored && { id: 7, ...stored },
-        req: { payload: { db: { findOne: async () => stored } } },
-      } as never,
-    );
+    publicSlugsField(["slugDe", "slugEn"], {
+      field: "name",
+      preferred: "pseudonym",
+    }).hooks!.beforeChange![0]({
+      collection: { slug: "authors", versions: drafts },
+      data,
+      originalDoc: stored && { id: 7, ...stored },
+      req: {
+        payload: {
+          db: { findOne: async () => stored },
+          findByID: async () => ({ name: { en: "Mira Demo" } }),
+        },
+      },
+    } as never);
   const nour = { slugDe: "nour", slugEn: "nour-en" };
 
   it("are kept once published, through renames and unpublishing", async () => {
@@ -439,6 +445,22 @@ describe("slugs a record was public under", () => {
       ),
     ).toEqual(["nour", "nour-en"]);
     expect(await remember(nour, null, false)).toEqual(["nour", "nour-en"]);
+  });
+
+  it("are forgotten when they hold the name behind an unchanged pseudonym", async () => {
+    const hidden = { pseudonym: "Nacht", _status: "published" };
+    const slugs = { slugDe: "nacht", slugEn: "nacht" };
+    expect(
+      await remember(
+        { ...hidden, ...slugs },
+        {
+          ...hidden,
+          slugDe: "mira-demo-2",
+          slugEn: "falke",
+          publicSlugs: ["mira--demo"],
+        },
+      ),
+    ).toEqual(["falke", "nacht"]);
   });
 
   it("are forgotten when a pseudonym replaces the name", async () => {

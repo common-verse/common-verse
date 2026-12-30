@@ -107,41 +107,6 @@ const slugFollows = async (args: Parameters<FieldHook>[0], source: Source) => {
   );
 };
 
-/**
- * Every slug a record was public under, current ones included. Links to them are still out
- * there, so the website forwards old ones to the record, and a slug that was public once no
- * longer follows the title. A takeover forgets them: the old link must not reveal the name.
- */
-export const publicSlugsField = (
-  slots: string[],
-  preferred?: string,
-): TextField => ({
-  name: "publicSlugs",
-  type: "text",
-  hasMany: true,
-  index: true,
-  access: { create: () => false, update: () => false },
-  admin: { hidden: true },
-  hooks: {
-    beforeChange: [
-      async (args) => {
-        const data = { ...args.originalDoc, ...args.data };
-        const stored = await storedRow(args, [...slots, preferred]);
-        const publicSlugs = (row: Record<string, unknown> | null) =>
-          row &&
-          (!args.collection?.versions?.drafts || row._status === "published")
-            ? slots.map((slot) => row[slot])
-            : [];
-        const before = takesOver(data, stored, { preferred })
-          ? []
-          : [...(stored?.publicSlugs ?? []), ...publicSlugs(stored)];
-        return [...new Set([...before, ...publicSlugs(data)])].filter(Boolean);
-      },
-    ],
-    beforeDuplicate: [() => []],
-  },
-});
-
 // The titles saved so far, by language.
 const storedTitles = async (
   { collection, originalDoc, req }: Parameters<FieldHook>[0],
@@ -161,14 +126,75 @@ const storedTitles = async (
   return (record[field] ?? {}) as Record<string, string | null | undefined>;
 };
 
-// Whole words only, so `mira-demo-2` reveals "Mira Demo". A pseudonym with the name in it hides
-// nothing, and its slug may need such an ending to be unique.
-const reveals = (slug: string, name: unknown, pseudonym: string) => {
-  const secret = typeof name === "string" && slugify(name);
-  if (!secret) return false;
-  const inside = (text: string) => `-${text}-`.includes(`-${secret}-`);
-  return slug === secret || (inside(slug) && !inside(slugify(pseudonym)));
+/**
+ * Tells whether a slug reveals the name behind a pseudonym, in any language. Whole words only,
+ * so `mira-demo-2` reveals "Mira Demo". A pseudonym with the name in it hides nothing, and its
+ * slug may need such an ending to be unique.
+ */
+const nameCheck = async (
+  args: Parameters<FieldHook>[0],
+  data: Data,
+  source: Source,
+) => {
+  const preferred = preferredTitle(data, source);
+  if (!preferred) return () => false;
+  const pseudonym = slugify(preferred);
+  const names = [
+    data?.[source.field],
+    ...Object.values(await storedTitles(args, source.field)),
+  ].flatMap((name) => (typeof name === "string" && slugify(name)) || []);
+  const inside = (text: string, name: string) =>
+    `-${text}-`.includes(`-${name}-`);
+  return (value: unknown) => {
+    // Handwritten slugs may repeat hyphens.
+    const slug = typeof value === "string" ? slugify(value) : "";
+    return names.some(
+      (name) =>
+        slug === name || (inside(slug, name) && !inside(pseudonym, name)),
+    );
+  };
 };
+
+/**
+ * Every slug a record was public under, current ones included. Links to them are still out
+ * there, so the website forwards old ones to the record, and a slug that was public once no
+ * longer follows the title. A takeover forgets them, and a slug with the name behind a pseudonym
+ * is never kept: the old link must not reveal the name.
+ */
+export const publicSlugsField = (
+  slots: string[],
+  source?: Source,
+): TextField => ({
+  name: "publicSlugs",
+  type: "text",
+  hasMany: true,
+  index: true,
+  access: { create: () => false, update: () => false },
+  admin: { hidden: true },
+  hooks: {
+    beforeChange: [
+      async (args) => {
+        const data = { ...args.originalDoc, ...args.data };
+        const stored = await storedRow(args, [...slots, source?.preferred]);
+        const publicSlugs = (row: Record<string, unknown> | null) =>
+          row &&
+          (!args.collection?.versions?.drafts || row._status === "published")
+            ? slots.map((slot) => row[slot])
+            : [];
+        const before = takesOver(data, stored, source ?? {})
+          ? []
+          : [...(stored?.publicSlugs ?? []), ...publicSlugs(stored)];
+        const reveals = source
+          ? await nameCheck(args, data, source)
+          : () => false;
+        return [...new Set([...before, ...publicSlugs(data)])].filter(
+          (slug) => slug && !reveals(slug),
+        );
+      },
+    ],
+    beforeDuplicate: [() => []],
+  },
+});
 
 const pick = (data: Data, field: string | undefined) =>
   field && data ? { [field]: data[field] } : {};
@@ -205,13 +231,9 @@ const resolve =
             if (slugs[slot] === named[slot]) slugs[slot] = null;
     }
     // Overlapping saves of the form can bring back a slug of the name behind a pseudonym.
-    const pseudonym = preferredTitle(data, source);
-    if (pseudonym) {
-      const saved = Object.values(await storedTitles(args, source.field));
-      for (const name of [data[source.field], ...saved])
-        for (const slot of ["slugDe", "slugEn"] as const)
-          if (reveals(slugs[slot] ?? "", name, pseudonym)) slugs[slot] = null;
-    }
+    const reveals = await nameCheck(args, data, source);
+    for (const slot of ["slugDe", "slugEn"] as const)
+      if (reveals(slugs[slot])) slugs[slot] = null;
     // Equal slugs do not tell whether the English one was borrowed, but an English title does.
     // With a preferred field they always move together: a slug of the name must not outlive
     // the pseudonym.
@@ -281,6 +303,6 @@ export const localeSlugField = (
   fields: [
     slot("slugDe", { field, preferred }),
     slot("slugEn", { field, preferred }),
-    publicSlugsField(["slugDe", "slugEn"], preferred),
+    publicSlugsField(["slugDe", "slugEn"], { field, preferred }),
   ],
 });
