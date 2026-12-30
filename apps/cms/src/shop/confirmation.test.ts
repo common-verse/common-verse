@@ -107,14 +107,21 @@ it("fails while another request is sending, so Stripe repeats the webhook", asyn
   expect(sendEmail).not.toHaveBeenCalled();
 });
 
-it("gives the claim back when sending fails", async () => {
+it("gives only its own claim back when sending fails", async () => {
   const { payload, sendEmail, updateOne } = shop();
   sendEmail.mockRejectedValue(new Error("SMTP"));
   await expect(sendOrderConfirmation(payload, 9)).rejects.toThrow("SMTP");
+  const { confirmationClaimedAt } = updateOne.mock.calls[0][0].data;
   expect(updateOne).toHaveBeenLastCalledWith({
     collection: "orders",
-    id: 9,
+    where: {
+      and: [
+        { id: { equals: 9 } },
+        { confirmationClaimedAt: { equals: confirmationClaimedAt } },
+      ],
+    },
     data: { confirmationClaimedAt: null },
+    options: { atomic: true },
   });
 });
 

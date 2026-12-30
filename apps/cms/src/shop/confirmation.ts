@@ -1,8 +1,9 @@
 import type { Payload, PayloadHandler } from "payload";
 import { isReceipt, orderEmail } from "./orderEmail";
 
-// Longer than the mail server's timeouts. A claim older than this was left by a stopped CMS.
-const claimMilliseconds = 120_000;
+// Far longer than a send can take with the timeouts in `email.ts`, which restart with every
+// answer of the mail server. A claim older than this was left by a stopped CMS.
+const claimMilliseconds = 15 * 60_000;
 
 /**
  * Emails the buyer their order once. Requests may overlap, so the first one claims the order;
@@ -38,6 +39,7 @@ export async function sendOrderConfirmation(
       ? new URL(image.url, payload.config.serverURL).href
       : null;
   });
+  const confirmationClaimedAt = new Date().toISOString();
   const claimed = await payload.db.updateOne({
     collection: "orders",
     where: {
@@ -58,7 +60,7 @@ export async function sendOrderConfirmation(
         },
       ],
     },
-    data: { confirmationClaimedAt: new Date().toISOString() },
+    data: { confirmationClaimedAt },
     options: { atomic: true },
   });
   if (!claimed)
@@ -78,10 +80,17 @@ export async function sendOrderConfirmation(
       }),
     });
   } catch (error) {
+    // Only its own claim: a late cleanup must not free the order while another request sends.
     await payload.db.updateOne({
       collection: "orders",
-      id: orderID,
+      where: {
+        and: [
+          { id: { equals: orderID } },
+          { confirmationClaimedAt: { equals: confirmationClaimedAt } },
+        ],
+      },
       data: { confirmationClaimedAt: null },
+      options: { atomic: true },
     });
     throw error;
   }

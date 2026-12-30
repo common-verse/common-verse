@@ -142,27 +142,22 @@ export const publicSlugsField = (
   },
 });
 
-// Both languages may have the same title, so equal slugs alone do not mean that the English
-// one was borrowed. With a preferred field, equal slugs always move together: a slug of the
-// name must not outlive the pseudonym.
-const ownsEnglishSlug = async (
+// The titles saved so far, by language.
+const storedTitles = async (
   { collection, originalDoc, req }: Parameters<FieldHook>[0],
-  { field, preferred }: Source,
-  slug: string,
+  field: string,
 ) => {
-  if (!collection || !originalDoc?.id || preferred) return false;
-  const english = (await req.payload.findByID({
+  if (!collection || !originalDoc?.id) return {};
+  const record = (await req.payload.findByID({
     collection: collection.slug as CollectionSlug,
     id: originalDoc.id,
-    locale: "en",
-    fallbackLocale: false,
+    locale: "all",
     draft: true,
     depth: 0,
     // Not the whole request: the lookup would change its locale.
     req: { transactionID: req.transactionID },
   })) as unknown as Record<string, unknown>;
-  const title = english[field];
-  return typeof title === "string" && slugify(title) === slug;
+  return (record[field] ?? {}) as Record<string, string | null | undefined>;
 };
 
 const pick = (data: Data, field: string | undefined) =>
@@ -200,16 +195,22 @@ const resolve =
             if (slugs[slot] === named[slot]) slugs[slot] = null;
     }
     // Overlapping saves of the form can bring back a slug of the name behind a pseudonym.
-    if (preferredTitle(data, source))
-      for (const { [source.field]: name } of [data, originalDoc ?? {}])
+    if (preferredTitle(data, source)) {
+      const saved = Object.values(await storedTitles(args, source.field));
+      for (const name of [data[source.field], ...saved])
         for (const slot of ["slugDe", "slugEn"] as const)
           if (typeof name === "string" && slugs[slot] === slugify(name))
             slugs[slot] = null;
+    }
+    // Equal slugs do not tell whether the English one was borrowed, but an English title does.
+    // With a preferred field they always move together: a slug of the name must not outlive
+    // the pseudonym.
     if (
       slugs.slugEn &&
-      slugs.slugEn === stored.slugDe &&
+      slugs.slugEn === stored.slugEn &&
+      stored.slugEn === stored.slugDe &&
       filled(slugs, title).slugDe !== stored.slugDe &&
-      !(await ownsEnglishSlug(args, source, slugs.slugEn))
+      (source.preferred || !(await storedTitles(args, source.field)).en?.trim())
     )
       slugs.slugEn = null;
     return filled(slugs, title)[name];

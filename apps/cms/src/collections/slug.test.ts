@@ -45,7 +45,7 @@ describe("German/English slug field", () => {
   const findOne = vi.fn(
     async (): Promise<Record<string, unknown>> => ({ _status: "published" }),
   );
-  const findByID = vi.fn(async () => ({ title: null as string | null }));
+  const findByID = vi.fn(async () => ({ title: {} as { en?: string } }));
   const [de, en] = field.fields as TextField[];
   type Slots = { slugDe?: string | null; slugEn?: string | null };
   // Runs both slot hooks on the same input, as Payload does for one save.
@@ -144,10 +144,13 @@ describe("German/English slug field", () => {
       slugDe: "gedichtabend",
       slugEn: "gedichtabend",
     });
-    findByID.mockResolvedValue({ title: "Poetry Slam" });
-    expect(await update(same, renamed)).toEqual(renamed);
+    // Also when a title changed through the API left its public slug alone.
+    for (const en of ["Poetry Slam", "Poetry Evening"]) {
+      findByID.mockResolvedValue({ title: { en } });
+      expect(await update(same, renamed)).toEqual(renamed);
+    }
     expect(findByID).toHaveBeenLastCalledWith(
-      expect.objectContaining({ id: 7, locale: "en", draft: true }),
+      expect.objectContaining({ id: 7, locale: "all", draft: true }),
     );
     findOne.mockResolvedValue({ _status: "draft" });
     expect(
@@ -157,7 +160,15 @@ describe("German/English slug field", () => {
         data: { title: "Gedichtabend", ...same },
       }),
     ).toEqual(renamed);
-    findByID.mockResolvedValue({ title: null });
+    findByID.mockResolvedValue({ title: {} });
+  });
+
+  it("keeps an English slug sent on purpose, even the old German one", async () => {
+    findOne.mockResolvedValue({ _status: "published" });
+    const swapped = { slugDe: "neu", slugEn: "alt" };
+    expect(await update({ slugDe: "alt", slugEn: "reading" }, swapped)).toEqual(
+      swapped,
+    );
   });
 
   it("keeps the slugs of a record that was unpublished", async () => {
@@ -247,11 +258,17 @@ describe("slugs of authors with a pseudonym", () => {
     0,
     2,
   ) as TextField[];
-  const save = async (originalDoc: object | undefined, sent: object) => {
+  const save = async (
+    originalDoc: { name: string; [field: string]: unknown } | undefined,
+    sent: object,
+    locale = "de",
+    name: object = { de: originalDoc?.name },
+  ) => {
+    const findByID = async () => ({ name });
     const run = (slot: TextField) =>
       slot.hooks!.beforeValidate![0]({
         collection: { slug: "authors", versions: { drafts: true } },
-        req: { locale: "de", payload: { db: { findOne } } },
+        req: { locale, payload: { db: { findOne }, findByID } },
         originalDoc: originalDoc && { id: 7, ...originalDoc },
         data: sent,
         siblingData: sent,
@@ -323,6 +340,24 @@ describe("slugs of authors with a pseudonym", () => {
       "falke",
     ]);
   });
+
+  it.each(["de", "en"])(
+    "never come from the name in another language, saving in %s",
+    async (locale) => {
+      const names = { de: "Mira Demo", en: "Mira" };
+      const draft = {
+        name: names[locale as "de" | "en"],
+        pseudonym: "Nacht",
+        slugDe: "nacht",
+        slugEn: "nacht",
+      };
+      for (const slug of ["mira-demo", "mira"])
+        for (const stale of [{ slugDe: slug }, { slugEn: slug }])
+          expect(
+            await save(draft, { ...draft, ...stale }, locale, names),
+          ).toEqual(["nacht", "nacht"]);
+    },
+  );
 
   it("replace once public ones of an unpublished author too", async () => {
     const unpublished = { _status: "draft", publicSlugs: ["mira"] };
