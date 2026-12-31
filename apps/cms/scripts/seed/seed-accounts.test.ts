@@ -8,16 +8,15 @@ const payload = {
   logger: { info: vi.fn() },
 };
 const run = () => seedAccounts(payload as unknown as Payload);
-const set = (values: Record<string, string>) => {
-  for (const key of ["SEED_ADMIN", "SEED_EDITOR"])
-    for (const field of ["EMAIL", "PASSWORD"])
-      vi.stubEnv(`${key}_${field}`, values[`${key}_${field}`] ?? "");
-};
 const both = {
   SEED_ADMIN_EMAIL: "admin@example.org",
   SEED_ADMIN_PASSWORD: "one",
   SEED_EDITOR_EMAIL: "editor@example.org",
   SEED_EDITOR_PASSWORD: "two",
+};
+const set = (values: Partial<typeof both>) => {
+  for (const key of Object.keys(both) as (keyof typeof both)[])
+    vi.stubEnv(key, values[key] ?? "");
 };
 
 beforeEach(() => {
@@ -58,7 +57,23 @@ it("creates nothing without the variables", async () => {
   expect(payload.create).not.toHaveBeenCalled();
 });
 
-it("refuses an account without a password", async () => {
-  set({ SEED_ADMIN_EMAIL: "admin@example.org" });
-  await expect(run()).rejects.toThrow("SEED_ADMIN_PASSWORD");
+it("refuses a part of the variables", async () => {
+  // An editor alone would become the first account and so an administrator.
+  const { SEED_EDITOR_EMAIL, SEED_EDITOR_PASSWORD } = both;
+  for (const part of [
+    { SEED_ADMIN_EMAIL: "admin@example.org" },
+    { SEED_EDITOR_EMAIL, SEED_EDITOR_PASSWORD },
+  ]) {
+    set(part);
+    await expect(run()).rejects.toThrow("or none");
+  }
+  expect(payload.create).not.toHaveBeenCalled();
+});
+
+it("finds an account whose email is written in capitals", async () => {
+  set({ ...both, SEED_ADMIN_EMAIL: " Admin@Example.org" });
+  await run();
+  expect(payload.count.mock.calls[0][0].where).toEqual({
+    email: { equals: "admin@example.org" },
+  });
 });
