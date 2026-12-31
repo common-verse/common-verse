@@ -56,7 +56,7 @@
   min-block-size: 2.25rem;
 }
 @media (max-width: 48rem) {
-  .collection-edit--events .doc-controls__meta {
+  .doc-controls__meta {
     flex-wrap: wrap;
     row-gap: 0.25rem;
   }
@@ -73,7 +73,7 @@
   text-align: start;
 }
 @media (max-width: 48rem) {
-  body:has(.collection-edit--events) .app-header__step-nav-wrapper {
+  .app-header__step-nav-wrapper {
     min-inline-size: 0;
     flex: 1;
     overflow-x: auto;
@@ -91,4 +91,37 @@
 [role="group"] > input[data-1p-ignore] {
   box-sizing: border-box;
   border: 1px solid var(--theme-elevation-500);
+}
+
+.code-form,
+.code-form__controls {
+  display: flex;
+  gap: calc(var(--base) * 0.8);
+}
+.code-form {
+  flex-direction: column;
+}
+p + .code-form,
+#totp-ui-field + .field-type {
+  margin-block-start: calc(var(--base) * 0.8);
+}
+.code-form__controls {
+  flex-wrap: wrap;
+}
+.code-form [role="alert"] {
+  margin: 0;
+  min-block-size: 1lh;
+  color: var(--theme-error-500);
+}
+
+/* The tooltip names the copy button; Payload hides it from screen readers too. */
+.copy-to-clipboard .tooltip:not([aria-hidden]) {
+  visibility: visible;
+}
+
+/* The closed navigation reaches past a phone screen and would widen the page and its dialogs. */
+@media (max-width: 48rem) {
+  .template-default {
+    overflow-x: clip;
+  }
 }

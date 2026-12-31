@@ -46,7 +46,7 @@ shared accounts: only the person with the app could still log in.
 [`payload-totp`](https://github.com/GeorgeHulpoi/payload-totp) provides the forms and
 checks the codes. `src/collections/access.ts` does the enforcing: until the code is
 entered, a session gets no more than a visitor through REST, GraphQL, custom
-endpoints and the admin panel, whose form for the code stays reachable as a custom view.
+endpoints and the admin panel, whose form for the code stays reachable as a custom view. Only its own admin preferences stay open.
 Build every access check on the helpers there; checking `req.user` alone skips the second
 factor. The plugin's own access wrapper stays off because it would also refuse visitors
 and MCP keys. MCP keys work without a code, so treat them like passwords.
@@ -55,7 +55,7 @@ After five wrong codes the account is locked for ten minutes, like after wrong p
 Only Administrators can lift the lock earlier.
 
 Someone who lost their phone asks an Administrator, who opens the account under Users and
-removes the authenticator app. If the only Administrator is locked out, remove it in the database:
+removes the authenticator app and, if the account is also locked, presses Force Unlock. If the only Administrator is locked out, remove it in the database:
 
 ```sql
 UPDATE users SET totp_secret = NULL WHERE email = '<email>';

@@ -192,5 +192,11 @@
   "year_written": "Year written",
   "snippet": "Snippet",
   "snippet_help": "Short excerpt for poem cards. Empty: cards show the first four lines.",
-  "poem_required_in_original": "Enter this in the poem's original language before publishing."
+  "poem_required_in_original": "Enter this in the poem's original language before publishing.",
+  "second_factor_code": "Code",
+  "second_factor_code_help": "The code has six digits.",
+  "second_factor_verify": "Enter code",
+  "second_factor_verify_help": "Open your authenticator app and enter the six-digit code.",
+  "second_factor_remove": "Remove authenticator app",
+  "second_factor_remove_help": "After this, your password alone is enough to log in. Enter the six-digit code from the app to confirm."
 }

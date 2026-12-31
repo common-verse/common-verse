@@ -7,7 +7,7 @@ const hasRole = ({ user }: PayloadRequest, ...roles: string[]): boolean =>
 const verifiedStrategies = ["totp", "api-key", "mcp-api-key"];
 
 /** A session that has only the password of an account with an authenticator app. */
-const owesCode = ({ user }: PayloadRequest): boolean => {
+export const owesCode = ({ user }: PayloadRequest): boolean => {
   if (user?.collection !== "users" || !user.hasTotp) return false;
   // Payload sets the strategy on every request but leaves it out of the type.
   const { _strategy } = user as { _strategy?: string };

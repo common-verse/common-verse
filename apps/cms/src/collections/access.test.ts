@@ -22,10 +22,9 @@ const session = (_strategy: string | undefined, hasTotp = true) =>
 describe("second factor", () => {
   it("gives a session that owes a code no more than a visitor, on every collection and global", async () => {
     const config = await configPromise;
-    // Payload adds these itself. They hold no content, accounts or orders.
+    // Payload adds these itself. They hold no content, and preferences are always one's own.
     const internal = [
       "payload-kv",
-      "payload-locked-documents",
       "payload-preferences",
       "payload-migrations",
     ];
