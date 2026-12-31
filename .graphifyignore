@@ -1,0 +1,10 @@
+# Left out of the code graph: skills, generated files, and translations.
+.agents/
+.claude/
+.codex/
+apps/web/messages/
+packages/cms-ui/messages/
+**/paraglide/
+pnpm-lock.yaml
+skills-lock.json
+apps/cms/src/app/(payload)/admin/importMap.js

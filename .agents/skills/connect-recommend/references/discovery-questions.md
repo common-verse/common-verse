@@ -102,8 +102,8 @@ Consider embedded components as a middle ground for less maintenance.
 
 Dashboard access for sellers or providers:
 
-- Express dashboard: provide sellers an Express login link from `stripe.accounts.createLoginLink(accountId)`.
-- Full Stripe dashboard: direct sellers to log in at [dashboard.stripe.com](https://dashboard.stripe.com).
+- Express dashboard: create a Dashboard Account Link with the [Account Links v2 API](https://docs.stripe.com/api/v2/core/account-links/create.md).
+- Full Stripe dashboard: direct sellers to log in at [dashboard.stripe.com](https://dashboard.stripe.com). The platform can also create a Dashboard Account Link to send a seller to their durable dashboard link.
 - No dashboard: platform uses embedded components or custom UI backed by Stripe API data.
 
 Dashboard selection logic:
@@ -119,8 +119,8 @@ Dashboard selection logic:
   - Destination charges pattern
   - User wants a lightweight dashboard for sellers
   - Cobranding benefit is desired
-  - **SaaS with direct charges, self-serve or low-operations needs** — Express is now the default (Stripe-managed pricing + Stripe-managed negative balance liability; or platform-managed pricing + Stripe-managed negative balance liability). Disclose that these direct-charge Express + Stripe-managed-negative-balance-liability configurations are in public preview.
-- **SaaS-with-payments rule:** SaaS, direct charges, and Stripe-managed responsibilities no longer automatically imply full dashboard. Default to `dashboard: "express"` (Stripe-managed or platform-managed pricing, public preview) for self-serve or low-operations SaaS platforms. Use `dashboard: "full"` only when the merchant needs independent access, apps, or full payment operations beyond what Express provides.
+  - **SaaS with direct charges, self-serve or low-operations needs** — Express is now the default (Stripe-managed pricing + Stripe-managed negative balance liability; or platform-managed pricing + Stripe-managed negative balance liability). These direct-charge Express + Stripe-managed-negative-balance-liability configurations are generally available.
+- **SaaS-with-payments rule:** SaaS, direct charges, and Stripe-managed responsibilities no longer automatically imply full dashboard. Default to `dashboard: "express"` (Stripe-managed or platform-managed pricing) for self-serve or low-operations SaaS platforms. Use `dashboard: "full"` only when the merchant needs independent access, apps, or full payment operations beyond what Express provides.
 - **`dashboard: "none"`** when white-label or fully embedded control is required.
 
 Non-technical user language (“not tech savvy”) is a supporting signal, not a standalone override. It should reinforce a marketplace recommendation (`dashboard: "express"`), but it doesn’t override the full Dashboard when established merchants need to access Stripe directly, install Stripe apps, or manage payments, refunds, and payouts without relying on the platform’s UI.
