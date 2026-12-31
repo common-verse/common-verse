@@ -46,6 +46,17 @@ Invitation, support, and newsletter links on the homepage initially point to the
 Poetry Project website. Editors can replace them in the homepage sections. See
 [homepage editing](homepage-editing.md) for the controls.
 
+## Test accounts
+
+The seed also creates an Administrator and an Editor account from `SEED_ADMIN_EMAIL`,
+`SEED_ADMIN_PASSWORD`, `SEED_EDITOR_EMAIL` and `SEED_EDITOR_PASSWORD`. Set them in the root
+`.env` locally and in the server's `.env` for dev. This also happens when the CMS already
+has content. Existing accounts stay as they are, including a changed password. Set all
+four variables or none; without them the seed creates no accounts. A deleted or renamed
+account comes back with the password from `.env`. To lock an account, change its password
+in the CMS and keep the account; changing `.env` does not affect existing accounts.
+Never write the values into the repository.
+
 ## Fixed informational page starting content
 
 Run `pnpm seed:pages` in `apps/cms` to import the German and English

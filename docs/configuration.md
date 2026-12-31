@@ -34,6 +34,7 @@ rotating the preview secret invalidates previously issued preview links.
 | `EMAIL_FROM`                     | CMS runtime; the sender address. The mailbox must be allowed to send from it.                                                                                                                                                                                                    |
 | `STRIPE_API_URL`                 | Astro server runtime, optional, for browser tests only: Stripe's API base for reading a PaymentIntent on the confirmation page. Only a loopback host (`127.0.0.1`, `localhost`, `[::1]`) is used; anything else is ignored with a warning and `https://api.stripe.com/` is used. |
 | `TRUST_PROXY`                    | Astro build; `true` only behind a reverse proxy that overwrites `X-Forwarded-For`, so rate limits see the buyer's IP ([shop](shop.md#rate-limits-and-the-client-address)).                                                                                                       |
+| `SEED_ADMIN_*`, `SEED_EDITOR_*`  | CMS seed, development and dev only; private. Email and password of the [test accounts](demo-data.md#test-accounts).                                                                                                                                                              |
 
 No secret should receive a `PUBLIC_` prefix. Preview links contain a bearer secret;
 share them only with intended reviewers. Development setup is not a deployment

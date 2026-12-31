@@ -14,7 +14,7 @@ try {
     "\nWebsite: http://localhost:4321\nAdmin: http://localhost:3001/admin",
   );
   console.log(
-    "Create the first admin account in the browser. Ctrl+C stops both apps; PostgreSQL persists.\n",
+    "Without SEED_* accounts, create the first admin account in the browser. Ctrl+C stops both apps; PostgreSQL persists.\n",
   );
   process.env.ASTRO_DEV_BACKGROUND = "0";
   const web = path.join(root, "apps/web");
