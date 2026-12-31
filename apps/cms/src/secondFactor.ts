@@ -26,9 +26,7 @@ export const secondFactor: Plugin = async (incoming) => {
         views: {
           ...views,
           SetupTOTP: { ...views.SetupTOTP, meta },
-          SetupTOTPBackslash: { ...views.SetupTOTPBackslash, meta },
           VerifyTOTP: { ...views.VerifyTOTP, meta },
-          VerifyTOTPBackslash: { ...views.VerifyTOTPBackslash, meta },
         },
       },
     },
