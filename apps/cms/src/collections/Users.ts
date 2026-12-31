@@ -68,11 +68,14 @@ export const Users: CollectionConfig = {
     group: label("administration"),
   },
   access: {
+    // Payload's own actions check only this. The form for the code is a custom view and stays open.
     admin: ({ req }) => isEditor(req),
     create: authenticated,
     read: administratorOrEditors,
     update: administratorOrSelf,
     delete: administrator,
+    // Lifts the lock after wrong passwords or codes.
+    unlock: administrator,
   },
   hooks: {
     beforeValidate: [firstAdministrator],

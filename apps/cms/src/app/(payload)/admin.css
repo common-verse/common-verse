@@ -83,3 +83,25 @@
 .doc-drawer:has(.collection-edit--locations) > .drawer__content {
   max-inline-size: 42rem;
 }
+
+/* payload-totp: a code reads from left to right in every language, and its fields need an edge. */
+[role="group"]:has(> [data-1p-ignore]) {
+  direction: ltr;
+}
+[role="group"] > input[data-1p-ignore] {
+  box-sizing: border-box;
+  border: 1px solid var(--theme-elevation-500);
+}
+
+/* Password managers skip the 1px field that payload-totp hides for them. */
+input[autocomplete="one-time-code"]:has(+ [role="group"]) {
+  display: block;
+  position: static !important;
+  inline-size: 100% !important;
+  block-size: 12px !important;
+  background: none;
+  color: transparent;
+  caret-color: transparent;
+  border: 0;
+  outline: none;
+}

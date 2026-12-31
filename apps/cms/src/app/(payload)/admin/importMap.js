@@ -27,9 +27,13 @@ import { LocationAliasLabel as LocationAliasLabel_a7abfb4442f001086aefc41caa86c1
 import { TranslatorsField as TranslatorsField_6c61b22d6f594f71ca4bd0b8193e3f5d } from '../../../components/ContentField'
 import { CityField as CityField_b204cf7994a1a2d7653fb8f8c2d98114 } from '../../../components/CityField'
 import { RoleField as RoleField_f96784b8b8f3c6be62056c5b6c5bfa8d } from '../../../components/RoleField'
+import { TOTPField as TOTPField_4eaf6cb33cfb75be01716613e3c9a512 } from 'payload-totp/rsc'
 import { PriceCell as PriceCell_e27bf7b8cc50640dcdd584767b8eac3c } from '@payloadcms/plugin-ecommerce/client'
 import { PriceInput as PriceInput_b91672ccd6e8b071c11142ab941fedfb } from '@payloadcms/plugin-ecommerce/rsc'
 import { Nav as Nav_0def0093354eba26caa57440017abaea } from '../../../components/Nav'
+import { TOTPProvider as TOTPProvider_4eaf6cb33cfb75be01716613e3c9a512 } from 'payload-totp/rsc'
+import { TOTPSetup as TOTPSetup_4eaf6cb33cfb75be01716613e3c9a512 } from 'payload-totp/rsc'
+import { TOTPVerify as TOTPVerify_4eaf6cb33cfb75be01716613e3c9a512 } from 'payload-totp/rsc'
 import { DashboardCards as DashboardCards_acbbfebdbbb9c3c167e7f53ff6f414b0 } from '../../../components/DashboardCards'
 import { CollectionCards as CollectionCards_f9c02e79a4aed9a3924487c0cd4cafb1 } from '@payloadcms/next/rsc'
 
@@ -64,9 +68,13 @@ export const importMap = {
   "./components/ContentField#TranslatorsField": TranslatorsField_6c61b22d6f594f71ca4bd0b8193e3f5d,
   "./components/CityField#CityField": CityField_b204cf7994a1a2d7653fb8f8c2d98114,
   "./components/RoleField#RoleField": RoleField_f96784b8b8f3c6be62056c5b6c5bfa8d,
+  "payload-totp/rsc#TOTPField": TOTPField_4eaf6cb33cfb75be01716613e3c9a512,
   "@payloadcms/plugin-ecommerce/client#PriceCell": PriceCell_e27bf7b8cc50640dcdd584767b8eac3c,
   "@payloadcms/plugin-ecommerce/rsc#PriceInput": PriceInput_b91672ccd6e8b071c11142ab941fedfb,
   "./components/Nav#Nav": Nav_0def0093354eba26caa57440017abaea,
+  "payload-totp/rsc#TOTPProvider": TOTPProvider_4eaf6cb33cfb75be01716613e3c9a512,
+  "payload-totp/rsc#TOTPSetup": TOTPSetup_4eaf6cb33cfb75be01716613e3c9a512,
+  "payload-totp/rsc#TOTPVerify": TOTPVerify_4eaf6cb33cfb75be01716613e3c9a512,
   "./components/DashboardCards#DashboardCards": DashboardCards_acbbfebdbbb9c3c167e7f53ff6f414b0,
   "@payloadcms/next/rsc#CollectionCards": CollectionCards_f9c02e79a4aed9a3924487c0cd4cafb1
 }

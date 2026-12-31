@@ -1,0 +1,48 @@
+import type { Plugin, SanitizedConfig } from "payload";
+import { payloadTotp } from "payload-totp";
+import { authenticated, isAdministrator } from "./collections/access";
+
+const pluginOptions = {
+  collection: "users",
+  canAdministrate: ({ req }) => isAdministrator(req),
+  // collections/access.ts holds back sessions that owe a code. The plugin's own wrapper
+  // would also refuse visitors without an account and MCP keys.
+  disableAccessWrapper: true,
+  forceWhiteBackgroundOnQrCode: true,
+  totp: { issuer: "The Poetry Project" },
+} satisfies Parameters<typeof payloadTotp>[0];
+
+/** payload-totp, whose pages would otherwise be titled "Payload". */
+export const secondFactor: Plugin = async (incoming) => {
+  const config = await payloadTotp(pluginOptions)(incoming);
+  const views = config.admin!.components!.views!;
+  const meta = { title: "2FA" };
+  return {
+    ...config,
+    admin: {
+      ...config.admin,
+      components: {
+        ...config.admin!.components,
+        views: {
+          ...views,
+          SetupTOTP: { ...views.SetupTOTP, meta },
+          VerifyTOTP: { ...views.VerifyTOTP, meta },
+        },
+      },
+    },
+  };
+};
+
+/** Payload adds its edit locks after all plugins and opens them to every session. */
+export function closeEditLocks(config: SanitizedConfig): SanitizedConfig {
+  const locks = config.collections.find(
+    ({ slug }) => slug === "payload-locked-documents",
+  )!;
+  Object.assign(locks.access, {
+    create: authenticated,
+    read: authenticated,
+    update: authenticated,
+    delete: authenticated,
+  });
+  return config;
+}
