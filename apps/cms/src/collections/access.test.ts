@@ -34,8 +34,8 @@ describe("second factor", () => {
     );
     for (const { slug, access } of entities) {
       for (const [operation, check] of Object.entries(access)) {
-        // The admin panel shows the form for the code; only users have a login to unlock.
-        if (operation === "admin" || typeof check !== "function") continue;
+        if (typeof check !== "function") continue;
+        // Only users have a login to unlock.
         if (operation === "unlock" && slug !== "users") continue;
         expect(
           [false, await check(args())],
@@ -45,8 +45,9 @@ describe("second factor", () => {
     }
   });
 
-  it("opens the admin panel for the form", async () => {
-    expect(await Users.access!.admin!(session("local-jwt"))).toBe(true);
+  it("keeps the admin panel and its server actions closed until the code is entered", async () => {
+    expect(await Users.access!.admin!(session("local-jwt"))).toBe(false);
+    expect(await Users.access!.admin!(session("totp"))).toBe(true);
   });
 
   it.each(["totp", "api-key", "mcp-api-key"])(

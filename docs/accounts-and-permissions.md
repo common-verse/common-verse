@@ -45,7 +45,8 @@ shared accounts: only the person with the app could still log in.
 
 [`payload-totp`](https://github.com/GeorgeHulpoi/payload-totp) provides the forms and
 checks the codes. `src/collections/access.ts` does the enforcing: until the code is
-entered, a session gets no more than a visitor through REST, GraphQL and custom endpoints.
+entered, a session gets no more than a visitor through REST, GraphQL, custom
+endpoints and the admin panel, whose form for the code stays reachable as a custom view.
 Build every access check on the helpers there; checking `req.user` alone skips the second
 factor. The plugin's own access wrapper stays off because it would also refuse visitors
 and MCP keys. MCP keys work without a code, so treat them like passwords.

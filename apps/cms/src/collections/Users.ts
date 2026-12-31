@@ -7,11 +7,11 @@ import type {
   PayloadRequest,
 } from "payload";
 import {
-  adminPanel,
   administrator,
   administratorOrSelf,
   administratorOrEditors,
   authenticated,
+  isEditor,
   isAdministrator,
 } from "./access";
 
@@ -68,7 +68,8 @@ export const Users: CollectionConfig = {
     group: label("administration"),
   },
   access: {
-    admin: adminPanel,
+    // Payload's own actions check only this. The form for the code is a custom view and stays open.
+    admin: ({ req }) => isEditor(req),
     create: authenticated,
     read: administratorOrEditors,
     update: administratorOrSelf,

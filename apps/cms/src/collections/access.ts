@@ -20,10 +20,6 @@ export const isAdministrator = (req: PayloadRequest): boolean =>
 export const isEditor = (req: PayloadRequest): boolean =>
   hasRole(req, "admin", "editor") && !owesCode(req);
 
-/** Opens the admin panel also while the code is owed, because it shows the form for it. */
-export const adminPanel = ({ req }: { req: PayloadRequest }): boolean =>
-  hasRole(req, "admin", "editor");
-
 export const administrator: Access = ({ req }) => isAdministrator(req);
 export const authenticated: Access = ({ req }) => isEditor(req);
 
