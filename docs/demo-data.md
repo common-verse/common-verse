@@ -53,8 +53,9 @@ The seed also creates an Administrator and an Editor account from `SEED_ADMIN_EM
 `.env` locally and in the server's `.env` for dev. This also happens when the CMS already
 has content. Existing accounts stay as they are, including a changed password. Set all
 four variables or none; without them the seed creates no accounts. A deleted or renamed
-account comes back with the password from `.env`: to lock it, change its password or the
-value in `.env`. Never write the values into the repository.
+account comes back with the password from `.env`. To lock an account, change its password
+in the CMS and keep the account; changing `.env` does not affect existing accounts.
+Never write the values into the repository.
 
 ## Fixed informational page starting content
 
