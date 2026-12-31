@@ -1,4 +1,4 @@
-import type { Field, Plugin, SanitizedConfig } from "payload";
+import type { Plugin, SanitizedConfig } from "payload";
 import { payloadTotp } from "payload-totp";
 import { authenticated, isAdministrator } from "./collections/access";
 
@@ -12,23 +12,7 @@ const pluginOptions = {
   totp: { issuer: "The Poetry Project" },
 } satisfies Parameters<typeof payloadTotp>[0];
 
-const ownField = (field: Field): Field =>
-  field.type === "ui" && field.name === "totpSecretUI"
-    ? {
-        ...field,
-        admin: {
-          ...field.admin,
-          components: {
-            Field: {
-              path: "./components/SecondFactor#SecondFactorField",
-              serverProps: { pluginOptions },
-            },
-          },
-        },
-      }
-    : field;
-
-/** payload-totp with page titles, and our own dialog for removing one's own app. */
+/** payload-totp, whose pages would otherwise be titled "Payload". */
 export const secondFactor: Plugin = async (incoming) => {
   const config = await payloadTotp(pluginOptions)(incoming);
   const views = config.admin!.components!.views!;
@@ -48,11 +32,6 @@ export const secondFactor: Plugin = async (incoming) => {
         },
       },
     },
-    collections: config.collections!.map((collection) =>
-      collection.slug === "users"
-        ? { ...collection, fields: collection.fields.map(ownField) }
-        : collection,
-    ),
   };
 };
 

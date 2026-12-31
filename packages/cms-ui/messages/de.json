@@ -192,9 +192,5 @@
   "year_written": "Entstehungsjahr",
   "snippet": "Auszug",
   "snippet_help": "Kurzer Auszug für Gedichtkarten. Leer: Karten zeigen die ersten vier Zeilen.",
-  "poem_required_in_original": "Vor dem Veröffentlichen in der Originalsprache des Gedichts eintragen.",
-  "second_factor_code": "Code",
-  "second_factor_code_help": "Der Code hat sechs Ziffern.",
-  "second_factor_remove": "Authenticator-App entfernen",
-  "second_factor_remove_help": "Danach reicht zum Anmelden wieder das Passwort. Gib zur Bestätigung den sechsstelligen Code aus der App ein."
+  "poem_required_in_original": "Vor dem Veröffentlichen in der Originalsprache des Gedichts eintragen."
 }
