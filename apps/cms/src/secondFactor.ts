@@ -28,16 +28,11 @@ const ownField = (field: Field): Field =>
       }
     : field;
 
-/** payload-totp with our own forms: its six code boxes fail with autofill focus and Persian digits. */
+/** payload-totp with page titles, and our own dialog for removing one's own app. */
 export const secondFactor: Plugin = async (incoming) => {
   const config = await payloadTotp(pluginOptions)(incoming);
   const views = config.admin!.components!.views!;
   const meta = { title: "2FA" };
-  const verify = {
-    ...views.VerifyTOTP,
-    Component: "./components/SecondFactor#VerifyCode",
-    meta,
-  };
   return {
     ...config,
     admin: {
@@ -48,8 +43,8 @@ export const secondFactor: Plugin = async (incoming) => {
           ...views,
           SetupTOTP: { ...views.SetupTOTP, meta },
           SetupTOTPBackslash: { ...views.SetupTOTPBackslash, meta },
-          VerifyTOTP: verify,
-          VerifyTOTPBackslash: verify,
+          VerifyTOTP: { ...views.VerifyTOTP, meta },
+          VerifyTOTPBackslash: { ...views.VerifyTOTPBackslash, meta },
         },
       },
     },

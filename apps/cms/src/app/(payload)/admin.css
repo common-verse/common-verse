@@ -101,7 +101,6 @@
 .code-form {
   flex-direction: column;
 }
-p + .code-form,
 #totp-ui-field + .field-type {
   margin-block-start: calc(var(--base) * 0.8);
 }

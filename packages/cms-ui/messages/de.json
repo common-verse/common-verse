@@ -195,8 +195,6 @@
   "poem_required_in_original": "Vor dem Veröffentlichen in der Originalsprache des Gedichts eintragen.",
   "second_factor_code": "Code",
   "second_factor_code_help": "Der Code hat sechs Ziffern.",
-  "second_factor_verify": "Code eingeben",
-  "second_factor_verify_help": "Öffne deine Authenticator-App und gib den sechsstelligen Code ein.",
   "second_factor_remove": "Authenticator-App entfernen",
   "second_factor_remove_help": "Danach reicht zum Anmelden wieder das Passwort. Gib zur Bestätigung den sechsstelligen Code aus der App ein."
 }

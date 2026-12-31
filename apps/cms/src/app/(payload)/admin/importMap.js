@@ -33,7 +33,7 @@ import { PriceInput as PriceInput_b91672ccd6e8b071c11142ab941fedfb } from '@payl
 import { Nav as Nav_0def0093354eba26caa57440017abaea } from '../../../components/Nav'
 import { TOTPProvider as TOTPProvider_4eaf6cb33cfb75be01716613e3c9a512 } from 'payload-totp/rsc'
 import { TOTPSetup as TOTPSetup_4eaf6cb33cfb75be01716613e3c9a512 } from 'payload-totp/rsc'
-import { VerifyCode as VerifyCode_990c2ef7f9e961a22a8968933c8e015c } from '../../../components/SecondFactor'
+import { TOTPVerify as TOTPVerify_4eaf6cb33cfb75be01716613e3c9a512 } from 'payload-totp/rsc'
 import { DashboardCards as DashboardCards_acbbfebdbbb9c3c167e7f53ff6f414b0 } from '../../../components/DashboardCards'
 import { CollectionCards as CollectionCards_f9c02e79a4aed9a3924487c0cd4cafb1 } from '@payloadcms/next/rsc'
 
@@ -74,7 +74,7 @@ export const importMap = {
   "./components/Nav#Nav": Nav_0def0093354eba26caa57440017abaea,
   "payload-totp/rsc#TOTPProvider": TOTPProvider_4eaf6cb33cfb75be01716613e3c9a512,
   "payload-totp/rsc#TOTPSetup": TOTPSetup_4eaf6cb33cfb75be01716613e3c9a512,
-  "./components/SecondFactor#VerifyCode": VerifyCode_990c2ef7f9e961a22a8968933c8e015c,
+  "payload-totp/rsc#TOTPVerify": TOTPVerify_4eaf6cb33cfb75be01716613e3c9a512,
   "./components/DashboardCards#DashboardCards": DashboardCards_acbbfebdbbb9c3c167e7f53ff6f414b0,
   "@payloadcms/next/rsc#CollectionCards": CollectionCards_f9c02e79a4aed9a3924487c0cd4cafb1
 }
