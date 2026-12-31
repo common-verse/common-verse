@@ -28,7 +28,7 @@ root=/srv/common-verse
 base=https://raw.githubusercontent.com/common-verse/common-verse/$sha/deploy
 # This script itself is not updated here: sh reads it while running. Changes to it
 # are installed by hand (docs/deployment.md).
-for file in proxy/compose.yml proxy/Caddyfile dev/compose.yml dev/seed.sh dev/seed-accounts.ts; do
+for file in proxy/compose.yml proxy/Caddyfile dev/compose.yml dev/seed.sh; do
   retry curl -fsSL "$base/$file" -o "$root/$file.new"
   # Rewrite in place: Caddy bind-mounts the Caddyfile by inode.
   cat "$root/$file.new" > "$root/$file" && rm "$root/$file.new"

@@ -3,6 +3,7 @@ import { getPayload } from "payload";
 import config from "../../src/payload.config";
 import { assertLocalDatabase } from "./local-database";
 import { seed } from "./seed";
+import { seedAccounts } from "./seed-accounts";
 
 // Without an option, or with the explicit --if-empty, only an empty CMS is filled.
 const [option = "--if-empty", ...rest] = process.argv.slice(2);
@@ -15,6 +16,7 @@ else if (process.env.NODE_ENV === "production")
 const payload = await getPayload({ config });
 try {
   await seed(payload, { replace });
+  await seedAccounts(payload);
 } catch (error) {
   console.error(error);
   process.exitCode = 1;

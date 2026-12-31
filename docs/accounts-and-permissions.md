@@ -27,7 +27,8 @@ creation defaults to Editor, while Payload's first-account setup explicitly make
 the first account an Administrator. On an existing installation, ensure the
 intended developer account has `role: admin` before enforcing these rules.
 See [migrations](migrations.md) before upgrading an existing database.
-Do not guess an administrator from an email address or create credentials in seeds.
+Do not guess an administrator from an email address. Seeds create accounts only from
+the environment ([test accounts](demo-data.md#test-accounts)), never from values in the repository.
 Shop buyers check out as guests and never receive accounts; see [shop](shop.md).
 
 The last Administrator cannot be demoted to Editor or deleted. Promote another

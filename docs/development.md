@@ -36,8 +36,8 @@ Site: `http://localhost:4321`. Admin: `http://localhost:3001/admin`.
 starting again (macOS/Linux, requires `lsof`). Services from other projects are
 left running and produce an error. It is also available in Zed's task picker.
 Create the first account in the admin UI; it becomes the Administrator. The
-administrator creates Editor accounts for content managers. The seed never creates
-credentials. See [accounts and permissions](accounts-and-permissions.md) for the
+administrator creates Editor accounts for content managers. To have the seed create
+both, set the [test accounts](demo-data.md#test-accounts) in `.env`. See [accounts and permissions](accounts-and-permissions.md) for the
 MVP role rules and the v2.0 contributor plan.
 Ctrl+C stops the apps. `docker compose stop postgres` stops the database while
 retaining data. Ports 4321 and 3001 must be free; Compose needs local port 5432.
