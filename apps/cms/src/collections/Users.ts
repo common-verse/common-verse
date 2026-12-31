@@ -7,11 +7,11 @@ import type {
   PayloadRequest,
 } from "payload";
 import {
+  adminPanel,
   administrator,
   administratorOrSelf,
   administratorOrEditors,
   authenticated,
-  isEditor,
   isAdministrator,
 } from "./access";
 
@@ -68,11 +68,13 @@ export const Users: CollectionConfig = {
     group: label("administration"),
   },
   access: {
-    admin: ({ req }) => isEditor(req),
+    admin: adminPanel,
     create: authenticated,
     read: administratorOrEditors,
     update: administratorOrSelf,
     delete: administrator,
+    // Lifts the lock after wrong passwords or codes.
+    unlock: administrator,
   },
   hooks: {
     beforeValidate: [firstAdministrator],

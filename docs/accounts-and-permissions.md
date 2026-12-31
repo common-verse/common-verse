@@ -18,6 +18,8 @@ primarily create and publish articles and events.
 | Create Editor accounts                                    | Yes           | Yes    |
 | Delete accounts and assign Administrator roles            | Yes           | No     |
 | Manage MCP API keys                                       | Yes           | No     |
+| Remove the authenticator app of another account           | Yes           | No     |
+| Lift the lock after wrong passwords or codes              | Yes           | No     |
 
 Permissions are enforced by Payload access controls, including API requests;
 hiding controls is not the security boundary. Editors cannot promote themselves
@@ -34,6 +36,31 @@ Shop buyers check out as guests and never receive accounts; see [shop](shop.md).
 The last Administrator cannot be demoted to Editor or deleted. Promote another
 user to Administrator first. Payload rejects and rolls back changes that would
 leave no Administrator, including simultaneous demotions and bulk deletions.
+
+### Second factor
+
+Every account can add an authenticator app on its account page. From then on, the login
+asks for a six-digit code after the password. This is optional. Do not set it up on
+shared accounts: only the person with the app could still log in.
+
+[`payload-totp`](https://github.com/GeorgeHulpoi/payload-totp) provides the forms and
+checks the codes. `src/collections/access.ts` does the enforcing: until the code is
+entered, a session gets no more than a visitor through REST, GraphQL and custom endpoints.
+Build every access check on the helpers there; checking `req.user` alone skips the second
+factor. The plugin's own access wrapper stays off because it would also refuse visitors
+and MCP keys. MCP keys work without a code, so treat them like passwords.
+
+After five wrong codes the account is locked for ten minutes, like after wrong passwords.
+Only Administrators can lift the lock earlier.
+
+Someone who lost their phone asks an Administrator, who opens the account under Users and
+removes the authenticator app. If the only Administrator is locked out, remove it in the database:
+
+```sql
+UPDATE users SET totp_secret = NULL WHERE email = '<email>';
+```
+
+Changing `PAYLOAD_SECRET` ends verified sessions but keeps the apps working.
 
 Content models and admin organization are in [editorial models](editorial-models.md).
 

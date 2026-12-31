@@ -83,3 +83,12 @@
 .doc-drawer:has(.collection-edit--locations) > .drawer__content {
   max-inline-size: 42rem;
 }
+
+/* payload-totp: a code reads from left to right in every language, and its fields need an edge. */
+[role="group"]:has(> [data-1p-ignore]) {
+  direction: ltr;
+}
+[role="group"] > input[data-1p-ignore] {
+  box-sizing: border-box;
+  border: 1px solid var(--theme-elevation-500);
+}

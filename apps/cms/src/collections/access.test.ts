@@ -12,6 +12,65 @@ import configPromise from "../payload.config";
 const args = (role?: string, collection = "users") =>
   ({ req: { user: role ? { id: 7, collection, role } : null } }) as never;
 
+const session = (_strategy: string | undefined, hasTotp = true) =>
+  ({
+    req: {
+      user: { id: 7, collection: "users", role: "admin", hasTotp, _strategy },
+    },
+  }) as never;
+
+describe("second factor", () => {
+  it("gives a session that owes a code no more than a visitor, on every collection and global", async () => {
+    const config = await configPromise;
+    // Payload adds these itself. They hold no content, accounts or orders.
+    const internal = [
+      "payload-kv",
+      "payload-locked-documents",
+      "payload-preferences",
+      "payload-migrations",
+    ];
+    const entities = [...config.collections, ...config.globals].filter(
+      ({ slug }) => !internal.includes(slug),
+    );
+    for (const { slug, access } of entities) {
+      for (const [operation, check] of Object.entries(access)) {
+        // The admin panel shows the form for the code; only users have a login to unlock.
+        if (operation === "admin" || typeof check !== "function") continue;
+        if (operation === "unlock" && slug !== "users") continue;
+        expect(
+          [false, await check(args())],
+          `${slug}.${operation}`,
+        ).toContainEqual(await check(session("local-jwt")));
+      }
+    }
+  });
+
+  it("opens the admin panel for the form", async () => {
+    expect(await Users.access!.admin!(session("local-jwt"))).toBe(true);
+  });
+
+  it.each(["totp", "api-key", "mcp-api-key"])(
+    "lets %s sessions work",
+    async (strategy) => {
+      expect(await administrator(session(strategy))).toBe(true);
+      expect(await authenticated(session(strategy))).toBe(true);
+    },
+  );
+
+  it("asks no code of an account without an authenticator app", async () => {
+    expect(await administrator(session("local-jwt", false))).toBe(true);
+  });
+
+  it("holds back a session whose strategy is unknown", async () => {
+    expect(await authenticated(session(undefined))).toBe(false);
+  });
+
+  it("lets only administrators lift a lock", async () => {
+    expect(await Users.access!.unlock!(args("editor"))).toBe(false);
+    expect(await Users.access!.unlock!(args("admin"))).toBe(true);
+  });
+});
+
 describe("MVP permissions", () => {
   it.each(["editor", "admin"])(
     "allows %s to manage editorial content",

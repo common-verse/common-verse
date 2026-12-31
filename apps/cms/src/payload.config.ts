@@ -11,9 +11,10 @@ import { en } from "@payloadcms/translations/languages/en";
 import { fa } from "@payloadcms/translations/languages/fa";
 import { uk } from "@payloadcms/translations/languages/uk";
 import { buildConfig } from "payload";
+import { payloadTotp } from "payload-totp";
 import sharp from "sharp";
 
-import { administrator } from "./collections/access";
+import { administrator, isAdministrator } from "./collections/access";
 import { Articles } from "./collections/Articles";
 import { Authors } from "./collections/Authors";
 import { Cities } from "./collections/Cities";
@@ -131,6 +132,15 @@ export default buildConfig({
       },
     }),
     shop,
+    payloadTotp({
+      collection: "users",
+      canAdministrate: ({ req }) => isAdministrator(req),
+      // collections/access.ts holds back sessions that owe a code. The plugin's own wrapper
+      // would also refuse visitors without an account and MCP keys.
+      disableAccessWrapper: true,
+      forceWhiteBackgroundOnQrCode: true,
+      totp: { issuer: "The Poetry Project" },
+    }),
   ],
   db: postgresAdapter({
     pool: { connectionString: process.env.DATABASE_URL },
