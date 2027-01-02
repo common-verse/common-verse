@@ -45,9 +45,9 @@ without their own spelling.
 The German/English slug follows the pseudonym, else the German name. Portrait, pseudonym, year
 of birth, city, writing languages, website, biography (localized) and awards (name
 and year) are optional; the country (ISO code) is required. A pseudonym
-replaces the name everywhere on the website. The name is then private: the public API
-neither returns it nor filters or sorts by it, and adding a pseudonym to a published
-author replaces slugs made from the name, so the old address stops working. A pseudonym
+replaces the name everywhere on the website. The public API then neither returns
+the name nor filters or sorts by it. A pseudonym is a pen name, not a secret: adding one
+to a published author moves the address to it, and the old address forwards. A pseudonym
 without Latin letters needs slugs written by hand. The city picker offers only cities of the chosen country, clears the
 city when the country changes, and creates a city with the country prefilled.
 Authors have drafts with autosave; the public sees published authors only.

@@ -70,7 +70,9 @@ export function SlugField({
 
   const change = (next: string) => {
     setValue(next);
-    if (german && borrowed) setSlugEn(next);
+    // A pseudonym names both slugs. Elsewhere the server decides, because it knows the English
+    // title.
+    if (german && borrowed && preferred) setSlugEn(next);
   };
 
   useEffect(() => {

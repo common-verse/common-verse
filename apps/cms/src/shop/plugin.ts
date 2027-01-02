@@ -165,6 +165,16 @@ const ecommerce = ecommercePlugin({
             date: { pickerAppearance: "dayAndTime" },
           },
         },
+        {
+          name: "confirmationClaimedAt",
+          type: "date",
+          access: {
+            create: () => false,
+            read: () => false,
+            update: () => false,
+          },
+          admin: { hidden: true },
+        },
       ],
       endpoints: [...(defaultCollection.endpoints || []), orderLookup],
     }),

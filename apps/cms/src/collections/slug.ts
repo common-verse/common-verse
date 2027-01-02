@@ -54,7 +54,7 @@ interface Source {
 
 type Data = Record<string, unknown> | undefined;
 
-const preferredTitle = (data: Data, { preferred }: Partial<Source>) => {
+const preferredTitle = (data: Data, { preferred }: Source) => {
   const value = preferred && data?.[preferred];
   return typeof value === "string" ? value.trim() : "";
 };
@@ -90,13 +90,13 @@ const storedRow = (
     : null;
 
 // A newly filled preferred field, such as a pseudonym, replaces what named the slug before.
-const takesOver = (data: Data, stored: Data | null, source: Partial<Source>) =>
+const takesOver = (data: Data, stored: Data | null, source: Source) =>
   Boolean(
     preferredTitle(data, source) &&
       !preferredTitle(stored ?? undefined, source),
   );
 
-// A takeover replaces a public slug too, because that slug may hold the real name.
+// A takeover replaces a public slug too: authors add a pseudonym to be found under it.
 const slugFollows = async (args: Parameters<FieldHook>[0], source: Source) => {
   const { collection, data, originalDoc } = args;
   if (!collection?.versions?.drafts || !originalDoc?.id) return false;
@@ -107,15 +107,32 @@ const slugFollows = async (args: Parameters<FieldHook>[0], source: Source) => {
   );
 };
 
+const hasEnglishTitle = async (
+  { collection, originalDoc, req }: Parameters<FieldHook>[0],
+  field: string,
+) => {
+  if (!collection || !originalDoc?.id) return false;
+  const english = (await req.payload.findByID({
+    collection: collection.slug as CollectionSlug,
+    id: originalDoc.id,
+    locale: "en",
+    fallbackLocale: false,
+    draft: true,
+    depth: 0,
+    select: { [field]: true },
+    // Not the whole request: the lookup would change its locale.
+    req: { transactionID: req.transactionID },
+  })) as unknown as Record<string, unknown>;
+  const title = english[field];
+  return typeof title === "string" && title.trim() !== "";
+};
+
 /**
  * Every slug a record was public under, current ones included. Links to them are still out
  * there, so the website forwards old ones to the record, and a slug that was public once no
- * longer follows the title. A takeover forgets them: the old link must not reveal the name.
+ * longer follows the title.
  */
-export const publicSlugsField = (
-  slots: string[],
-  preferred?: string,
-): TextField => ({
+export const publicSlugsField = (slots: string[]): TextField => ({
   name: "publicSlugs",
   type: "text",
   hasMany: true,
@@ -126,16 +143,19 @@ export const publicSlugsField = (
     beforeChange: [
       async (args) => {
         const data = { ...args.originalDoc, ...args.data };
-        const stored = await storedRow(args, [...slots, preferred]);
+        const stored = await storedRow(args, slots);
         const publicSlugs = (row: Record<string, unknown> | null) =>
           row &&
           (!args.collection?.versions?.drafts || row._status === "published")
             ? slots.map((slot) => row[slot])
             : [];
-        const before = takesOver(data, stored, { preferred })
-          ? []
-          : [...(stored?.publicSlugs ?? []), ...publicSlugs(stored)];
-        return [...new Set([...before, ...publicSlugs(data)])].filter(Boolean);
+        return [
+          ...new Set([
+            ...(stored?.publicSlugs ?? []),
+            ...publicSlugs(stored),
+            ...publicSlugs(data),
+          ]),
+        ].filter(Boolean);
       },
     ],
     beforeDuplicate: [() => []],
@@ -162,7 +182,6 @@ const resolve =
       (await slugFollows({ ...args, data }, source))
     ) {
       const previousTitle = slugTitle(originalDoc, source, req.locale);
-      if (slugs.slugEn === stored.slugDe) slugs.slugEn = null;
       if (
         typeof previousTitle === "string" &&
         slugs.slugDe === slugify(previousTitle)
@@ -172,6 +191,16 @@ const resolve =
         for (const slot of ["slugDe", "slugEn"] as const)
           if (slugs[slot] === stored[slot]) slugs[slot] = null;
     }
+    // Equal slugs do not tell whether the English one was borrowed, but an English title does.
+    // With a preferred field they always move together, because it names both.
+    if (
+      slugs.slugEn &&
+      slugs.slugEn === stored.slugEn &&
+      stored.slugEn === stored.slugDe &&
+      filled(slugs, title).slugDe !== stored.slugDe &&
+      (source.preferred || !(await hasEnglishTitle(args, source.field)))
+    )
+      slugs.slugEn = null;
     return filled(slugs, title)[name];
   };
 
@@ -216,6 +245,8 @@ const slot = (name: Slot, source: Source): TextField => {
  * Top-level `slugDe` for the German site and `slugEn` for every other locale.
  * Not a `slug: { de, en }` group: Payload reads `slug.de` in a query as a locale suffix.
  * Empty slots are filled on save: German from the German `source`, English from German.
+ * An English slug filled that way follows the German one until English has its own title,
+ * or, with a `preferred` field, its own slug.
  * Until the first publish, slots not edited by hand follow the German title. In the admin,
  * `SlugField` keeps each locked slot on its own language's title, also after that.
  * A filled `preferred` field, such as a pseudonym, names both slots instead of `field`.
@@ -228,6 +259,6 @@ export const localeSlugField = (
   fields: [
     slot("slugDe", { field, preferred }),
     slot("slugEn", { field, preferred }),
-    publicSlugsField(["slugDe", "slugEn"], preferred),
+    publicSlugsField(["slugDe", "slugEn"]),
   ],
 });

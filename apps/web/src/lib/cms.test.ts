@@ -13,6 +13,7 @@ import {
   getEventLocales,
   getCart,
   initiatePayment,
+  movedOrNotFound,
 } from "./cms";
 
 afterEach(() => vi.unstubAllGlobals());
@@ -198,6 +199,48 @@ it("keeps events page request errors separate from missing editorial copy", asyn
   expect(new URL(url).pathname).toBe("/api/globals/events-page/preview");
   expect(new URL(url).searchParams.get("locale")).toBe("ar");
   expect(options.headers).toEqual({ "x-preview-secret": "runtime-secret" });
+});
+
+describe("a slug that serves no record", () => {
+  const answer = async (
+    docs: object[],
+    ...args: Parameters<typeof movedOrNotFound>
+  ) => {
+    const fetch = vi.fn().mockResolvedValue(Response.json({ docs }));
+    vi.stubGlobal("fetch", fetch);
+    const response = await movedOrNotFound(...args);
+    return {
+      status: response.status,
+      location: response.headers.get("location"),
+      query: new URL(fetch.mock.calls[0][0]).searchParams,
+    };
+  };
+
+  it("leads to the record that has it now, not to one that had it before", async () => {
+    const former = { slugDe: "neu", slugEn: "new" };
+    const current = { slugDe: "slam", slugEn: "poetry-slam" };
+    const { status, location, query } = await answer(
+      [former, current],
+      "events",
+      "poetry-slam",
+      "de",
+    );
+    expect([status, location]).toEqual([301, "/veranstaltungen/slam"]);
+    expect(query.get("where[or][0][publicSlugs][in]")).toBe("poetry-slam");
+    expect(query.get("where[or][1][slugDe][equals]")).toBe("poetry-slam");
+    expect(query.get("where[or][2][slugEn][equals]")).toBe("poetry-slam");
+    expect(query.get("where[_status][equals]")).toBe("published");
+    expect(await answer([former], "events", "old", "en")).toMatchObject({
+      status: 301,
+      location: "/en/events/new",
+    });
+  });
+
+  it("stays missing when its record has no text in this language", async () => {
+    const docs = [{ slug: "other" }, { slug: "news" }];
+    expect((await answer(docs, "articles", "news", "en")).status).toBe(404);
+    expect((await answer([], "products", "news", "en")).status).toBe(404);
+  });
 });
 
 describe("shop requests", () => {

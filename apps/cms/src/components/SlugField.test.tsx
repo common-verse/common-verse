@@ -111,10 +111,10 @@ it("makes the locked slug from its own language's title when the title is left",
   });
 });
 
-it("carries the German slug along while English has none of its own", () => {
+it("leaves the English slug to the server, which knows the English title", () => {
   open("de", { ...river, slugEn: river.slugDe });
   type("slugDe", "title", "Lesung im Hafen");
-  expect(harness.values.slugEn).toBe("lesung-im-hafen");
+  expect(harness.values.slugEn).toBe(river.slugDe);
 
   open("en", { title: "", slugDe: "lesung", slugEn: "lesung" });
   type("slugEn", "title", "Reading");
@@ -161,6 +161,16 @@ it("makes both slugs from a changed pseudonym", () => {
   expect(harness.values).toMatchObject({
     slugDe: "tagfalter",
     slugEn: "tagfalter",
+  });
+});
+
+it("keeps both slugs together when a name and then a pseudonym change before a save", () => {
+  open("de", { title: "Mira", pseudonym: "", slugDe: "mira", slugEn: "mira" });
+  type("slugDe", "title", "Mira Lind", "pseudonym");
+  type("slugDe", "pseudonym", "Nachtfalter", "pseudonym");
+  expect(harness.values).toMatchObject({
+    slugDe: "nachtfalter",
+    slugEn: "nachtfalter",
   });
 });
 

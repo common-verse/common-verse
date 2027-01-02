@@ -159,8 +159,11 @@ invoice.
   `stripe listen`: otherwise no email is sent.
 - Without webhooks, the return page's confirmation sends it once and only logs an error, so
   check orders without a date.
-- `confirmationSentAt` on the order is claimed first and given back when sending fails, so
-  buyers get one email. If the CMS stops during sending, the date stays and no email follows.
+- `confirmationClaimedAt` on the order is claimed first and given back when sending fails;
+  `confirmationSentAt` is set once the mail server took the email. A webhook that arrives
+  while another request is sending fails, so Stripe repeats it. If the CMS stops during
+  sending, the claim expires after 15 minutes and the next webhook sends the email. If it
+  stops between sending and setting the date, buyers can get a second one.
 - SEPA buyers get it only when the debit succeeds, days later, and only with
   [webhooks](#configuration).
 - Without `SMTP_HOST` and `EMAIL_FROM` ([configuration](configuration.md)) nothing is sent.

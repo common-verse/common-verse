@@ -1,9 +1,14 @@
 import type { Payload, PayloadHandler } from "payload";
 import { isReceipt, orderEmail } from "./orderEmail";
 
+// Far longer than a send can take with the timeouts in `email.ts`, which restart with every
+// answer of the mail server. A claim older than this was left by a stopped CMS.
+const claimMilliseconds = 15 * 60_000;
+
 /**
- * Emails the buyer their order once. The return page and Stripe's webhook may both ask, so
- * the first one claims the order; a failed send gives the claim back for the next attempt.
+ * Emails the buyer their order once. Requests may overlap, so the first one claims the order;
+ * a failed send gives the claim back. While another request is still sending, this one fails:
+ * success would tell Stripe to stop repeating a webhook whose email may yet fail.
  */
 export async function sendOrderConfirmation(
   payload: Payload,
@@ -34,19 +39,32 @@ export async function sendOrderConfirmation(
       ? new URL(image.url, payload.config.serverURL).href
       : null;
   });
-  const confirmationSentAt = new Date().toISOString();
+  const confirmationClaimedAt = new Date().toISOString();
   const claimed = await payload.db.updateOne({
     collection: "orders",
     where: {
       and: [
         { id: { equals: orderID } },
         { confirmationSentAt: { exists: false } },
+        {
+          or: [
+            { confirmationClaimedAt: { exists: false } },
+            {
+              confirmationClaimedAt: {
+                less_than: new Date(
+                  Date.now() - claimMilliseconds,
+                ).toISOString(),
+              },
+            },
+          ],
+        },
       ],
     },
-    data: { confirmationSentAt },
+    data: { confirmationClaimedAt },
     options: { atomic: true },
   });
-  if (!claimed) return;
+  if (!claimed)
+    throw new Error(`Order ${orderID} is being confirmed by another request.`);
   try {
     await payload.sendEmail({
       to: order.customerEmail,
@@ -62,13 +80,25 @@ export async function sendOrderConfirmation(
       }),
     });
   } catch (error) {
+    // Only its own claim: a late cleanup must not free the order while another request sends.
     await payload.db.updateOne({
       collection: "orders",
-      id: orderID,
-      data: { confirmationSentAt: null },
+      where: {
+        and: [
+          { id: { equals: orderID } },
+          { confirmationClaimedAt: { equals: confirmationClaimedAt } },
+        ],
+      },
+      data: { confirmationClaimedAt: null },
+      options: { atomic: true },
     });
     throw error;
   }
+  await payload.db.updateOne({
+    collection: "orders",
+    id: orderID,
+    data: { confirmationSentAt: new Date().toISOString() },
+  });
 }
 
 /**
