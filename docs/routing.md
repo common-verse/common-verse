@@ -27,7 +27,7 @@ translated navigation labels and internal field names.
 - The hidden `publicSlugs` field keeps every slug under which a record was public.
   When a slug serves no record, the website looks it up there and redirects (301,
   revalidated) to the current slug; a current slug always wins. Adding a pseudonym
-  empties the list, so the old link cannot reveal the author's name.
+  moves an author's slugs to it, and the old links forward.
 - Events, poems and authors store a German and an English slug in two top-level
   fields, `slugDe` and `slugEn`. German routes use the German slug, all other
   locales the English one (`slugField` and `recordPath` in `@poetry/i18n`). A slug
