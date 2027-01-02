@@ -87,7 +87,7 @@ describe("automatic homepage queries", () => {
     const poems = new URL(fetch.mock.calls[0][0]);
     expect(poems.searchParams.get("sort")).toBe("-createdAt");
     expect(poems.searchParams.get("where[_status][equals]")).toBe("published");
-    expect(poems.searchParams.get("limit")).toBe("4");
+    expect(poems.searchParams.get("limit")).toBe("8");
     expect(poems.searchParams.get("fallback-locale")).toBe("none");
     await getUpcomingEvents("ar");
     const events = new URL(fetch.mock.calls[1][0]);
@@ -253,7 +253,7 @@ describe("poem originals", () => {
     author: 1,
   };
   const original = { ...untranslated, title: "عنوان", content: "سطر" };
-  it("look up published originals publicly and drafts only in a preview", async () => {
+  it("are looked up among the published poems", async () => {
     const fetch = vi.fn(async () => Response.json({ docs: [original] }));
     vi.stubGlobal("fetch", fetch);
     expect(await poemVersions([untranslated], "de")).toEqual([
@@ -264,14 +264,5 @@ describe("poem originals", () => {
     expect(publicUrl.searchParams.get("where[_status][equals]")).toBe(
       "published",
     );
-    await poemVersions([untranslated], "de", "secret");
-    const [previewUrl, init] = fetch.mock.calls[1] as unknown as [
-      URL,
-      RequestInit,
-    ];
-    expect(previewUrl.pathname).toBe("/api/poems/preview");
-    expect(previewUrl.searchParams.get("id")).toBe("7");
-    expect(previewUrl.searchParams.get("locale")).toBe("ar");
-    expect(init.headers).toEqual({ "x-preview-secret": "secret" });
   });
 });

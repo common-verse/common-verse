@@ -84,18 +84,18 @@ must not change the user's interface preference.
 A label is text the user sees. A stored value is the stable identifier saved in
 Payload and read by the application. Translate the label; keep the identifier.
 
-The Poems section's selection mode provides a practical example:
+The kind of the homepage hero provides a practical example:
 
 | Payload interface language | Displayed option | Saved value |
 | -------------------------- | ---------------- | ----------- |
-| English                    | Automatic        | `auto`      |
-| Ukrainian                  | Автоматично      | `auto`      |
-| German                     | Automatisch      | `auto`      |
+| English                    | Highlight        | `highlight` |
+| Ukrainian                  | Акцент           | `highlight` |
+| German                     | Highlight        | `highlight` |
 
-Payload saves `selectionMode: "auto"` in every case. The website reads `auto` and
-shows the four newest published poems. Translating or rewording the option does
+Payload saves `kind: "highlight"` in every case. The website reads `highlight` and
+shows the chosen entry. Translating or rewording the option does
 not change the saved setting or require the website to recognize every translated
-word. The manual option similarly keeps the value `manual`.
+word.
 
 Field names follow the same rule: the UI can translate “Heading”, while the stored
 field remains `heading`. Keep collection slugs, block identifiers such as

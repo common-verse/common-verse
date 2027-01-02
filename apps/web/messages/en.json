@@ -16,7 +16,6 @@
   "home_explore": "Explore the poetry",
   "home_featured_poem": "A poem to spend time with",
   "home_all_events": "All events",
-  "home_no_events": "New dates are on their way. Explore our workshops or contact us to take part.",
   "home_unavailable": "Some content is temporarily unavailable. Please try again shortly.",
   "home_footer": "Footer navigation",
   "demo_content": "Test site: the people, poems and events are invented, the photos made with AI.",
@@ -211,5 +210,8 @@
   "poems_discover": "Discover all poems",
   "authors_title": "Authors",
   "articles_empty": "No articles yet.",
-  "nav_events_short": "Events"
+  "nav_events_short": "Events",
+  "articles_all": "All articles",
+  "articles_previous": "Previous article",
+  "articles_next": "Next article"
 }

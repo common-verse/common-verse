@@ -9,7 +9,7 @@ for (const locale of ["de", "ar"] as const) {
     await page.goto(base);
     await expect(
       page.locator(".events-hero .dots button, .events-section article"),
-    ).toHaveCount(7);
+    ).toHaveCount(6);
     const link = page.locator(`.event-row a[href="${base}/test"]`);
     await link.focus();
     await page.keyboard.press("Enter");
@@ -131,7 +131,7 @@ for (const locale of ["de", "ar"]) {
     }
     await page.locator(".breadcrumbs a").focus();
     await page.keyboard.press("Enter");
-    await expect(page.locator(".events-hero .dots button")).toHaveCount(5);
+    await expect(page.locator(".events-hero .dots button")).toHaveCount(4);
     await expect(
       page.locator(".events-section img, #past-events img"),
     ).toHaveCount(0);
@@ -328,7 +328,7 @@ for (const locale of ["en", "ar"]) {
       await page.goto(`/${locale}/events`);
       const carousel = page.locator(".events-hero .carousel");
       const dots = carousel.locator(".dots button");
-      await expect(dots).toHaveCount(5);
+      await expect(dots).toHaveCount(4);
       await expect(carousel.locator(".side")).toHaveCount(0);
       const visible = carousel.locator(".track > li:not([aria-hidden])");
       await expect(visible).toHaveCount(1);
@@ -348,8 +348,8 @@ for (const locale of ["en", "ar"]) {
       await expect(visible).toHaveCount(1);
       // From the first straight to the last: the row has no end.
       await dots.nth(0).click();
-      await dots.nth(4).click();
-      await expect(dots.nth(4)).toHaveAttribute("aria-current", "true");
+      await dots.nth(3).click();
+      await expect(dots.nth(3)).toHaveAttribute("aria-current", "true");
       expect(
         await page.evaluate(
           () => document.documentElement.scrollWidth <= innerWidth,

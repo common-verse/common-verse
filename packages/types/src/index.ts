@@ -41,10 +41,38 @@ export interface OverviewPage {
   _status?: "draft" | "published";
 }
 
-export interface EventsPage extends OverviewPage {
-  featuredEvent?: Event | number | string | null;
-  additionalFeaturedEvents?: (Event | number | string)[] | null;
+/** What can be featured: each has one list, maintained on its overview page. */
+export const featuredCollections = [
+  "poems",
+  "authors",
+  "events",
+  "articles",
+] as const;
+export type FeaturedCollection = (typeof featuredCollections)[number];
+
+export interface FeaturedEntry {
+  poems: Poem;
+  authors: Author;
+  events: Event;
+  articles: Article;
 }
+
+/** How many entries a featured list shows. */
+export const featuredCount = 4;
+
+export interface FeaturedPage<Collection extends FeaturedCollection>
+  extends OverviewPage {
+  /** Chosen entries, shown before the automatic ones; an ID where the CMS hands out no record. */
+  featured?: (FeaturedEntry[Collection] | number | string)[] | null;
+}
+
+/** One chosen entry; an ID or `null` where the CMS does not hand it out. */
+export type HighlightItem = {
+  [Collection in FeaturedCollection]: {
+    relationTo: Collection;
+    value: FeaturedEntry[Collection] | number | string | null;
+  };
+}[FeaturedCollection];
 
 /** `slugDe` serves the German site, `slugEn` every other locale (`slugField`). */
 export interface LocaleSlugs {
@@ -103,37 +131,29 @@ export interface HomepageSection {
   id?: string;
   blockType:
     | "featured"
-    | "poems"
+    | "highlight"
     | "introduction"
-    | "authors"
-    | "events"
     | "participation"
     | "newsletter";
-  enabled?: boolean | null;
   heading?: string | null;
   description?: string | null;
   image?: MediaReference | number | string | null;
   linkLabel?: string | null;
   linkUrl?: string | null;
-  selectionMode?: "auto" | "manual" | null;
-  item?:
-    | { relationTo: "poems"; value: Poem | number | null }
-    | { relationTo: "authors"; value: Author | number | null }
-    | { relationTo: "events"; value: Event | number | string | null }
-    | null;
-  poems?: (Poem | number)[] | null;
-  authors?: (Author | number)[] | null;
-  pinnedEvents?: (Event | number | string)[] | null;
+  /** The list a `featured` section shows. */
+  collection?: FeaturedCollection | null;
+  /** The entry a `highlight` section shows. */
+  item?: HighlightItem | null;
   links?: HomepageLink[] | null;
 }
 
 export interface Homepage {
   feature?: {
-    kind?: "poem" | "event" | "announcement";
+    kind?: "featured" | "highlight" | "announcement";
     heading?: string | null;
     description?: string | null;
-    poem?: Poem | number | null;
-    event?: Event | number | string | null;
+    collection?: FeaturedCollection | null;
+    item?: HighlightItem | null;
     announcement?: {
       title?: string | null;
       text?: string | null;

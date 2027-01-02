@@ -51,7 +51,6 @@ export const Authors: CollectionConfig = {
     listSearchableFields: ["name", "pseudonym"],
     group: label("content"),
     defaultColumns: ["name", "pseudonym", "country", "_status", "updatedAt"],
-    description: label("authors_help"),
     preview: (doc, { locale, req }) =>
       collectionPreviewUrl("authors", doc, locale, req.i18n.language),
     livePreview: {
@@ -74,7 +73,6 @@ export const Authors: CollectionConfig = {
       type: "text",
       localized: true,
       label: label("name"),
-      admin: { description: label("author_name_help") },
       access: { read: readName },
       validate: validAuthorName,
     },
@@ -101,7 +99,6 @@ export const Authors: CollectionConfig = {
         { label: label("avatar_diverse"), value: "diverse" },
       ],
       admin: {
-        description: label("avatar_help"),
         condition: (data) => !data?.portrait,
       },
     },

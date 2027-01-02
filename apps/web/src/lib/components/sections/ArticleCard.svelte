@@ -2,16 +2,17 @@
   import { localizedPath, type Locale } from "@poetry/i18n";
   import type { Article } from "@poetry/types";
   import { Fact, Facts } from "$lib/components/ui/facts";
-  import { Heading } from "$lib/components/ui/heading";
+  import { Heading, type HeadingLevel } from "$lib/components/ui/heading";
   import { Link } from "$lib/components/ui/link";
   import { formatEventDate } from "$lib/event-date";
   import { mediaObject } from "$lib/homepage";
 
-  let { article, locale, cmsUrl, eager = false }: {
+  let { article, locale, cmsUrl, eager = false, level = 2 }: {
     article: Article;
     locale: Locale;
     cmsUrl: string;
     eager?: boolean;
+    level?: HeadingLevel;
   } = $props();
   const media = $derived(mediaObject(article.image));
 </script>
@@ -21,7 +22,7 @@
     <!-- Decorative: the title follows. -->
     <img src={new URL(media.url, cmsUrl).href} alt="" width={media.width ?? 1200} height={media.height ?? 800} loading={eager ? "eager" : "lazy"} decoding="async" />
   {/if}
-  <Heading level={2} class="article-card-title"
+  <Heading {level} class="article-card-title"
     ><Link variant="heading" href={localizedPath(locale, `articles/${article.slug}`)}>{article.title}</Link></Heading
   >
   <p>{article.description}</p>

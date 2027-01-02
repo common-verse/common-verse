@@ -16,7 +16,6 @@
   "home_explore": "Gedichte entdecken",
   "home_featured_poem": "Ein Gedicht zum Verweilen",
   "home_all_events": "Alle Veranstaltungen",
-  "home_no_events": "Neue Termine folgen bald. Entdecke unsere Workshops oder melde dich bei uns, um mitzumachen.",
   "home_unavailable": "Einige Inhalte sind vorübergehend nicht verfügbar. Bitte versuche es in Kürze erneut.",
   "home_footer": "Navigation im Seitenfuß",
   "demo_content": "Testseite: Menschen, Gedichte und Veranstaltungen sind erfunden, die Fotos mit KI erzeugt.",
@@ -211,5 +210,8 @@
   "poems_discover": "Alle Gedichte entdecken",
   "authors_title": "Autor:innen",
   "articles_empty": "Noch keine Artikel.",
-  "nav_events_short": "Termine"
+  "nav_events_short": "Termine",
+  "articles_all": "Alle Artikel",
+  "articles_previous": "Vorheriger Artikel",
+  "articles_next": "Nächster Artikel"
 }

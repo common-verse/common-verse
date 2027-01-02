@@ -27,6 +27,20 @@ describe("homepage publishing and preview", () => {
       events: [{ _status: "published", title: "Public" }],
     });
   });
+  it("keeps the name behind a pseudonym and the IDs of drafts private, also deep inside a page", () => {
+    const poem = (author: object) => ({ item: { value: { author } } });
+    expect(
+      publishedContent([
+        poem({ name: "Private", pseudonym: "Night Train" }),
+        poem({ name: "Public", pseudonym: " ", poems: { docs: [6, 4] } }),
+        { name: "Berlin" },
+      ]),
+    ).toEqual([
+      poem({ pseudonym: "Night Train" }),
+      poem({ name: "Public", pseudonym: " " }),
+      { name: "Berlin" },
+    ]);
+  });
   it("rejects draft reads before touching the database", async () => {
     vi.stubEnv("PREVIEW_SECRET", "secret");
     const findGlobal = vi.fn();
@@ -95,32 +109,28 @@ describe("homepage publishing and preview", () => {
 });
 
 describe("homepage sections", () => {
-  it("offers all section variants with four-item limits and automatic content by default", () => {
+  it("asks a featured section only for its list and a highlight only for its entry", () => {
     const field = Homepage.fields.find(
       (field) => "name" in field && field.name === "sections",
     );
     if (field?.type !== "blocks") throw new Error("Missing sections");
-    expect(field.blocks.map((block) => block.slug)).toEqual(
-      expect.arrayContaining([
-        "featured",
-        "introduction",
-        "events",
-        "poems",
-        "authors",
-        "newsletter",
-      ]),
-    );
-    for (const slug of ["events", "poems", "authors"]) {
-      const block = field.blocks.find((block) => block.slug === slug)!;
-      const relationship = block.fields.find(
-        (field) => field.type === "relationship",
+    expect(field.blocks.map((block) => block.slug)).toEqual([
+      "featured",
+      "highlight",
+      "introduction",
+      "participation",
+      "newsletter",
+    ]);
+    const names = (slug: string) =>
+      field.blocks
+        .find((block) => block.slug === slug)!
+        .fields.map((field) => "name" in field && field.name);
+    const shared = ["heading", "description"];
+    expect(names("featured")).toEqual(["collection", ...shared]);
+    expect(names("highlight")).toEqual(["item", ...shared]);
+    for (const { fields } of field.blocks)
+      expect(fields).toContainEqual(
+        expect.objectContaining({ name: "heading", required: true }),
       );
-      expect(relationship).toMatchObject({ hasMany: true, maxRows: 4 });
-      const mode = block.fields.find(
-        (field) => "name" in field && field.name === "selectionMode",
-      )!;
-      if (mode.type !== "select") throw new Error("Missing mode");
-      expect(mode).toMatchObject({ required: true, defaultValue: "auto" });
-    }
   });
 });

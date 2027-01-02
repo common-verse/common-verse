@@ -31,10 +31,3 @@ const cmsUrl = import.meta.env.PUBLIC_CMS_URL ?? 'http://localhost:3001'
     )}
   </section>
 </BaseLayout>
-
-<style>
-  .article-cards { display: grid; grid-template-columns: minmax(0, 1fr); gap: 0 var(--space-sm); margin: 0; padding: 0; list-style: none; }
-  /* Pictures, titles, texts and dates of one row stand on the same lines. */
-  li { display: grid; grid-row: span 4; grid-template-rows: subgrid; row-gap: 0; min-inline-size: 0; padding-block-end: var(--space-sm); }
-  @media (min-width: 40rem) { .article-cards { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
-</style>

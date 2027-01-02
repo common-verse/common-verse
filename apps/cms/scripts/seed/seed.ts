@@ -8,7 +8,12 @@ import { homepageContent } from "./homepage-content";
 import { articles } from "./showcase/articles";
 import { authorEntries, cities, type AuthorKey } from "./showcase/authors";
 import { events, places } from "./showcase/events";
-import { eventsPage, homepage, overviewPages } from "./showcase/pages";
+import {
+  eventsPage,
+  featured,
+  homepage,
+  overviewPages,
+} from "./showcase/pages";
 import { pictures, type PictureName } from "./showcase/pictures";
 import { poems } from "./showcase/poems";
 import { articleContent, eventContent } from "./showcase/rich-text";
@@ -277,11 +282,20 @@ async function createShowcase(
     eventIDs[event.slugEn] = id;
   }
 
+  const entryID = (route: "authors" | "poems" | "events", slug: string) => {
+    const id = {
+      authors: authorIDs as Record<string, number>,
+      poems: poemIDs,
+      events: eventIDs,
+    }[route][slug];
+    if (!id) throw new Error(`Unknown highlight: ${route}/${slug}`);
+    return id;
+  };
   for (const article of articles) {
     const localized = (locale: Locale) => ({
       title: article.title[locale],
       description: article.description[locale],
-      content: articleContent(article.content[locale], locale),
+      content: articleContent(article.content[locale], locale, entryID),
       _status: "published" as const,
     });
     const { id } = await payload.create({
@@ -313,7 +327,10 @@ async function createShowcase(
       locale,
       data: {
         _status: "published",
-        feature: { ...feature, poem: poemIDs[homepage.poem] },
+        feature: {
+          ...feature,
+          item: { relationTo: "poems", value: poemIDs[homepage.highlight]! },
+        },
         sections: sections.map((section) => ({
           ...section,
           ...(section.blockType === "introduction" && {
@@ -326,13 +343,6 @@ async function createShowcase(
               id: `homepage-link-${index + 1}`,
             })),
           }),
-          ...(section.blockType === "authors" && {
-            authors: homepage.authors.map((key) => authorIDs[key]),
-          }),
-          ...(section.blockType === "poems" && {
-            selectionMode: "manual" as const,
-            poems: homepage.poems.map((slug) => poemIDs[slug]!),
-          }),
         })),
       },
     });
@@ -343,10 +353,7 @@ async function createShowcase(
       data: {
         heading: eventsPage.heading[locale],
         introduction: eventsPage.introduction[locale],
-        featuredEvent: eventIDs[eventsPage.featured],
-        additionalFeaturedEvents: eventsPage.additional.map(
-          (slug) => eventIDs[slug]!,
-        ),
+        featured: featured.events.map((slug) => eventIDs[slug]!),
         _status: "published",
       },
     });
@@ -360,6 +367,12 @@ async function createShowcase(
           heading: heading[locale],
           introduction: introduction[locale],
           image: picture && pictureIDs[picture],
+          ...(route === "poems" && {
+            featured: featured.poems.map((slug) => poemIDs[slug]!),
+          }),
+          ...(route === "authors" && {
+            featured: featured.authors.map((key) => authorIDs[key]),
+          }),
           _status: "published",
         },
       });

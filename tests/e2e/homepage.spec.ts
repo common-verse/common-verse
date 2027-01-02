@@ -4,9 +4,9 @@ import AxeBuilder from "@axe-core/playwright";
 test("automatic authors show the newest profiles with published poems", async ({
   page,
 }) => {
-  await page.goto("/en");
+  await page.goto("/uk");
   await expect(
-    page.locator("#home-authors-11 .author-card").getByRole("heading"),
+    page.locator("#home-authors-1 .author-card").getByRole("heading"),
   ).toHaveText(["Nour Haddad", "Samira Taleb"]);
 });
 
@@ -59,9 +59,10 @@ for (const locale of ["en", "ar"]) {
           : '.featured-poem [lang="fa"][dir="rtl"]',
       ),
     ).toContainText(locale === "en" ? "A Shared Morning" : "صبح");
-    await expect(page.locator("#upcoming time")).toBeVisible();
-    await expect(page.locator("#upcoming .section-intro img")).toBeVisible();
-    await expect(page.getByText("Hidden section")).toHaveCount(0);
+    await expect(page.locator("#home-events-3 time").first()).toBeVisible();
+    await expect(
+      page.locator("#home-events-3 .section-intro img"),
+    ).toBeVisible();
     const accessibility = await new AxeBuilder({ page })
       .withTags(["wcag2a", "wcag2aa", "wcag21aa"])
       .analyze();
@@ -97,13 +98,13 @@ test("all hero types render their correct content and destination", async ({
     "A Shared Morning",
   );
   await page.goto("/");
-  await expect(page.locator(".featured-event")).toContainText(
+  await expect(page.locator(".featured-card")).toContainText(
     "Poesie über Grenzen",
   );
   await page.goto("/fa");
-  await expect(page.locator(".featured-event")).toContainText("خبر تازه");
+  await expect(page.locator(".featured-card")).toContainText("خبر تازه");
   await expect(
-    page.locator('.featured-event a[href="/fa/events"]'),
+    page.locator('.featured-card a[href="/fa/events"]'),
   ).toBeVisible();
 });
 
@@ -132,20 +133,20 @@ test("homepage preview requires runtime authorization, respects order and stays 
     "home-authors-0",
     "home-introduction-1",
     "home-poems-2",
-    "upcoming",
+    "home-events-3",
     "home-participation-4",
     "home-newsletter-5",
-    "home-featured-6",
-    "home-featured-7",
-    "home-featured-8",
-    "home-poems-9",
-    "home-poems-10",
-    "home-authors-11",
+    "home-highlight-6",
+    "home-highlight-7",
+    "home-highlight-8",
+    "home-highlight-9",
+    "home-articles-10",
   ]);
-  // A draft selection shows only in the preview.
+  // The preview leaves out an unpublished entry, as the public page does.
+  await page.goto("/uk?previewSecret=test-preview");
   await expect(
-    page.locator("#home-poems-9 .poem-card").getByRole("heading"),
-  ).toHaveText(["قواعد الوصول", "Draft", "Elbe, Februar"]);
+    page.locator("#home-poems-2 .poem-card").getByRole("heading"),
+  ).toHaveText(["قواعد الوصول", "Elbe, Februar", "صبح مشترک"]);
   await page.goto("/en");
   await expect(page.getByText("Draft homepage")).toHaveCount(0);
 });
@@ -170,7 +171,7 @@ test("homepage remains useful without JavaScript", async ({ browser }) => {
   const page = await context.newPage();
   await page.goto("/en");
   await expect(page.locator(".featured-poem")).toBeVisible();
-  await expect(page.locator("#upcoming time")).toBeVisible();
+  await expect(page.locator("#home-events-3 time").first()).toBeVisible();
   await page.locator(".featured-poem h2 a").click();
   await expect(page).toHaveURL(/\/en\/poems\/test-poem$/);
   await context.close();
@@ -199,7 +200,7 @@ for (const locale of ["ar", "ku"]) {
 }
 
 for (const locale of ["en", "ar"]) {
-  test(`${locale} composed sections inherit item content and respect automatic/manual choices`, async ({
+  test(`${locale} composed sections inherit item content and leave out what is over`, async ({
     page,
   }) => {
     await page.goto(`/${locale}`);
@@ -216,29 +217,29 @@ for (const locale of ["en", "ar"]) {
       locale === "en" ? "en" : "fa",
     );
     await expect(automatic.nth(1)).toHaveAttribute("lang", "ar");
-    const selected = page.locator("#home-poems-9 .poem-card");
-    // The draft selection is never shown publicly.
-    await expect(selected.getByRole("heading")).toHaveText([
-      "قواعد الوصول",
-      "Elbe, Februar",
-    ]);
-    await expect(
-      selected.last().locator(".poem-card-meta li").last(),
-    ).toHaveText(
-      locale === "en" ? /Not available in English$/ : /غير متوفرة بالعربية$/,
-    );
-    await expect(page.locator("#home-poems-10 .poem-cards")).toHaveCount(0);
-    await expect(page.locator("#home-featured-6")).toContainText(
+    await expect(page.locator("#home-highlight-6")).toContainText(
       "The biography comes from the poet profile.",
     );
     await expect(
-      page.locator(`#home-featured-6 a[href="/${locale}/authors/nour-haddad"]`),
+      page.locator(
+        `#home-highlight-6 a[href="/${locale}/authors/nour-haddad"]`,
+      ),
     ).toBeVisible();
     await expect(
-      page.locator(`#home-featured-7 a[href="/${locale}/events/test"]`),
+      page.locator(`#home-highlight-7 a[href="/${locale}/events/test"]`),
     ).toBeVisible();
+    await expect(
+      page.locator(
+        `#home-highlight-9 a[href="/${locale}/articles/project-news"]`,
+      ),
+    ).toBeVisible();
+    await expect(page.locator("#home-articles-10 .article-card")).toHaveCount(
+      1,
+    );
+    // A highlight of an event that is over leaves no empty section behind.
+    await expect(page.getByText("Featured past event")).toHaveCount(0);
     const poem = page.locator(
-      `#home-featured-8 a[href="/${locale}/poems/test-poem"]`,
+      `#home-highlight-8 a[href="/${locale}/poems/test-poem"]`,
     );
     await expect(poem).toBeVisible();
     await expect(
@@ -252,13 +253,40 @@ for (const locale of ["en", "ar"]) {
   });
 }
 
+test("chosen entries come first, without drafts, and the newest fill the list", async ({
+  page,
+}) => {
+  await page.goto("/uk");
+  const section = page.locator("#home-poems-2 .poem-card");
+  // Three of the four cards are in view.
+  await expect(section.getByRole("heading")).toHaveText([
+    "قواعد الوصول",
+    "Elbe, Februar",
+    "صبح مشترک",
+  ]);
+  await expect(section.last().locator(".poem-card-meta li").last()).toHaveText(
+    /Немає українською$/,
+  );
+  // The hero shows the same list, one entry at a time.
+  const hero = page.locator(".home-feature");
+  await expect(hero.locator(".dots button")).toHaveCount(4);
+  await expect(hero.getByRole("group")).toHaveAccessibleName(
+    await hero.getByRole("heading", { level: 1 }).innerText(),
+  );
+  const inView = hero.locator(".track > li:not([aria-hidden]) h2");
+  await expect(inView).toHaveText("قواعد الوصول");
+  await hero.locator(".dots button").nth(1).focus();
+  await page.keyboard.press("Enter");
+  await expect(inView).toHaveText("Elbe, Februar");
+});
+
 test("authors without an uploaded portrait show a drawn figure", async ({
   page,
 }) => {
   await page.goto("/en");
   const cards = page.locator("#home-authors-1 .author-card");
   await expect(cards.first().locator("img")).toHaveAttribute("alt", "");
-  await expect(cards.last().locator("img")).toHaveAttribute(
+  await expect(cards.nth(1).locator("img")).toHaveAttribute(
     "src",
     "/api/avatars/neutral-masked/13.svg",
   );

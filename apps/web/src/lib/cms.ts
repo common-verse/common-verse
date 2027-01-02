@@ -12,6 +12,7 @@ import {
 } from "./poems";
 import { avatarPath } from "./avatar";
 import { mediaObject } from "./homepage";
+import { firstParagraph, hasContent } from "./rich-text";
 import {
   locales,
   localizedPath,
@@ -20,19 +21,20 @@ import {
   type Locale,
   type FixedPageKey,
 } from "@poetry/i18n";
-import { convertLexicalToPlaintext } from "@payloadcms/richtext-lexical/plaintext";
 import type {
   FixedPage,
   Homepage,
   PayloadListResponse,
   Article,
   Event,
-  EventsPage,
   LocaleSlugs,
   Author,
   Poem,
   OrderLookup,
   Product,
+  FeaturedCollection,
+  FeaturedEntry,
+  FeaturedPage,
   OverviewPage,
   OverviewRoute,
   ShopSettings,
@@ -281,43 +283,27 @@ export const getPublishedAuthors = (locale: Locale) =>
 export async function poemVersions(
   poems: Poem[],
   locale: Locale,
-  /** A preview also finds draft originals, one request per poem. */
-  previewSecret?: string,
 ): Promise<{ poem: Poem; language: Locale }[]> {
   const missing = poems.filter(
     (poem) => !hasVersion(poem) && poem.originalLanguage !== locale,
   );
   const languages = [...new Set(missing.map((poem) => poem.originalLanguage))];
-  const found = previewSecret
-    ? await Promise.all(
-        missing.map((poem) =>
-          fetchDocument<Poem>(
-            "poems",
-            String(poem.id),
-            poem.originalLanguage,
-            previewSecret,
-            "id",
-          ),
-        ),
-      )
-    : await Promise.all(
-        languages.map((language) =>
-          fetchPublished<Poem>(
-            "poems",
-            language,
-            {
-              "where[id][in]": missing
-                .filter((poem) => poem.originalLanguage === language)
-                .map((poem) => poem.id)
-                .join(","),
-            },
-            0,
-          ),
-        ),
-      );
-  const originals = new Map(
-    found.flat().flatMap((poem) => (poem ? [[poem.id, poem] as const] : [])),
+  const found = await Promise.all(
+    languages.map((language) =>
+      fetchPublished<Poem>(
+        "poems",
+        language,
+        {
+          "where[id][in]": missing
+            .filter((poem) => poem.originalLanguage === language)
+            .map((poem) => poem.id)
+            .join(","),
+        },
+        0,
+      ),
+    ),
   );
+  const originals = new Map(found.flat().map((poem) => [poem.id, poem]));
   return poems.flatMap((poem) => {
     if (hasVersion(poem)) return [{ poem, language: locale }];
     const original = originals.get(poem.id);
@@ -394,7 +380,7 @@ export async function poemTeasers(
 
 export type AuthorCardData = Awaited<ReturnType<typeof authorCards>>[number];
 
-/** Author cards with display name, place, languages and portrait or drawn figure. */
+/** Author cards with display name, place, languages, portrait or drawn figure, and biography. */
 export async function authorCards(authors: Author[], locale: Locale) {
   const names = await authorNames(authors, locale);
   return authors.map((author) => {
@@ -408,6 +394,7 @@ export async function authorCards(authors: Author[], locale: Locale) {
         ? languageNames(author.languages, locale)
         : undefined,
       picture: portrait ? new URL(portrait, cmsUrl).href : avatarPath(author),
+      biography: firstParagraph(author.biography),
     };
   });
 }
@@ -418,7 +405,7 @@ export async function getUpcomingEvents(locale: Locale): Promise<Event[]> {
   url.searchParams.set("fallback-locale", "none");
   url.searchParams.set("depth", "2");
   url.searchParams.set("sort", "startDate");
-  url.searchParams.set("limit", "4");
+  url.searchParams.set("limit", "8");
   url.searchParams.set("where[title][exists]", "true");
   url.searchParams.set("where[title][not_equals]", "");
   const now = berlinDayStart();
@@ -463,11 +450,26 @@ export async function getHomepage(
   return response.json();
 }
 
+/**
+ * A chosen entry as visitors see it. Previews receive the newest draft of every entry and of
+ * its author; here both give way to the published version, or to nothing when there is none.
+ */
+export const publishedVersion = async <Kind extends FeaturedCollection>(
+  collection: Kind,
+  entry: FeaturedEntry[Kind] | number | string | null,
+  locale: Locale,
+): Promise<FeaturedEntry[Kind] | null> =>
+  entry && typeof entry === "object"
+    ? fetchDocument(collection, String(entry.id), locale, undefined, "id", true)
+    : null;
+
 export async function getOverviewPage<Route extends OverviewRoute>(
   route: Route,
   locale: Locale,
   previewSecret?: string,
-): Promise<(Route extends "events" ? EventsPage : OverviewPage) | null> {
+): Promise<
+  (Route extends FeaturedCollection ? FeaturedPage<Route> : OverviewPage) | null
+> {
   const url = new URL(
     `/api/globals/${route}-page/${previewSecret ? "preview" : "public"}`,
     cmsUrl,
@@ -480,7 +482,14 @@ export async function getOverviewPage<Route extends OverviewRoute>(
   if (response.status === 404) return null;
   if (!response.ok)
     throw new Error(`Overview page request failed with ${response.status}`);
-  return response.json();
+  const page = await response.json();
+  if (previewSecret && page?.featured)
+    page.featured = await Promise.all(
+      page.featured.map((entry: FeaturedEntry[FeaturedCollection]) =>
+        publishedVersion(route as FeaturedCollection, entry, locale),
+      ),
+    );
+  return page;
 }
 
 export async function getEventLocales(
@@ -506,7 +515,7 @@ export async function getRecentPoems(locale: Locale): Promise<Poem[]> {
   url.searchParams.set("depth", "1");
   url.searchParams.set("where[_status][equals]", "published");
   url.searchParams.set("sort", "-createdAt");
-  url.searchParams.set("limit", "4");
+  url.searchParams.set("limit", "8");
   const response = await fetch(url);
   if (!response.ok)
     throw new Error(`Recent poems request failed with ${response.status}`);
@@ -531,21 +540,14 @@ export async function getFixedPage(
     throw new Error(`Page request failed with ${response.status}`);
   const document: FixedPage | null =
     response.status === 404 ? null : await response.json();
-  if (
-    document?.title?.trim() &&
-    document.content &&
-    convertLexicalToPlaintext({ data: document.content }).trim()
-  )
+  if (document?.title?.trim() && hasContent(document.content))
     return { ...document, contentLocale: locale };
   return locale === "en" ? null : getFixedPage(page, "en", previewSecret);
 }
 
-function completeArticle(article: Article | null): article is Article {
-  return Boolean(
-    article?.title?.trim() &&
-      article.content &&
-      convertLexicalToPlaintext({ data: article.content }).trim(),
-  );
+/** Has a title and content in this language. */
+export function completeArticle(article: Article | null): article is Article {
+  return Boolean(article?.title?.trim() && hasContent(article.content));
 }
 
 export const getArticles = async (locale: Locale) =>

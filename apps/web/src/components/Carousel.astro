@@ -157,7 +157,7 @@ const { names, previous, next, labelledby, label, single } = Astro.props
   }
   .track {
     display: grid;
-    grid-template-rows: auto 1fr auto;
+    grid-template-rows: var(--rows, auto 1fr auto);
     grid-auto-flow: column;
     grid-auto-columns: calc((100% - (round(up, var(--shown), 1) - 1) * var(--gap)) / var(--shown));
     column-gap: var(--gap);
@@ -185,6 +185,8 @@ const { names, previous, next, labelledby, label, single } = Astro.props
       transparent
     );
   }
+  /* Article cards share a picture row as well. */
+  .track:has(:global(.article-card)) { --rows: auto auto 1fr auto; }
   .row { position: relative; }
   /* The neighbours turn the page, over their whole height; on phones and touch screens a swipe does. */
   .side { display: none; }
@@ -233,7 +235,7 @@ const { names, previous, next, labelledby, label, single } = Astro.props
   }
   .track > :global(li) {
     display: grid;
-    grid-row: span 3;
+    grid-row: 1 / -1;
     grid-template-rows: subgrid;
     row-gap: 0;
     min-inline-size: 0;

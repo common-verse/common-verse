@@ -130,11 +130,40 @@ const richText = (children: object[]) => ({
   },
 });
 
-/** Paragraphs, `## ` headings and `- ` lists, separated by empty lines. */
-export const articleContent = (content: string, locale: Locale) =>
+/** The blocks `{highlight route/slug}` and `{featured route}`. */
+const contentBlock = (
+  [, blockType, route, slug]: string[],
+  entryID: (route: Route, slug: string) => number,
+) => ({
+  type: "block",
+  version: 2,
+  format: "",
+  fields: {
+    id: `showcase-${blockType}-${route}`,
+    blockName: "",
+    blockType,
+    ...(blockType === "featured"
+      ? { collection: route }
+      : { item: { relationTo: route, value: entryID(route as Route, slug!) } }),
+  },
+});
+
+/**
+ * Paragraphs, `## ` headings, `- ` lists and content blocks, separated by empty lines.
+ * `entryID` finds the record that a highlight shows.
+ */
+export const articleContent = (
+  content: string,
+  locale: Locale,
+  entryID: (route: Route, slug: string) => number,
+) =>
   richText(
-    content.split(/\n\n/).map((block) =>
-      block.startsWith("## ")
+    content.split(/\n\n/).map((block) => {
+      const contentMatch = block.match(
+        /^\{(highlight|featured) (\w+)(?:\/([^}]+))?\}$/,
+      );
+      if (contentMatch) return contentBlock(contentMatch, entryID);
+      return block.startsWith("## ")
         ? // A heading may name a record; it stays plain, because headings are not links.
           heading(
             block
@@ -150,8 +179,8 @@ export const articleContent = (content: string, locale: Locale) =>
               block.split("\n").map((line) => line.slice(2)),
               locale,
             )
-          : { ...paragraph, children: inline(block, locale) },
-    ),
+          : { ...paragraph, children: inline(block, locale) };
+    }),
   );
 
 export const eventContent = (event: (typeof events)[number], locale: Locale) =>

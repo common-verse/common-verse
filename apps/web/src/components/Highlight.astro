@@ -1,0 +1,31 @@
+---
+import { localizedPath, recordPath, type Locale } from '@poetry/i18n'
+import { Fact, Facts } from '$lib/components/ui/facts'
+import { Heading } from '$lib/components/ui/heading'
+import { Link } from '$lib/components/ui/link'
+import { AuthorCard, PoemCard } from '$lib/components/sections'
+import EventFacts from '$lib/components/sections/EventFacts.svelte'
+import { formatEventDate } from '$lib/event-date'
+import type { Shown } from '../lib/featured'
+import EditorialImage from './EditorialImage.astro'
+/** One single entry with more room than a card in a list. */
+interface Props { shown: Shown; locale: Locale }
+const { shown, locale } = Astro.props
+---
+{shown.collection === 'poems' && shown.entries.map((poem) => <div class="highlight"><PoemCard {poem} {locale} level={3} /></div>)}
+{shown.collection === 'authors' && shown.entries.map((author) => <div class="highlight highlight-author">
+  <div><AuthorCard {...author} {locale} level={3} /></div>
+  {author.biography && <p class="section-prose">{author.biography}</p>}
+</div>)}
+{shown.collection === 'events' && shown.entries.map((event) => <article class="highlight hover-grow">
+  <EditorialImage image={event.image} {locale} />
+  <div><Heading level={3}><Link variant="heading" href={localizedPath(locale, recordPath('events', event, locale))}>{event.title}</Link></Heading>
+  <EventFacts {event} {locale} row />
+  {event.description && <p class="section-prose">{event.description}</p>}</div>
+</article>)}
+{shown.collection === 'articles' && shown.entries.map((article) => <article class="highlight hover-grow">
+  <EditorialImage image={article.image} {locale} />
+  <div><Heading level={3}><Link variant="heading" href={localizedPath(locale, `articles/${article.slug}`)}>{article.title}</Link></Heading>
+  {article.publishedAt && <Facts row><Fact kind="date"><time datetime={article.publishedAt}>{formatEventDate(article.publishedAt, locale)}</time></Fact></Facts>}
+  {article.description && <p class="section-prose">{article.description}</p>}</div>
+</article>)}

@@ -16,7 +16,6 @@
   "home_explore": "Helbestan keşf bike",
   "home_featured_poem": "Helbestek ji bo rawestanê",
   "home_all_events": "Hemû bûyer",
-  "home_no_events": "Dîrokên nû dê zû werin. Atolyeyên me bibîne an ji bo beşdariyê bi me re têkilî dayne.",
   "home_unavailable": "Hin naverok demkî nayê gihîştin. Ji kerema xwe piştî demeke kurt dîsa biceribîne.",
   "home_footer": "Rêberiya binê rûpelê",
   "demo_content": "Malpera ceribandinê: mirov, helbest û bûyer xeyalî ne, wêne bi zekaya çêkirî hatine çêkirin.",
@@ -211,5 +210,8 @@
   "poems_discover": "Hemû helbestan keşf bike",
   "authors_title": "Nivîskar",
   "articles_empty": "Hîn gotar tune ne.",
-  "nav_events_short": "Bûyer"
+  "nav_events_short": "Bûyer",
+  "articles_all": "Hemû gotar",
+  "articles_previous": "Gotara berê",
+  "articles_next": "Gotara din"
 }

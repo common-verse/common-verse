@@ -1,5 +1,4 @@
 ---
-import { convertLexicalToHTML } from '@payloadcms/richtext-lexical/html'
 import { convertLexicalToPlaintext } from '@payloadcms/richtext-lexical/plaintext'
 import { Fact, Facts } from '$lib/components/ui/facts'
 import { Heading } from '$lib/components/ui/heading'
@@ -8,6 +7,8 @@ import { Badge } from '$lib/components/ui/badge'
 import { Button } from '$lib/components/ui/button'
 import * as Card from '$lib/components/ui/card'
 import { isLocale, localizedPath } from '@poetry/i18n'
+import { loadRichText } from '../../../lib/featured'
+import RichText from '../../../components/RichText.astro'
 import CartDrawer from '../../../components/CartDrawer.svelte'
 import BookCover from '../../../components/BookCover.astro'
 import BaseLayout from '../../../layouts/BaseLayout.astro'
@@ -27,7 +28,7 @@ const siteUrl = import.meta.env.PUBLIC_SITE_URL ?? 'http://localhost:4321'
 const media = mediaObject(product.image)
 const image = media?.url ? new URL(media.url, cmsUrl).href : null
 const plainDescription = product.description ? convertLexicalToPlaintext({ data: product.description }).trim() : ''
-const html = plainDescription ? convertLexicalToHTML({ data: product.description!, disableContainer: true }) : ''
+const content = await loadRichText(product.description, locale)
 const description = plainDescription.slice(0, 160) || m.site_description({}, { locale })
 const soldOut = isSoldOut(product)
 const shipping = shippingRate(settings)
@@ -100,7 +101,7 @@ const facts = bookFacts(product, locale)
           </div>
         </Card.Content>
       </Card.Root>
-      {html && <div class="prose rich-text book-description" set:html={html} />}
+      {content.length > 0 && <div class="prose rich-text book-description"><RichText parts={content} {locale} /></div>}
     </div>
   </article>
   <CartDrawer client:load {locale} count={decodeCartCount(Astro.cookies.get(cartCountCookie)?.value)} cartPath={localizedPath(locale, 'shop/cart')} />

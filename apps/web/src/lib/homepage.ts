@@ -1,11 +1,10 @@
-import { eventDaysAway, isPastEvent } from "./event-date";
 import {
   getLocaleMetadata,
   isLocale,
   localizedPath,
   type Locale,
 } from "@poetry/i18n";
-import type { HomepageSection, MediaReference, Event } from "@poetry/types";
+import type { MediaReference } from "@poetry/types";
 
 export function contentDirection(language: string) {
   return isLocale(language) ? getLocaleMetadata(language).direction : "auto";
@@ -37,88 +36,5 @@ export function mediaObject(
 ) {
   return value && typeof value === "object" && value.url && value.alt
     ? value
-    : null;
-}
-
-export function upcomingEvents(
-  events: Event[],
-  pinned: HomepageSection["pinnedEvents"],
-  mode: HomepageSection["selectionMode"],
-  now = new Date(),
-  preview = false,
-): Event[] {
-  const upcoming = (event: Event) =>
-    Boolean(event.title) &&
-    (preview || event._status !== "draft") &&
-    (eventDaysAway(event.startDate, now) ?? -1) >= 0;
-  const selected = (pinned ?? []).filter(
-    (event): event is Event =>
-      Boolean(event) && typeof event === "object" && upcoming(event),
-  );
-  const source =
-    mode === "manual"
-      ? selected
-      : events
-          .filter(upcoming)
-          .sort((a, b) => Date.parse(a.startDate) - Date.parse(b.startDate));
-  const seen = new Set<string>();
-  return source
-    .filter((event) => {
-      const id = String(event.id);
-      if (seen.has(id)) return false;
-      seen.add(id);
-      return true;
-    })
-    .slice(0, 4);
-}
-
-/** Explicit manual selections never silently fill empty slots with automatic content. */
-export function sectionItems<
-  T extends { id: number | string; _status?: string },
->(
-  automatic: T[],
-  selected: (T | number | string)[] | null | undefined,
-  mode: HomepageSection["selectionMode"],
-  preview = false,
-): T[] {
-  const source = mode === "manual" ? (selected ?? []) : automatic;
-  const seen = new Set<string>();
-  return source
-    .filter((item): item is T => {
-      if (
-        !item ||
-        typeof item !== "object" ||
-        (!preview && item._status === "draft")
-      )
-        return false;
-      const id = String(item.id);
-      if (seen.has(id)) return false;
-      seen.add(id);
-      return true;
-    })
-    .slice(0, 4);
-}
-
-/** A featured event that is over: its section disappears instead of promoting it. */
-export const featuresPastEvent = (
-  { blockType, item }: HomepageSection,
-  now = new Date(),
-) =>
-  blockType === "featured" &&
-  item?.relationTo === "events" &&
-  typeof item.value === "object" &&
-  item.value !== null &&
-  isPastEvent(item.value.startDate, now);
-
-export function featuredItem(section: HomepageSection, preview = false) {
-  const item = section.item;
-  if (!item?.value || typeof item.value !== "object") return null;
-  if (!preview && item.value._status === "draft") return null;
-  if (item.relationTo === "poems")
-    return { kind: "poem" as const, value: item.value };
-  if (item.relationTo === "authors")
-    return { kind: "author" as const, value: item.value };
-  return item.value.title
-    ? { kind: "event" as const, value: item.value }
     : null;
 }

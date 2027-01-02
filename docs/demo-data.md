@@ -35,7 +35,9 @@ the showcase. Users, books, orders, shop settings, fixed pages and saved locatio
 It only accepts the local `poetry` database and refuses production.
 
 To change the showcase, edit the files in `showcase/`. In article texts,
-`{poems/keys}` becomes a link to that poem in the reader's language.
+`{poems/keys}` becomes a link to that poem in the reader's language. A line of its own with
+`{highlight poems/keys}` or `{featured events}` becomes that block. The featured lists
+and the homepage highlight are chosen in `showcase/pages.ts`.
 `showcase.test.ts` finds missing pictures, broken references, uncredited translations
 and texts that are too long.
 

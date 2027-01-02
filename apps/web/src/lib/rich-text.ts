@@ -2,7 +2,7 @@ import { convertLexicalToHTML } from "@payloadcms/richtext-lexical/html";
 import { convertLexicalToPlaintext } from "@payloadcms/richtext-lexical/plaintext";
 import type { FixedPage } from "@poetry/types";
 
-type RichText = FixedPage["content"];
+export type RichText = FixedPage["content"];
 
 const escapeHTML = (value: string) =>
   value.replace(
@@ -54,6 +54,14 @@ export function richTextHTML(
     }),
   });
 }
+
+/** Whether a text shows anything: words, a featured list or a highlight. */
+export const hasContent = (content?: RichText | null) =>
+  Boolean(
+    content &&
+      (content.root.children.some(({ type }) => type === "block") ||
+        convertLexicalToPlaintext({ data: content }).trim()),
+  );
 
 /** Plain text of the first paragraph that has any, for teasers and metadata. */
 export function firstParagraph(content?: RichText): string {

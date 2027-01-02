@@ -282,9 +282,13 @@ Helbestên {authors/shirin-rahmani}. Em ê di çileyê de li ser maseyekê rûni
 
 Eine Besucherin sagte später: „Ich weiß nicht, worum es ging. Aber ich habe an meine Oma gedacht.“ Es ging um eine Oma.
 
+{highlight poems/wheat}
+
 ## Wie es weitergeht
 
-Der Schal liegt noch bei uns. Wer ihn vermisst, holt ihn am besten bei der {events/winter-reading-at-the-kitchen-table} ab.`,
+Der Schal liegt noch bei uns. Wer ihn vermisst, holt ihn am besten bei der {events/winter-reading-at-the-kitchen-table} ab.
+
+{featured events}`,
       `At half past ten one lamp is still on. The chairs are half stacked, someone has forgotten a scarf. That is what it looked like when the {events/night-of-many-languages} was over.
 
 ## Three poems, one silence
@@ -293,9 +297,13 @@ Der Schal liegt noch bei uns. Wer ihn vermisst, holt ihn am besten bei der {even
 
 Later a visitor said: “I do not know what it was about. But I thought of my gran.” It was about a gran.
 
+{highlight poems/wheat}
+
 ## What comes next
 
-We still have the scarf. If it is yours, pick it up at the {events/winter-reading-at-the-kitchen-table}.`,
+We still have the scarf. If it is yours, pick it up at the {events/winter-reading-at-the-kitchen-table}.
+
+{featured events}`,
       `في العاشرة والنصف ما زال مصباح واحد مضاءً. الكراسي نصف مكدسة، وأحدهم نسي وشاحًا. هكذا بدا المكان حين انتهت {events/night-of-many-languages}.
 
 ## ثلاث قصائد وصمت واحد
@@ -304,9 +312,13 @@ We still have the scarf. If it is yours, pick it up at the {events/winter-readin
 
 قالت زائرة لاحقًا: «لا أعرف عمّ كانت، لكنني فكرت في جدتي». كانت عن جدة.
 
+{highlight poems/wheat}
+
 ## ماذا بعد؟
 
-الوشاح ما زال عندنا. من يفتقده يمكنه أخذه في {events/winter-reading-at-the-kitchen-table}.`,
+الوشاح ما زال عندنا. من يفتقده يمكنه أخذه في {events/winter-reading-at-the-kitchen-table}.
+
+{featured events}`,
       `ساعت ده‌ونیم هنوز یک چراغ روشن است. صندلی‌ها نیمه‌چیده‌اند و کسی شالش را جا گذاشته. وقتی {events/night-of-many-languages} تمام شد این‌طور بود.
 
 ## سه شعر، یک سکوت
@@ -315,9 +327,13 @@ We still have the scarf. If it is yours, pick it up at the {events/winter-readin
 
 بعدتر یکی از مهمان‌ها گفت: «نمی‌دانم دربارهٔ چه بود، ولی یاد مادربزرگم افتادم.» شعر دربارهٔ یک مادربزرگ بود.
 
+{highlight poems/wheat}
+
 ## بعد چه؟
 
-شال هنوز پیش ماست. اگر مال شماست در {events/winter-reading-at-the-kitchen-table} تحویلش بگیرید.`,
+شال هنوز پیش ماست. اگر مال شماست در {events/winter-reading-at-the-kitchen-table} تحویلش بگیرید.
+
+{featured events}`,
       `О пів на одинадцяту ще горить одна лампа. Стільці наполовину складені, хтось забув шарф. Такою була зала, коли скінчилася {events/night-of-many-languages}.
 
 ## Три вірші, одна тиша
@@ -326,9 +342,13 @@ We still have the scarf. If it is yours, pick it up at the {events/winter-readin
 
 Згодом одна гостя сказала: «Не знаю, про що це було. Але я подумала про бабусю». Це було про бабусю.
 
+{highlight poems/wheat}
+
 ## Що далі
 
-Шарф досі в нас. Якщо він ваш, заберіть його на зустрічі {events/winter-reading-at-the-kitchen-table}.`,
+Шарф досі в нас. Якщо він ваш, заберіть його на зустрічі {events/winter-reading-at-the-kitchen-table}.
+
+{featured events}`,
       `Saet di deh û nîvan de çirayek hê vêketî ye. Kursî nîvî li ser hev in, kesekî şalek ji bîr kiriye. Dema {events/night-of-many-languages} qediya, wisa bû.
 
 ## Sê helbest, bêdengiyek
@@ -337,9 +357,13 @@ We still have the scarf. If it is yours, pick it up at the {events/winter-readin
 
 Paşê mêvanekê got: «Ez nizanim li ser çi bû. Lê dapîra min hat bîra min.» Helbest li ser dapîrekê bû.
 
+{highlight poems/wheat}
+
 ## Paşê çi dibe
 
-Şal hê li ba me ye. Heke ya we be, di {events/winter-reading-at-the-kitchen-table} de bistînin.`,
+Şal hê li ba me ye. Heke ya we be, di {events/winter-reading-at-the-kitchen-table} de bistînin.
+
+{featured events}`,
     ),
   },
   {

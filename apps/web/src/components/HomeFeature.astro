@@ -1,47 +1,40 @@
 ---
-import { getLocaleMetadata, localizedPath, recordPath, type Locale } from '@poetry/i18n'
+import { localizedPath, type Locale } from '@poetry/i18n'
 import { ChevronRight } from 'lucide-svelte'
-import { Fact, Facts } from '$lib/components/ui/facts'
-import EventFacts from '$lib/components/sections/EventFacts.svelte'
-import { languageName, type PoemTeaser } from '../lib/poems'
 import { Heading } from '$lib/components/ui/heading'
 import { Text } from '$lib/components/ui/text'
 import { Link } from '$lib/components/ui/link'
 import type { Homepage } from '@poetry/types'
+import { avatarTone } from '../lib/avatar'
+import type { Shown } from '../lib/featured'
 import { safeHref } from '../lib/homepage'
+import Carousel from './Carousel.astro'
 import EditorialImage from './EditorialImage.astro'
-import { isPastEvent } from '../lib/event-date'
+import HeroCard from './HeroCard.astro'
 import * as m from '../paraglide/messages.js'
-interface Props { feature?: Homepage['feature']; poem?: PoemTeaser; locale: Locale; preview?: boolean }
-const { feature, poem, locale, preview = false } = Astro.props
-const event = feature?.kind === 'event' && typeof feature.event === 'object' && (preview || feature.event?._status !== 'draft') && feature.event?.title && !isPastEvent(feature.event.startDate) ? feature.event : null
+interface Props { feature?: Homepage['feature']; shown?: Shown | null; locale: Locale }
+const { feature, shown, locale } = Astro.props
+const count = shown?.entries.length ?? 0
+const names = !shown ? []
+  : shown.collection === 'poems' ? shown.entries.map(({ title, language }) => ({ name: title, lang: language }))
+  : shown.collection === 'authors' ? shown.entries
+  : shown.entries.map(({ title }) => ({ name: title, lang: locale }))
 const announcement = feature?.kind === 'announcement' && feature.announcement?.title ? feature.announcement : null
 const announcementHref = announcement?.linkLabel ? safeHref(announcement.linkUrl, locale) : undefined
 const o = { locale }
 ---
-<section class:list={['home-feature', { 'has-feature': poem || event || announcement }]} aria-labelledby="home-heading">
+<section class:list={['home-feature', { 'has-feature': count || announcement }]} aria-labelledby="home-heading">
   <Heading level={1} id="home-heading">{feature?.heading || m.site_title({}, o)}</Heading>
   <div class="home-feature-intro">
     {!feature?.heading && <p class="content-unavailable" role="status">{m.home_translation_missing({}, o)}</p>}
     {feature?.description && <Text variant="lead" class="lede">{feature.description}</Text>}
     <Link variant="standalone" href={localizedPath(locale, 'poems')}>{m.home_explore({}, o)}<ChevronRight class="flip-rtl" aria-hidden="true" /></Link>
   </div>
-  {poem && <article class="featured-poem hover-grow" aria-label={m.home_featured_poem({}, o)}>
-    <div lang={poem.language} dir={getLocaleMetadata(poem.language).direction}>
-      <Heading level={2}><Link variant="heading" href={poem.href}>{poem.title}</Link></Heading>
-      <blockquote>{poem.lines.join('\n')}</blockquote>
-    </div>
-    {(poem.author || poem.language !== locale) && <Facts row>
-      {poem.author && <Fact kind="person"><bdi lang={poem.author.lang}>{poem.author.name}</bdi></Fact>}
-      {poem.language !== locale && <Fact kind="original">{languageName(poem.language, locale)}<span class="sr-only">&nbsp;{m.poem_not_available({}, o)}</span></Fact>}
-    </Facts>}
-  </article>}
-  {event && <article class="featured-event hover-grow">
-    <EditorialImage image={event.image} {locale} eager />
-    <Heading level={2}><Link variant="heading" href={localizedPath(locale, recordPath('events', event, locale))}>{event.title}</Link></Heading>
-    <EventFacts {event} {locale} row />
-  </article>}
-  {announcement && <article class:list={['featured-event', { 'hover-grow': announcementHref }]}>
+  {shown && count === 1 && <HeroCard {shown} index={0} {locale} />}
+  {shown && count > 1 && <div class="home-feature-list"><Carousel single {names} labelledby="home-heading">
+    {names.map((_, index) => <li class={shown.collection === 'authors' ? avatarTone(index, count) : undefined}><HeroCard {shown} {index} {locale} /></li>)}
+  </Carousel></div>}
+  {announcement && <article class:list={['featured-card', { 'hover-grow': announcementHref }]}>
     <EditorialImage image={announcement.image} {locale} eager />
     <Heading level={2}>{announcement.title}</Heading>
     {announcement.text && <p>{announcement.text}</p>}

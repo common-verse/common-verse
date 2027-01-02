@@ -1,17 +1,5 @@
 import { label } from "@poetry/cms-ui";
 import {
-  lexicalEditor,
-  ParagraphFeature,
-  HeadingFeature,
-  BoldFeature,
-  ItalicFeature,
-  UnorderedListFeature,
-  OrderedListFeature,
-  LinkFeature,
-  FixedToolbarFeature,
-  InlineToolbarFeature,
-} from "@payloadcms/richtext-lexical";
-import {
   fixedPageKeys,
   isLocale,
   localizedPath,
@@ -19,6 +7,8 @@ import {
 } from "@poetry/i18n";
 import type { GlobalConfig } from "payload";
 import { authenticated } from "../collections/access";
+import { proseEditor } from "../utilities/proseEditor";
+import { publishedContent } from "./Homepage";
 
 export function fixedPagePreviewUrl(
   page: FixedPageKey,
@@ -75,12 +65,17 @@ export const FixedPages: GlobalConfig[] = fixedPageKeys.map((slug) => ({
         slug,
         locale,
         fallbackLocale: false,
-        depth: 0,
+        // Entries in the text with their pictures, authors and cities.
+        depth: 2,
         draft: preview,
         overrideAccess: true,
       });
       return Response.json(
-        preview || doc._status === "published" ? doc : null,
+        preview
+          ? doc
+          : doc._status === "published"
+            ? publishedContent(doc)
+            : null,
         { headers: { "Cache-Control": "no-store" } },
       );
     },
@@ -97,19 +92,7 @@ export const FixedPages: GlobalConfig[] = fixedPageKeys.map((slug) => ({
       name: "content",
       label: label("text"),
       type: "richText",
-      editor: lexicalEditor({
-        features: [
-          ParagraphFeature(),
-          HeadingFeature({ enabledHeadingSizes: ["h2", "h3"] }),
-          BoldFeature(),
-          ItalicFeature(),
-          UnorderedListFeature(),
-          OrderedListFeature(),
-          LinkFeature({ enabledCollections: [] }),
-          FixedToolbarFeature(),
-          InlineToolbarFeature(),
-        ],
-      }),
+      editor: proseEditor,
       localized: true,
       required: true,
     },
@@ -118,7 +101,6 @@ export const FixedPages: GlobalConfig[] = fixedPageKeys.map((slug) => ({
       label: label("meta_description"),
       type: "textarea",
       localized: true,
-      admin: { description: label("meta_description_help") },
     },
   ],
 }));

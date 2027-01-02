@@ -1,4 +1,6 @@
 import { afterEach, expect, it, vi } from "vitest";
+import type { RelationshipField } from "payload";
+import { featuredList } from "./featured";
 import { EventsPage, OverviewPages, overviewPreviewUrl } from "./OverviewPages";
 
 afterEach(() => vi.unstubAllEnvs());
@@ -26,11 +28,17 @@ it("protects unpublished page copy and populated event drafts", async () => {
   findGlobal.mockResolvedValue({
     _status: "published",
     introduction: "Public",
-    featuredEvent: { _status: "draft", title: "Private event" },
+    featured: [
+      { _status: "draft", title: "Private event" },
+      { _status: "published", title: "Public event" },
+    ],
   });
   expect(
     await (await publicEndpoint.handler!(req as never)).json(),
-  ).toMatchObject({ introduction: "Public", featuredEvent: null });
+  ).toMatchObject({
+    introduction: "Public",
+    featured: [{ title: "Public event" }],
+  });
   expect(findGlobal).toHaveBeenLastCalledWith(
     expect.objectContaining({
       locale: "ar",
@@ -58,18 +66,33 @@ it("previews the localized listing and keeps the editor language independent", (
   expect(overviewPreviewUrl("events", "unknown")).toBeNull();
 });
 
-it("bounds the hero selection and introductory copy without replacing the primary event field", () => {
-  const named = EventsPage.fields.filter((field) => "name" in field);
-  expect(named.find((field) => field.name === "featuredEvent")).toMatchObject({
-    type: "relationship",
-    relationTo: "events",
-  });
-  expect(
-    named.find((field) => field.name === "additionalFeaturedEvents"),
-  ).toMatchObject({ type: "relationship", hasMany: true, maxRows: 4 });
-  expect(named.find((field) => field.name === "introduction")).toMatchObject({
-    maxLength: 180,
-  });
+it("keeps one featured list of up to four entries on every overview but the shop", () => {
+  for (const page of OverviewPages) {
+    const collection = page.slug.replace("-page", "");
+    const list = page.fields.find(
+      (field) => "name" in field && field.name === "featured",
+    );
+    if (collection === "shop") {
+      expect(list).toBeUndefined();
+      continue;
+    }
+    expect(list).toMatchObject({
+      type: "relationship",
+      relationTo: collection,
+      hasMany: true,
+      maxRows: 4,
+    });
+  }
+});
+
+it("offers no further entries once a featured list is full", () => {
+  const { filterOptions } = featuredList("poems") as RelationshipField;
+  if (typeof filterOptions !== "function") throw new Error("No filter");
+  const offered = (featured?: number[]) =>
+    filterOptions({ data: { featured } } as never);
+  expect(offered()).toBe(true);
+  expect(offered([1, 2, 3])).toBe(true);
+  expect(offered([1, 2, 3, 4])).toEqual({ id: { in: [1, 2, 3, 4] } });
 });
 
 it("gives every overview the same bounded heading and introduction", () => {

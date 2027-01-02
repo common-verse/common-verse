@@ -65,15 +65,38 @@ and required localized Lexical content. Drafts and authorized previews remain su
 There are no event subtypes, prices, end dates, or separate SEO fields. Public
 metadata derives from the title, description, and cover image. Upcoming events remain active through their date in Europe/Berlin; the time tells visitors when the event starts.
 
-The Events page has its own global under **Pages → Events**, separate from
-the Events collection. Editors can translate its heading and introduction and
-select a primary featured event and up to four additional events in display order. With no eligible selection, the nearest
-upcoming published event is featured automatically. Past events, drafts, and
-events without a title in the current language cannot be featured. Featured events
-are shown once in a manually browsed, non-rotating feature beside the main page heading and introduction, above the remaining chronological programme. Featured events use an image and compact caption, separate from the list layout. The list uses text-only date and title columns; event images appear only in the featured section of the programme page. On compact screens, dates stack above the event text. Only events today or tomorrow receive a relative-day badge. A collapsed archive
-shows past events newest first. The page supports drafts and authorized Live
-Preview; a missing introduction translation is left out, never replaced by
-another language’s editorial text.
+## Featured lists and highlights
+
+The overview pages of poems, authors, events and articles each hold one featured list
+(`featuredList` in `apps/cms/src/globals/featured.ts`):
+
+- Editors choose up to four entries and drag them into order. Chosen entries come first.
+  With four chosen, the field looks read-only and takes no input until one is removed.
+- The newest poems, the newest authors with a published poem, the nearest upcoming
+  events, or the newest articles fill the list up to four. An empty field therefore reads
+  **Most recent**, for events **Next dates**.
+- A chosen entry that visitors cannot see is left out, in previews too. No entry appears twice.
+- One line below the field shows its error, else a warning that names unpublished entries,
+  else the hint. Highlights warn in the same way.
+
+A **featured** block names only the kind and shows its list. A **highlight** block holds
+one poem, author, event or article. Both exist as homepage sections and as blocks in every
+rich text; the homepage hero shows either. The Events page shows its own list beside the
+heading, and those events are not repeated in the programme below.
+
+Everywhere, drafts, events whose day is over (Europe/Berlin), and events or articles
+without content in the current language are left out; a featured list or highlight alone
+counts as content. A poem without a translation shows its
+original with a note, an author without a translated name shows the German one. The public
+endpoints also remove the real name of an author with a pseudonym and the list of an author’s poems.
+
+## Overview pages
+
+The Events page (**Pages → Events**, separate from the Events collection) lists the other
+upcoming events with text only: date and title columns, with the date above the text on
+small screens. Only events today or tomorrow receive a relative-day badge. A collapsed
+archive shows past events newest first. A missing introduction translation is left out,
+never replaced by another language’s editorial text.
 
 Every overview has its own global under **Pages**: Poems, Authors, Events, Articles and
 Shop (`apps/cms/src/globals/OverviewPages.ts`). Each holds a localized heading (up to

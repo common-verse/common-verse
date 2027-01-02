@@ -89,7 +89,6 @@ export const Poems: CollectionConfig = {
       localized: true,
       hooks: { afterRead: [translatorsOutsideOriginal] },
       admin: {
-        description: label("translators_help"),
         components: { Field: "./components/ContentField#TranslatorsField" },
       },
     },
@@ -104,7 +103,6 @@ export const Poems: CollectionConfig = {
       label: label("snippet"),
       type: "textarea",
       localized: true,
-      admin: { description: label("snippet_help") },
     },
   ],
 };

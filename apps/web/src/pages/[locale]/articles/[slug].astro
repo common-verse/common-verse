@@ -5,7 +5,8 @@ import { Fact, Facts } from '$lib/components/ui/facts'
 import * as Card from '$lib/components/ui/card'
 import { formatEventDate } from '../../../lib/event-date'
 import { mediaCredit } from '../../../lib/media-credit'
-import { richTextHTML } from '../../../lib/rich-text'
+import { loadRichText } from '../../../lib/featured'
+import RichText from '../../../components/RichText.astro'
 import EditorialImage from '../../../components/EditorialImage.astro'
 import { invalidPreview, previewSecret } from '../../../lib/preview'
 import { convertLexicalToPlaintext } from '@payloadcms/richtext-lexical/plaintext'
@@ -26,12 +27,12 @@ if (!article) return movedOrNotFound('articles', slug, locale, preview)
 const translated = preview ? [] : await Promise.all(locales.map(async (language) => ({ language, article: language === locale ? article : await getArticle(slug, language) })))
 const alternateLocales = translated.filter(({ article }) => article !== null).map(({ language }) => language)
 const title = article.seo?.title || `${article.title} · ${m.site_title({}, { locale })}`
-const description = article.seo?.description || article.description || convertLexicalToPlaintext({ data: article.content! }).slice(0, 160)
+const description = article.seo?.description || article.description || convertLexicalToPlaintext({ data: article.content! }).slice(0, 160) || undefined
 const media = article.image && typeof article.image === 'object' ? article.image : null
 const cmsUrl = import.meta.env.PUBLIC_CMS_URL ?? 'http://localhost:3001'
 const image = media?.url ? new URL(media.url, cmsUrl).href : null
 const credit = mediaCredit(media?.credit)
-const html = richTextHTML(article.content!, cmsUrl)
+const content = await loadRichText(article.content, locale, secret)
 ---
 
 <BaseLayout {locale} {title} {description} {image} {alternateLocales} canonicalPath={`articles/${slug}`} {preview} noIndex={article.seo?.noIndex ?? false} contentType="article">
@@ -43,7 +44,7 @@ const html = richTextHTML(article.content!, cmsUrl)
         {article.description && <Text variant="lead" class="lede">{article.description}</Text>}
         <EditorialImage image={article.image} {locale} eager />
         {credit && <p class="image-credit">{credit.source ? <><a href={credit.source}>{credit.text}</a> / <a href={credit.license!}>Creative Commons</a></> : credit.text}</p>}
-        <div class="prose rich-text" set:html={html} />
+        <div class="prose rich-text"><RichText parts={content} {locale} /></div>
       </div>
       {article.publishedAt && <Card.Root as="aside" size="sm" class="info-card" aria-labelledby="article-facts">
         <Card.Header><Card.Title id="article-facts" level={2}>{m.events_details({}, { locale })}</Card.Title></Card.Header>

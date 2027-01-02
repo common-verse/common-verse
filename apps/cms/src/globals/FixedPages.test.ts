@@ -1,3 +1,4 @@
+import type { Endpoint } from "payload";
 import { afterEach, expect, it, vi } from "vitest";
 import { fixedPageKeys } from "@poetry/i18n";
 import { authenticated } from "../collections/access";
@@ -97,4 +98,27 @@ it("uses canonical localized preview paths", () => {
     ),
   ).toBe("uk");
   expect(fixedPagePreviewUrl("legal", "unknown")).toBeNull();
+});
+
+it("keeps drafts and private names in the blocks of a text off the public page", async () => {
+  const [page] = FixedPages;
+  const endpoint = (page!.endpoints as Endpoint[]).find(
+    ({ path }) => path === "/public",
+  )!;
+  const block = (value: object) => ({ fields: { item: { value } } });
+  const content = (...children: object[]) => ({ root: { children } });
+  const findGlobal = vi.fn().mockResolvedValue({
+    _status: "published",
+    content: content(
+      block({ _status: "draft", title: "Private" }),
+      block({ _status: "published", name: "Private", pseudonym: "Shown" }),
+    ),
+  });
+  const response = await endpoint.handler({
+    url: "http://cms/page?locale=de",
+    payload: { findGlobal },
+  } as never);
+  const published = await response.text();
+  expect(published).toContain("Shown");
+  expect(published).not.toContain("Private");
 });

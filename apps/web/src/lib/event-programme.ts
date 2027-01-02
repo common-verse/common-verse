@@ -1,9 +1,16 @@
-import type { Event, EventsPage } from "@poetry/types";
+import type { Event, FeaturedPage } from "@poetry/types";
 import { eventDaysAway } from "./event-date";
+import { fillList } from "./featured-list";
 
+/** Has a title in this language, and its day in Berlin is not over. */
+export const isUpcoming = (event: Event, now = new Date()) =>
+  Boolean(event.title?.trim()) &&
+  (eventDaysAway(event.startDate, now) ?? -1) >= 0;
+
+/** The events page: its featured list first, then the other events by date. */
 export function eventProgramme(
   events: Event[],
-  selected: EventsPage["featuredEvent"][],
+  featured: FeaturedPage<"events">["featured"],
   now = new Date(),
 ) {
   const available = events.filter(
@@ -13,30 +20,18 @@ export function eventProgramme(
       eventDaysAway(event.startDate, now) !== null,
   );
   const upcoming = available
-    .filter((event) => eventDaysAway(event.startDate, now)! >= 0)
+    .filter((event) => isUpcoming(event, now))
     .sort((a, b) => Date.parse(a.startDate) - Date.parse(b.startDate));
   const past = available
-    .filter((event) => eventDaysAway(event.startDate, now)! < 0)
+    .filter((event) => !isUpcoming(event, now))
     .sort((a, b) => Date.parse(b.startDate) - Date.parse(a.startDate));
-  const first = selected[0];
-  const primaryId = first && typeof first === "object" ? first.id : first;
-  const primary =
-    upcoming.find((event) => String(event.id) === String(primaryId)) ??
-    upcoming[0];
-  const seen = new Set<string>();
-  const features = [primary, ...selected.slice(1)]
-    .flatMap((selection) => {
-      const id =
-        selection && typeof selection === "object" ? selection.id : selection;
-      const event = upcoming.find((event) => String(event.id) === String(id));
-      if (!event || seen.has(String(event.id))) return [];
-      seen.add(String(event.id));
-      return [event];
-    })
-    .slice(0, 5);
+  const features = fillList(featured, upcoming, (event) =>
+    isUpcoming(event, now),
+  );
+  const shown = new Set(features.map(({ id }) => id));
   return {
     features,
-    upcoming: upcoming.filter((event) => !features.includes(event)),
+    upcoming: upcoming.filter((event) => !shown.has(event.id)),
     past,
   };
 }

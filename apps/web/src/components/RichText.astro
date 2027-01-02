@@ -1,0 +1,12 @@
+---
+import type { Locale } from '@poetry/i18n'
+import type { RichTextPart } from '../lib/featured'
+import Featured from './Featured.astro'
+import Highlight from './Highlight.astro'
+/** The content of a `.rich-text` box, from `loadRichText`. */
+interface Props { parts: RichTextPart[]; locale: Locale }
+const { parts, locale } = Astro.props
+---
+{parts.map((part) => 'html' in part
+  ? <Fragment set:html={part.html} />
+  : <div class="rich-text-entries">{part.kind === 'featured' ? <Featured shown={part.shown} {locale} inText /> : <Highlight shown={part.shown} {locale} />}</div>)}
