@@ -125,6 +125,30 @@ it("previews the published version of an edited entry and nothing for an unpubli
   fetched.mockRestore();
 });
 
+it("previews the published original of a poem without a translation", async () => {
+  const base = { ...poem(1), title: undefined, originalLanguage: "de" };
+  const fetched = vi
+    .spyOn(globalThis, "fetch")
+    .mockImplementation(async (input) => {
+      const { pathname, searchParams } = new URL(String(input));
+      const title = pathname.endsWith("/preview") ? "Pending" : "Public";
+      const german = searchParams.get("locale") === "de";
+      return Response.json({ docs: [german ? { ...base, title } : base] });
+    });
+  const shown = await contentLoader(
+    "en",
+    "secret",
+  )({
+    kind: "highlight",
+    item: {
+      relationTo: "poems",
+      value: { ...base, _status: "draft" },
+    } as never,
+  });
+  expect(shown?.entries).toMatchObject([{ title: "Public" }]);
+  fetched.mockRestore();
+});
+
 it("loads a list once, however many places show it", async () => {
   vi.mocked(cms.getRecentPoems).mockResolvedValue([]);
   overview.mockResolvedValue(list([poem(1)]));

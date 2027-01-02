@@ -103,6 +103,19 @@ const featuredList = (overview, locale) =>
         [202, 204, 203].map((id) => homepagePoem(id, locale))
       : [];
 
+const readingEvent = (locale, document = event(locale, false)) => ({
+  ...document,
+  id: 20,
+  ...bothSlugs("reading"),
+  title: locale === "fa" ? null : `Reading ${locale}`,
+});
+
+const pastEvent = (locale) => ({
+  ...event(locale, false),
+  id: 24,
+  startDate: new Date(Date.now() - 7 * 86_400_000).toISOString(),
+});
+
 function homepage(locale, preview) {
   const content = structuredClone(
     homepageContent[locale] ?? homepageContent.de,
@@ -156,10 +169,7 @@ function homepage(locale, preview) {
       heading: "Featured past event",
       item: {
         relationTo: "events",
-        value: {
-          ...event(locale, false),
-          startDate: new Date(Date.now() - 7 * 86_400_000).toISOString(),
-        },
+        value: pastEvent(locale),
       },
     },
     {
@@ -925,15 +935,7 @@ const server = http.createServer((request, response) => {
           locale === "fa"
             ? null
             : `Editorial introduction ${locale}${isPreview ? " — draft" : ""}`,
-        featured: [
-          {
-            ...event(locale, false),
-            id: 20,
-            ...bothSlugs("reading"),
-            title: locale === "fa" ? null : `Reading ${locale}`,
-          },
-          ...extraFeaturedEvents(locale),
-        ],
+        featured: [readingEvent(locale), ...extraFeaturedEvents(locale)],
         _status: isPreview ? "draft" : "published",
       }),
     );
@@ -989,6 +991,18 @@ const server = http.createServer((request, response) => {
             : [],
         }),
       );
+    const id = url.searchParams.get("where[id][equals]");
+    if (id)
+      return response.end(
+        JSON.stringify({
+          docs: [
+            event(locale, false),
+            readingEvent(locale),
+            ...extraFeaturedEvents(locale),
+            pastEvent(locale),
+          ].filter((entry) => String(entry.id) === id),
+        }),
+      );
     const document = event(locale, isPreview);
     // Lookups return the record they matched, so its slugs feed the alternates.
     if (requestedSlug) Object.assign(document, bothSlugs(requestedSlug));
@@ -1015,17 +1029,11 @@ const server = http.createServer((request, response) => {
       document.title = previewTitles.get(locale);
     }
     if (!requestedSlug && url.searchParams.get("limit") === "100") {
-      const reading = {
-        ...document,
-        id: 20,
-        ...bothSlugs("reading"),
-        title: locale === "fa" ? null : `Reading ${locale}`,
-      };
       return response.end(
         JSON.stringify({
           docs: [
             document,
-            reading,
+            readingEvent(locale, document),
             ...extraFeaturedEvents(locale),
             {
               ...document,

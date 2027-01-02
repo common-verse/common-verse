@@ -76,15 +76,11 @@ const show: {
   [Collection in FeaturedCollection]: (
     records: FeaturedEntry[Collection][],
     locale: Locale,
-    secret?: string,
   ) => Promise<Shown>;
 } = {
-  poems: async (records, locale, secret) => ({
+  poems: async (records, locale) => ({
     collection: "poems",
-    entries: await poemTeasers(
-      await poemVersions(records, locale, secret),
-      locale,
-    ),
+    entries: await poemTeasers(await poemVersions(records, locale), locale),
   }),
   authors: async (records, locale) => ({
     collection: "authors",
@@ -108,7 +104,7 @@ async function loadFeatured<Collection extends FeaturedCollection>(
     newest,
     visible[collection],
   );
-  return show[collection](records, locale, secret);
+  return show[collection](records, locale);
 }
 
 async function loadHighlight<Collection extends FeaturedCollection>(
@@ -121,7 +117,7 @@ async function loadHighlight<Collection extends FeaturedCollection>(
     ? await publishedVersion(collection, value, locale)
     : chosenEntry(value);
   const records = record && visible[collection](record) ? [record] : [];
-  return show[collection](records, locale, secret);
+  return show[collection](records, locale);
 }
 
 /** Loads what a page shows; a list that stands in several places is loaded once. */

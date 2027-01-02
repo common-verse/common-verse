@@ -283,43 +283,27 @@ export const getPublishedAuthors = (locale: Locale) =>
 export async function poemVersions(
   poems: Poem[],
   locale: Locale,
-  /** A preview also finds draft originals, one request per poem. */
-  previewSecret?: string,
 ): Promise<{ poem: Poem; language: Locale }[]> {
   const missing = poems.filter(
     (poem) => !hasVersion(poem) && poem.originalLanguage !== locale,
   );
   const languages = [...new Set(missing.map((poem) => poem.originalLanguage))];
-  const found = previewSecret
-    ? await Promise.all(
-        missing.map((poem) =>
-          fetchDocument<Poem>(
-            "poems",
-            String(poem.id),
-            poem.originalLanguage,
-            previewSecret,
-            "id",
-          ),
-        ),
-      )
-    : await Promise.all(
-        languages.map((language) =>
-          fetchPublished<Poem>(
-            "poems",
-            language,
-            {
-              "where[id][in]": missing
-                .filter((poem) => poem.originalLanguage === language)
-                .map((poem) => poem.id)
-                .join(","),
-            },
-            0,
-          ),
-        ),
-      );
-  const originals = new Map(
-    found.flat().flatMap((poem) => (poem ? [[poem.id, poem] as const] : [])),
+  const found = await Promise.all(
+    languages.map((language) =>
+      fetchPublished<Poem>(
+        "poems",
+        language,
+        {
+          "where[id][in]": missing
+            .filter((poem) => poem.originalLanguage === language)
+            .map((poem) => poem.id)
+            .join(","),
+        },
+        0,
+      ),
+    ),
   );
+  const originals = new Map(found.flat().map((poem) => [poem.id, poem]));
   return poems.flatMap((poem) => {
     if (hasVersion(poem)) return [{ poem, language: locale }];
     const original = originals.get(poem.id);
@@ -467,19 +451,17 @@ export async function getHomepage(
 }
 
 /**
- * A chosen entry as visitors see it. Previews receive the newest draft of every entry; here
- * it gives way to the published version, or to nothing when there is none.
+ * A chosen entry as visitors see it. Previews receive the newest draft of every entry and of
+ * its author; here both give way to the published version, or to nothing when there is none.
  */
 export const publishedVersion = async <Kind extends FeaturedCollection>(
   collection: Kind,
   entry: FeaturedEntry[Kind] | number | string | null,
   locale: Locale,
-): Promise<FeaturedEntry[Kind] | null> => {
-  if (!entry || typeof entry !== "object") return null;
-  return entry._status === "draft"
+): Promise<FeaturedEntry[Kind] | null> =>
+  entry && typeof entry === "object"
     ? fetchDocument(collection, String(entry.id), locale, undefined, "id", true)
-    : entry;
-};
+    : null;
 
 export async function getOverviewPage<Route extends OverviewRoute>(
   route: Route,
