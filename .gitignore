@@ -22,3 +22,5 @@ packages/cms-ui/src/paraglide/
 
 # Temporary checkouts for reviewers and other isolated agents.
 .claude/worktrees/
+
+graphify-out/

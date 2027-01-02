@@ -16,6 +16,8 @@ UI translations use Paraglide/inlang; editorial translations are stored in Paylo
   For changes spanning both apps, read both.
 - Use the [documentation index](docs/README.md) to read the topics relevant to
   the change.
+- When `graphify-out/graph.json` exists, ask the code graph before searching widely
+  (see [skills](docs/skills.md#code-graph)).
 - Use the matching upstream skill in `.agents/skills/`. Project requirements
   take precedence over skill defaults. Preserve unrelated user edits.
 

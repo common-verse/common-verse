@@ -24,6 +24,22 @@ version instead: `pnpm dlx modern-web-guidance@1.0.5` with the same arguments. `
 turns off its usage telemetry. Where it conflicts with [design tokens](design-tokens.md) or
 [UI components](ui-components.md), the project rules win.
 
+### Code graph
+
+`graphify` answers questions about how files belong together from a local graph. Build it
+once, and update it after changing code:
+
+```sh
+uv tool install 'graphifyy[sql]==0.9.134'
+graphify extract . --code-only && GRAPHIFY_BACKEND=none graphify cluster-only .
+graphify update .
+```
+
+Both commands read code on this computer only and need no key. `graphify-out/` stays out
+of Git. Leave out the hooks that `graphify claude install` offers. The skill comes from
+the package, not from the skills CLI, which would copy the whole program; update it with
+`graphify install --project --platform agents`.
+
 ## Installation and updates
 
 Install selected external skills from the repository root:
@@ -35,7 +51,8 @@ npx skills add <owner/repo> --skill <name> -a codex claude-code -y
 If `npx` stops with `EBADDEVENGINES` because the local Node patch version differs
 from `devEngines`, run the same command with `pnpm dlx skills` instead.
 
-Do not use `-g` or install entire skill bundles. Review selected upstream updates:
+For a skill that Claude Code should list by itself, add `-a claude-code`; it links the
+skill from `.claude/skills/`. Do not use `-g` or install entire skill bundles. Review selected upstream updates:
 
 ```sh
 npx skills update <name> -p

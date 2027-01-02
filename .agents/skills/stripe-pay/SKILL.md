@@ -18,19 +18,23 @@ allowed-tools:
 
 Use `stripe pay` to send money from the authenticated Stripe business to another Stripe business identified by a [Stripe Profile](https://docs.stripe.com/get-started/account/profile.md) handle, for example `@recipient`.
 
-The `stripe pay` command is for business-to-business money transfers. Both the sender and the receiving business must have a [Stripe Profile](https://docs.stripe.com/get-started/account/profile.md). In addition:
+For the financial-account transfer workflow documented here, both the sender and the receiving business must have a [Stripe Profile](https://docs.stripe.com/get-started/account/profile.md). In addition:
 
 - The sender needs a funded [financial account](https://docs.stripe.com/money-management.md).
 - The receiver needs an eligible transfer destination linked to their [Stripe Profile](https://docs.stripe.com/get-started/account/profile.md).
 
-If the user needs details about financial accounts, read [Money Management](https://docs.stripe.com/money-management.md). The command resolves the recipient’s payout configuration, which can route the payout to an attached financial account or linked bank account, and reports the fee and delivery timing before confirmation. Don’t assume that a transfer is free or instant.
+If the user needs details about financial accounts, read [Money Management](https://docs.stripe.com/money-management.md). In this workflow, the command resolves the recipient’s payout configuration, which can route the payout to an attached financial account or linked bank account, and reports the fee and delivery timing before confirmation. Don’t assume that a transfer is free or instant.
+
+Eligible transfers take priority. If the sender has no eligible financial account or the recipient has no eligible transfer destination, `stripe pay` offers the recipient’s configured payment link, if available. Insufficient funds and currency errors alone don’t trigger this fallback.
+
+For `status: payment_link_available` and `transfer_sent: false`, give the user `payment_link_url` to complete payment in Checkout, where they must enter the amount and check the currency. Transfer arguments don’t carry over. Don’t report payment success from returning or opening the URL, or rerun with `-y` to pay the link.
 
 ## Safety Rules
 
 1. Don’t send money unless the user explicitly asks you to make the transfer.
 2. Before running a command that can send money, show the exact `stripe pay ...` command you plan to run and get confirmation.
-3. Use `--agent` or `--json` first so the user can review the transfer details.
-4. Don’t pass `-y` or `--yes` until after the user confirms the reviewed transfer.
+3. Use `--format json --dry-run` to review without sending money or submitting an approval request.
+4. If the command returns `confirmation_required`, review the details with the user, then rerun the same command with `-y`. For pending approvals, give the user the Dashboard link and follow the returned next steps.
 5. Don’t guess at the user’s intent. Don’t guess at the username, financial account ID, amount, currency, internal note, memo, or any other detail. Always confirm with the user.
 6. Don’t print full API keys back to the user.
 
@@ -47,7 +51,7 @@ Read the documentation to accomplish your goal. You must read the relevant page 
 
 ## Handle setup errors
 
-Don’t continue the transfer when `stripe pay` reports missing setup. Explain what’s missing and give the user the corresponding next step. Before explaining how to resolve the error, read the documentation for the missing requirement in the workflow table:
+If `stripe pay` reports missing setup instead of returning a payment link, don’t continue the transfer. Explain what’s missing and give the user the corresponding next step. Before explaining how to resolve the error, read the documentation for the missing requirement in the workflow table:
 
 - If the sender is missing a [Stripe Profile](https://docs.stripe.com/get-started/account/profile.md), tell the user to create one.
 - If the sender is missing an eligible financial account, tell the user to set up Global Payouts with an eligible financial account.
