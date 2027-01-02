@@ -79,7 +79,7 @@
   }
   /* On phones the picture stands beside the text, so that more people fit the screen; a carousel shows one at a time. */
   @media (max-width: 29.99rem) {
-    :global(:is(.author-cards, .featured-author)) .author-card {
+    :global(:is(.author-cards, .highlight-author)) .author-card {
       grid-row: auto;
       border-radius: var(--radius-card-small);
       grid-template-columns: 7rem minmax(0, 1fr);
@@ -87,17 +87,17 @@
       column-gap: var(--space-card);
       padding-block-end: 0;
     }
-    :global(:is(.author-cards, .featured-author)) .author-card img {
+    :global(:is(.author-cards, .highlight-author)) .author-card img {
       grid-row: 1 / -1;
       block-size: 100%;
       min-block-size: 7rem;
       margin: 0;
     }
-    :global(:is(.author-cards, .featured-author)) .author-card :global(.author-card-name) {
+    :global(:is(.author-cards, .highlight-author)) .author-card :global(.author-card-name) {
       grid-area: 2 / 2;
       padding-inline: 0 var(--space-card);
     }
-    :global(:is(.author-cards, .featured-author)) .author-card :global(.author-card-meta) {
+    :global(:is(.author-cards, .highlight-author)) .author-card :global(.author-card-meta) {
       grid-area: 3 / 2;
       padding-inline: 0 var(--space-card);
     }

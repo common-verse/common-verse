@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { editorLocale, label, message } from "@poetry/cms-ui";
+import type { GroupField } from "payload";
 import { Homepage, validLink } from "../globals/Homepage";
 import configPromise from "../payload.config";
 import { Events } from "./Events";
@@ -32,14 +33,17 @@ describe("independent editor UI translations", () => {
       (field) => "name" in field && field.name === "sections",
     );
     if (sections?.type !== "blocks") throw new Error("Missing sections");
-    const poems = sections.blocks.find((block) => block.slug === "poems")!;
-    const mode = poems.fields.find(
-      (field) => "name" in field && field.name === "selectionMode",
+    const { fields } = Homepage.fields.find(
+      (field) => "name" in field && field.name === "feature",
+    ) as GroupField;
+    const kind = fields.find(
+      (field) => "name" in field && field.name === "kind",
     );
-    if (mode?.type !== "select") throw new Error("Missing mode");
-    expect(mode.options).toEqual([
-      { label: label("automatic"), value: "auto" },
-      { label: label("select_manually"), value: "manual" },
+    if (kind?.type !== "select") throw new Error("Missing kind");
+    expect(kind.options).toEqual([
+      { label: label("featured"), value: "featured" },
+      { label: label("highlight"), value: "highlight" },
+      { label: label("project_announcement"), value: "announcement" },
     ]);
     expect(
       sections.blocks.find((block) => block.slug === "introduction")?.labels

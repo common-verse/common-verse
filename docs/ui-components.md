@@ -310,8 +310,12 @@ A picture in a card touches the card's edges; it never has a frame of padding.
 
 A poem card's title stays on one line; a longer one ends in an ellipsis.
 
-On the homepage and below a poem, up to three poems stand in the `.poem-cards` grid,
-and so do up to three authors on the homepage in `.author-cards`.
+`Featured` and `Highlight` render featured lists and highlights, on the homepage and,
+through `RichText`, inside texts. `HeroCard` renders one entry in the homepage hero.
+
+On the homepage and below a poem, up to three poems, authors or articles stand in a grid
+(`.poem-cards`, `.author-cards`, `.article-cards`); events are a list. Inside a text, all
+of them stand in the grid.
 From four on they form a `Carousel`: three in view (two on tablets, one on
 phones), and a piece of the next ones always shows on both sides, at every width. Scrolling, snapping,
 shrinking and fading are CSS; a short script adds a copy of the cards on either side
@@ -319,7 +323,8 @@ so that the row never ends. Below it stands one dot per card, named after the po
 dots of all cards in view have the active colour, the one of the middle card is wider, and a click brings a card to the middle the short way. With a mouse, from tablets up,
 the neighbours are previous and next buttons over the whole height, each with an arrow; pointing at one tints
 the whole button, and the fade stays still. Touch screens swipe. Keyboards and screen readers get the cards in view, then the two buttons, then the dots; cards out of view are skipped. Once the row rests,
-a status line tells screen readers the middle card. The featured events use the same
+a status line tells screen readers the middle card. The featured events and a
+featured list in the homepage hero use the same
 `Carousel` with `single`: one at a time beside the introduction, with dots and swipes and
 without side buttons. Without
 JavaScript the row simply ends; with reduced motion the cards neither shrink nor glide.

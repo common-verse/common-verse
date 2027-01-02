@@ -2,7 +2,8 @@
 import { Fact, Facts } from '$lib/components/ui/facts'
 import { formatEventDate, formatEventTime, isPastEvent } from '$lib/event-date'
 import { locationText } from "../../../lib/location"
-import { richTextHTML } from '../../../lib/rich-text'
+import { loadRichText } from '../../../lib/featured'
+import RichText from '../../../components/RichText.astro'
 import { Heading } from '$lib/components/ui/heading'
 import EditorialImage from '../../../components/EditorialImage.astro'
 import { registrationHref } from '../../../lib/registration'
@@ -42,7 +43,7 @@ const structuredData = {
   url: new URL(localizedPath(locale, `events/${slug}`), import.meta.env.PUBLIC_SITE_URL ?? 'http://localhost:4321').href,
   eventStatus: 'https://schema.org/EventScheduled',
 }
-const html = richTextHTML(event.content, cmsUrl)
+const content = await loadRichText(event.content, locale, secret)
 const registrationUrl = isPastEvent(event.startDate) ? undefined : registrationHref(event.registrationUrl, locale)
 const credit = mediaCredit(eventMedia?.credit)
 const alternateLocales = await getEventLocales(event, secret)
@@ -71,7 +72,7 @@ const localePath = (target: Locale) => recordPath('events', event, target, alter
         </Card.Content>
         {registrationUrl && <Card.Footer><Button class="registration-link" href={registrationUrl}>{m.registration({}, { locale })}</Button></Card.Footer>}
       </Card.Root>
-      {html && <div class="prose rich-text event-prose" set:html={html} />}
+      {content.length > 0 && <div class="prose rich-text event-prose"><RichText parts={content} {locale} /></div>}
     </div>
   </article>
 </BaseLayout>

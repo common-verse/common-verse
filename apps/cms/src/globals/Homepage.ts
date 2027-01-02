@@ -1,7 +1,14 @@
 import { label, message } from "@poetry/cms-ui";
 import { isLocale, localizedPath } from "@poetry/i18n";
-import type { Block, Field, GlobalConfig, TextField } from "payload";
+import type {
+  Block,
+  Field,
+  GlobalConfig,
+  RelationshipField,
+  TextField,
+} from "payload";
 import { authenticated } from "../collections/access";
+import { contentBlocks, featuredField, highlightField } from "./featured";
 
 const text = (
   name: string,
@@ -35,7 +42,13 @@ export const validLink = (
   );
 };
 
-/** Populated draft relationships must not escape through the anonymous homepage API. */
+const hasPseudonym = ({ pseudonym }: Record<string, unknown>) =>
+  typeof pseudonym === "string" && pseudonym.trim() !== "";
+
+/**
+ * The anonymous endpoints of the pages read without access control, so what editors keep
+ * private must go here: drafts, and the name behind a pseudonym.
+ */
 export function publishedContent(value: unknown): unknown {
   if (Array.isArray(value))
     return value.map(publishedContent).filter((entry) => entry !== null);
@@ -43,10 +56,9 @@ export function publishedContent(value: unknown): unknown {
   const record = value as Record<string, unknown>;
   if (record._status === "draft") return null;
   return Object.fromEntries(
-    Object.entries(record).map(([key, entry]) => [
-      key,
-      publishedContent(entry),
-    ]),
+    Object.entries(record)
+      .filter(([key]) => key !== "name" || !hasPseudonym(record))
+      .map(([key, entry]) => [key, publishedContent(entry)]),
   );
 }
 
@@ -59,56 +71,37 @@ const linkFields: Field[] = [
     validate: validLink,
   },
 ];
-const optionalFields: Field[] = [
-  {
-    name: "enabled",
-    type: "checkbox",
-    defaultValue: true,
-    label: label("show_this_section"),
-  },
-  text("heading", label("heading")),
+const heading: Field = {
+  name: "heading",
+  label: label("heading"),
+  type: "text",
+  localized: true,
+  required: true,
+};
+const sectionFields: Field[] = [
+  heading,
   text("description", label("introduction"), "textarea"),
 ];
 
-const selectionMode: Field = {
-  name: "selectionMode",
-  type: "select",
-  label: label("choose_content"),
-  required: true,
-  defaultValue: "auto",
-  options: [
-    { label: label("automatic"), value: "auto" },
-    { label: label("select_manually"), value: "manual" },
-  ],
-};
-
 const blocks: Block[] = [
-  {
-    slug: "featured",
-    labels: { singular: label("featured"), plural: label("featured_sections") },
-    admin: { disableBlockName: true },
-    fields: [
-      ...optionalFields,
-      {
-        name: "item",
-        type: "relationship",
-        label: label("item_to_feature"),
-        relationTo: ["poems", "authors", "events"],
-        required: true,
-        admin: {
-          description: label(
-            "choose_a_poem_author_or_event_workshop_its_content_and_link_come_from_the_original_record",
-          ),
+  ...contentBlocks(sectionFields).map((block) => ({
+    ...block,
+    admin: {
+      ...block.admin,
+      components: {
+        Label: {
+          path: "./components/SectionLabel#SectionLabel",
+          clientProps: { kind: block.slug },
         },
       },
-    ],
-  },
+    },
+  })),
   {
     slug: "introduction",
     labels: { singular: label("mission"), plural: label("mission") },
     admin: { disableBlockName: true },
     fields: [
-      text("heading", label("heading")),
+      heading,
       text("description", label("project_introduction"), "textarea"),
       {
         name: "image",
@@ -120,99 +113,13 @@ const blocks: Block[] = [
     ],
   },
   {
-    slug: "events",
-    labels: { singular: label("events"), plural: label("events_sections") },
-    admin: { disableBlockName: true },
-    fields: [
-      ...optionalFields,
-      {
-        ...selectionMode,
-        admin: {
-          description: label(
-            "automatic_shows_the_four_nearest_upcoming_events_and_workshops_manual_shows_only_your_selection_in_order",
-          ),
-        },
-      },
-      {
-        name: "pinnedEvents",
-        label: label("events"),
-        type: "relationship",
-        relationTo: "events",
-        hasMany: true,
-        maxRows: 4,
-        admin: {
-          condition: (_, data) => data.selectionMode === "manual",
-          description: label(
-            "choose_up_to_four_past_draft_and_untranslated_events_are_omitted_on_the_public_site",
-          ),
-        },
-      },
-    ],
-  },
-  {
-    slug: "poems",
-    labels: { singular: label("poems"), plural: label("poem_sections") },
-    admin: { disableBlockName: true },
-    fields: [
-      ...optionalFields,
-      {
-        ...selectionMode,
-        admin: {
-          description: label(
-            "automatic_shows_the_four_most_recently_created_published_poems",
-          ),
-        },
-      },
-      {
-        name: "poems",
-        label: label("poems"),
-        type: "relationship",
-        relationTo: "poems",
-        hasMany: true,
-        maxRows: 4,
-        admin: {
-          condition: (_, data) => data.selectionMode === "manual",
-          description: label("choose_up_to_four_poems_in_display_order"),
-        },
-      },
-    ],
-  },
-  {
-    slug: "authors",
-    labels: { singular: label("authors"), plural: label("author_sections") },
-    admin: { disableBlockName: true },
-    fields: [
-      ...optionalFields,
-      {
-        ...selectionMode,
-        admin: {
-          description: label(
-            "automatic_shows_the_four_newest_profiles_with_published_poetry",
-          ),
-        },
-      },
-      {
-        name: "authors",
-        label: label("authors"),
-        type: "relationship",
-        relationTo: "authors",
-        hasMany: true,
-        maxRows: 4,
-        admin: {
-          condition: (_, data) => data.selectionMode === "manual",
-          description: label("choose_up_to_four_authors_in_display_order"),
-        },
-      },
-    ],
-  },
-  {
     slug: "participation",
     labels: {
       singular: label("take_part"),
       plural: label("participation_sections"),
     },
     fields: [
-      ...optionalFields,
+      ...sectionFields,
       {
         name: "links",
         label: label("links"),
@@ -242,7 +149,7 @@ const blocks: Block[] = [
       singular: label("newsletter"),
       plural: label("newsletter_sections"),
     },
-    fields: [...optionalFields, ...linkFields],
+    fields: [...sectionFields, ...linkFields],
   },
 ];
 
@@ -266,9 +173,6 @@ export const Homepage: GlobalConfig = {
   label: label("homepage"),
   admin: {
     group: label("pages"),
-    description: label(
-      "choose_the_hero_arrange_the_sections_and_preview_each_language_before_publishing",
-    ),
     preview: (_, { locale, req }) =>
       homepagePreviewUrl(locale, req.i18n.language),
     livePreview: {
@@ -349,30 +253,28 @@ export const Homepage: GlobalConfig = {
           name: "kind",
           label: label("kind"),
           type: "select",
-          defaultValue: "poem",
+          defaultValue: "featured",
           required: true,
           options: [
-            { label: label("poem"), value: "poem" },
-            { label: label("event_or_workshop"), value: "event" },
+            { label: label("featured"), value: "featured" },
+            { label: label("highlight"), value: "highlight" },
             { label: label("project_announcement"), value: "announcement" },
           ],
         },
         text("heading", label("homepage_headline")),
         text("description", label("short_introduction"), "textarea"),
         {
-          name: "poem",
-          label: label("poem"),
-          type: "relationship",
-          relationTo: "poems",
-          admin: { condition: (_, data) => data.kind === "poem" },
+          ...featuredField,
+          admin: {
+            condition: (_, data) => data.kind === "featured",
+          },
         },
         {
-          name: "event",
-          label: label("event"),
-          type: "relationship",
-          relationTo: "events",
-          admin: { condition: (_, data) => data.kind === "event" },
-        },
+          ...highlightField,
+          admin: {
+            condition: (_, data) => data.kind === "highlight",
+          },
+        } as RelationshipField,
         {
           name: "announcement",
           label: label("announcement"),
@@ -401,15 +303,14 @@ export const Homepage: GlobalConfig = {
       maxRows: 10,
       admin: {
         initCollapsed: true,
-        description: label("sections_appear_on_the_page_in_this_order"),
       },
       defaultValue: [
         { blockType: "introduction" },
-        { blockType: "authors", enabled: true, selectionMode: "auto" },
-        { blockType: "poems", enabled: true, selectionMode: "auto" },
-        { blockType: "events", enabled: true, selectionMode: "auto" },
-        { blockType: "participation", enabled: true },
-        { blockType: "newsletter", enabled: true },
+        { blockType: "featured", collection: "authors" },
+        { blockType: "featured", collection: "poems" },
+        { blockType: "featured", collection: "events" },
+        { blockType: "participation" },
+        { blockType: "newsletter" },
       ],
     },
     {
@@ -423,7 +324,6 @@ export const Homepage: GlobalConfig = {
           label: label("meta_description"),
           type: "textarea",
           localized: true,
-          admin: { description: label("meta_description_help") },
         },
         {
           name: "image",

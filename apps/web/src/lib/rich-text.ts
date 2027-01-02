@@ -2,7 +2,7 @@ import { convertLexicalToHTML } from "@payloadcms/richtext-lexical/html";
 import { convertLexicalToPlaintext } from "@payloadcms/richtext-lexical/plaintext";
 import type { FixedPage } from "@poetry/types";
 
-type RichText = FixedPage["content"];
+export type RichText = FixedPage["content"];
 
 const escapeHTML = (value: string) =>
   value.replace(

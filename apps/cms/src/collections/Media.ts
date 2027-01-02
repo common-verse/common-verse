@@ -27,9 +27,6 @@ export const Media: CollectionConfig = {
       localized: true,
       required: true,
       label: label("alternative_text"),
-      admin: {
-        description: label("describe_the_image_for_visitors_who_cannot_see_it"),
-      },
     },
     { name: "credit", type: "text", label: label("photo_artwork_credit") },
   ],

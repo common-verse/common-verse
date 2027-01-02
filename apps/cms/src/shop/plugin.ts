@@ -116,6 +116,7 @@ const ecommerce = ecommercePlugin({
     ordersCollectionOverride: ({ defaultCollection }) => ({
       ...inShop(defaultCollection, {
         useAsTitle: "code",
+        description: undefined,
         defaultColumns: [
           "code",
           "createdAt",

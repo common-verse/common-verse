@@ -13,7 +13,6 @@ export const Events: CollectionConfig = {
     useAsTitle: "title",
     group: label("content"),
     defaultColumns: ["title", "startDate", "_status", "updatedAt"],
-    description: label("events_help"),
     preview: (doc, { locale, req }) =>
       collectionPreviewUrl("events", doc, locale, req.i18n.language),
     livePreview: {
@@ -34,7 +33,6 @@ export const Events: CollectionConfig = {
     {
       name: "title",
       maxLength: 80,
-      admin: { description: label("event_title_limit") },
       label: label("title"),
       type: "text",
       localized: true,
@@ -44,7 +42,6 @@ export const Events: CollectionConfig = {
     {
       name: "description",
       maxLength: 160,
-      admin: { description: label("event_description_limit") },
       label: label("description"),
       type: "text",
       localized: true,

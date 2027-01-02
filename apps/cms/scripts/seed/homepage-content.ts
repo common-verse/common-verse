@@ -4,7 +4,7 @@ import type { Homepage } from "../../src/payload-types";
 export const homepageContent = {
   de: {
     feature: {
-      kind: "poem",
+      kind: "highlight",
       heading: "Viele Sprachen. Ein Ort, gehört zu werden.",
       description:
         "Gedichte tragen Geschichten über Grenzen. Manche sind leise, manche wütend, manche voller Hoffnung. Hier kannst du sie in Ruhe lesen, die Menschen dahinter kennenlernen, zu einer Lesung kommen oder in einem Workshop selbst schreiben.",
@@ -21,23 +21,20 @@ export const homepageContent = {
       },
       {
         id: "homepage-authors",
-        blockType: "authors",
-        selectionMode: "manual",
-        enabled: true,
+        blockType: "featured",
+        collection: "authors",
         heading: "Die Menschen hinter den Worten",
       },
       {
         id: "homepage-poems",
-        blockType: "poems",
-        enabled: true,
-        selectionMode: "auto",
+        blockType: "featured",
+        collection: "poems",
         heading: "Gedichte entdecken",
       },
       {
         id: "homepage-events",
-        blockType: "events",
-        selectionMode: "auto",
-        enabled: true,
+        blockType: "featured",
+        collection: "events",
         heading: "Schreib mit. Hör zu.",
         description:
           "Komm zu einem Schreibworkshop oder erlebe unsere Poet*innen bei einer öffentlichen Lesung.",
@@ -45,7 +42,6 @@ export const homepageContent = {
       {
         id: "homepage-participation",
         blockType: "participation",
-        enabled: true,
         heading: "Hier ist Platz für dich.",
         links: [
           {
@@ -71,7 +67,6 @@ export const homepageContent = {
       {
         id: "homepage-newsletter",
         blockType: "newsletter",
-        enabled: true,
         heading: "Ein bisschen Poesie im Postfach.",
         description:
           "Unser Newsletter informiert dich über neue Gedichte, Lesungen und Workshops.",
@@ -82,7 +77,7 @@ export const homepageContent = {
   },
   uk: {
     feature: {
-      kind: "poem",
+      kind: "highlight",
       heading: "Багато мов. Місце, де тебе почують.",
       description:
         "Вірші несуть історії крізь кордони. Одні тихі, інші сердиті, ще інші сповнені надії. Тут їх можна спокійно читати, знайомитися з людьми, які їх написали, прийти на читання або самим писати в майстерні.",
@@ -99,23 +94,20 @@ export const homepageContent = {
       },
       {
         id: "homepage-authors",
-        blockType: "authors",
-        selectionMode: "manual",
-        enabled: true,
+        blockType: "featured",
+        collection: "authors",
         heading: "Люди за словами",
       },
       {
         id: "homepage-poems",
-        blockType: "poems",
-        enabled: true,
-        selectionMode: "auto",
+        blockType: "featured",
+        collection: "poems",
         heading: "Час для поезії",
       },
       {
         id: "homepage-events",
-        blockType: "events",
-        selectionMode: "auto",
-        enabled: true,
+        blockType: "featured",
+        collection: "events",
         heading: "Приходьте писати. Приходьте слухати.",
         description:
           "Долучайтеся до майстерні письма або слухайте наших поетів на відкритих читаннях.",
@@ -123,7 +115,6 @@ export const homepageContent = {
       {
         id: "homepage-participation",
         blockType: "participation",
-        enabled: true,
         heading: "Тут є місце для вас.",
         links: [
           {
@@ -148,7 +139,6 @@ export const homepageContent = {
       {
         id: "homepage-newsletter",
         blockType: "newsletter",
-        enabled: true,
         heading: "Трохи поезії у вашій пошті.",
         description:
           "Дізнавайтеся про нові вірші, читання та майстерні з нашої розсилки.",
@@ -159,7 +149,7 @@ export const homepageContent = {
   },
   ku: {
     feature: {
-      kind: "poem",
+      kind: "highlight",
       heading: "Gelek ziman. Cihek ji bo dengê te.",
       description:
         "Helbest çîrokan ji sînoran derbas dikin. Hin ji wan bêdeng in, hin bi hêrs in, hin tijî hêvî ne. Li vir tu dikarî wan bi aramî bixwînî, mirovên li pişt wan nas bikî, werî xwendinekê an jî di atolyeyekê de bi xwe binivîsî.",
@@ -176,23 +166,20 @@ export const homepageContent = {
       },
       {
         id: "homepage-authors",
-        blockType: "authors",
-        selectionMode: "manual",
-        enabled: true,
+        blockType: "featured",
+        collection: "authors",
         heading: "Mirovên li pişt peyvan",
       },
       {
         id: "homepage-poems",
-        blockType: "poems",
-        enabled: true,
-        selectionMode: "auto",
+        blockType: "featured",
+        collection: "poems",
         heading: "Demek ji bo helbestê",
       },
       {
         id: "homepage-events",
-        blockType: "events",
-        selectionMode: "auto",
-        enabled: true,
+        blockType: "featured",
+        collection: "events",
         heading: "Were binivîse. Were guhdarî bike.",
         description:
           "Beşdarî atolyeya nivîsandinê bibe an di xwendineke vekirî de li helbestvanên me guhdarî bike.",
@@ -200,7 +187,6 @@ export const homepageContent = {
       {
         id: "homepage-participation",
         blockType: "participation",
-        enabled: true,
         heading: "Li vir ji bo te cih heye.",
         links: [
           {
@@ -225,7 +211,6 @@ export const homepageContent = {
       {
         id: "homepage-newsletter",
         blockType: "newsletter",
-        enabled: true,
         heading: "Hinek helbest di posta te de.",
         description:
           "Bi nameya me ji helbest, xwendin û atolyeyên nû haydar bibe.",
@@ -236,7 +221,7 @@ export const homepageContent = {
   },
   en: {
     feature: {
-      kind: "poem",
+      kind: "highlight",
       heading: "Many languages. A place to be heard.",
       description:
         "Poems carry stories across borders. Some are quiet, some are angry, some are full of hope. Here you can take your time reading them, get to know the people behind them, come to a reading or write your own in a workshop.",
@@ -253,23 +238,20 @@ export const homepageContent = {
       },
       {
         id: "homepage-authors",
-        blockType: "authors",
-        selectionMode: "manual",
-        enabled: true,
+        blockType: "featured",
+        collection: "authors",
         heading: "The people behind the words",
       },
       {
         id: "homepage-poems",
-        blockType: "poems",
-        enabled: true,
-        selectionMode: "auto",
+        blockType: "featured",
+        collection: "poems",
         heading: "Poems to spend time with",
       },
       {
         id: "homepage-events",
-        blockType: "events",
-        selectionMode: "auto",
-        enabled: true,
+        blockType: "featured",
+        collection: "events",
         heading: "Poetry events",
         description:
           "Join a writing workshop or hear our authors at a public reading.",
@@ -277,7 +259,6 @@ export const homepageContent = {
       {
         id: "homepage-participation",
         blockType: "participation",
-        enabled: true,
         heading: "There is a place for you here.",
         links: [
           {
@@ -303,7 +284,6 @@ export const homepageContent = {
       {
         id: "homepage-newsletter",
         blockType: "newsletter",
-        enabled: true,
         heading: "A little poetry in your inbox.",
         description:
           "Hear about new poems, readings, and events in our newsletter.",
@@ -314,7 +294,7 @@ export const homepageContent = {
   },
   fa: {
     feature: {
-      kind: "poem",
+      kind: "highlight",
       heading: "زبان‌های بسیار. جایی برای شنیده‌شدن.",
       description:
         "شعرها داستان‌ها را از مرزها عبور می‌دهند. بعضی آرام‌اند، بعضی خشمگین و بعضی سرشار از امید. اینجا می‌توانید آن‌ها را با آرامش بخوانید، با آدم‌های پشت آن‌ها آشنا شوید، به یک شعرخوانی بیایید یا در یک کارگاه خودتان بنویسید.",
@@ -331,23 +311,20 @@ export const homepageContent = {
       },
       {
         id: "homepage-authors",
-        blockType: "authors",
-        selectionMode: "manual",
-        enabled: true,
+        blockType: "featured",
+        collection: "authors",
         heading: "آدم‌های پشت واژه‌ها",
       },
       {
         id: "homepage-poems",
-        blockType: "poems",
-        enabled: true,
-        selectionMode: "auto",
+        blockType: "featured",
+        collection: "poems",
         heading: "زمانی برای شعر",
       },
       {
         id: "homepage-events",
-        blockType: "events",
-        selectionMode: "auto",
-        enabled: true,
+        blockType: "featured",
+        collection: "events",
         heading: "بیایید بنویسید. بیایید بشنوید.",
         description:
           "به یک کارگاه نوشتن بپیوندید یا در شعرخوانی عمومی به شاعران ما گوش دهید.",
@@ -355,7 +332,6 @@ export const homepageContent = {
       {
         id: "homepage-participation",
         blockType: "participation",
-        enabled: true,
         heading: "اینجا برای شما جا هست.",
         links: [
           {
@@ -381,7 +357,6 @@ export const homepageContent = {
       {
         id: "homepage-newsletter",
         blockType: "newsletter",
-        enabled: true,
         heading: "کمی شعر در صندوق پستی شما.",
         description:
           "از شعرها، شعرخوانی‌ها و کارگاه‌های تازه در خبرنامهٔ ما باخبر شوید.",
@@ -392,7 +367,7 @@ export const homepageContent = {
   },
   ar: {
     feature: {
-      kind: "poem",
+      kind: "highlight",
       heading: "لغات كثيرة. ومكان لنُسمَع.",
       description:
         "تحمل القصائد الحكايات عبر الحدود. بعضها هادئ، وبعضها غاضب، وبعضها مليء بالأمل. هنا يمكنك أن تقرأها على مهل، وأن تتعرّف إلى الأشخاص الذين يقفون وراءها، وأن تحضر أمسية قراءة أو تكتب بنفسك في ورشة.",
@@ -409,30 +384,26 @@ export const homepageContent = {
       },
       {
         id: "homepage-authors",
-        blockType: "authors",
-        selectionMode: "manual",
-        enabled: true,
+        blockType: "featured",
+        collection: "authors",
         heading: "الأشخاص وراء الكلمات",
       },
       {
         id: "homepage-poems",
-        blockType: "poems",
-        enabled: true,
-        selectionMode: "auto",
+        blockType: "featured",
+        collection: "poems",
         heading: "قصائد نقرأها معًا",
       },
       {
         id: "homepage-events",
-        blockType: "events",
-        selectionMode: "auto",
-        enabled: true,
+        blockType: "featured",
+        collection: "events",
         heading: "تعال لتكتب. تعال لتستمع.",
         description: "شارك في ورشة كتابة أو استمع إلى شعرائنا في قراءة عامة.",
       },
       {
         id: "homepage-participation",
         blockType: "participation",
-        enabled: true,
         heading: "لك مكان هنا.",
         links: [
           {
@@ -457,7 +428,6 @@ export const homepageContent = {
       {
         id: "homepage-newsletter",
         blockType: "newsletter",
-        enabled: true,
         heading: "قليل من الشعر في بريدك.",
         description:
           "تعرّف إلى القصائد والقراءات والورش الجديدة عبر نشرتنا البريدية.",

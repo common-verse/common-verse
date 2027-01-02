@@ -1,7 +1,8 @@
 ---
 import { Heading } from '$lib/components/ui/heading'
 import { invalidPreview, previewSecret } from '../../lib/preview'
-import { convertLexicalToHTML } from '@payloadcms/richtext-lexical/html'
+import { loadRichText } from '../../lib/featured'
+import RichText from '../../components/RichText.astro'
 import { convertLexicalToPlaintext } from '@payloadcms/richtext-lexical/plaintext'
 import { fixedPageKeys, getLocaleMetadata, isLocale, locales } from '@poetry/i18n'
 import { getFixedPage } from '../../lib/cms'
@@ -24,12 +25,12 @@ const translations = preview ? [] : await Promise.all(locales.map(async (languag
 }))
 const alternateLocales = translations.filter(({ document }) => document !== null).map(({ language }) => language)
 const description = document.description || (document.content ? convertLexicalToPlaintext({ data: document.content }).slice(0, 160) : undefined)
-const html = document.content ? convertLexicalToHTML({ data: document.content, disableContainer: true }) : ''
+const content = await loadRichText(document.content, document.contentLocale, secret)
 ---
 
 <BaseLayout {locale} title={`${title} · ${m.site_title({}, { locale })}`} {description} canonicalPath={page} {preview} {alternateLocales}>
   <article lang={document.contentLocale} dir={getLocaleMetadata(document.contentLocale).direction}>
     <Heading level={1} variant="display" class="page-title">{title}</Heading>
-    <div class="prose rich-text" set:html={html} />
+    <div class="prose rich-text"><RichText parts={content} locale={document.contentLocale} /></div>
   </article>
 </BaseLayout>

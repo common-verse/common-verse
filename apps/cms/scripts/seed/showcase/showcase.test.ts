@@ -4,7 +4,7 @@ import { expect, it } from "vitest";
 import { articles } from "./articles";
 import { authorEntries, authors, cities } from "./authors";
 import { events } from "./events";
-import { eventsPage, homepage, overviewPages } from "./pages";
+import { eventsPage, featured, homepage, overviewPages } from "./pages";
 import { pictures } from "./pictures";
 import { poems } from "./poems";
 import { articleContent, eventContent, reference } from "./rich-text";
@@ -91,13 +91,12 @@ it("refers only to records that exist, by the pseudonym where there is one", () 
   for (const locale of locales) {
     for (const event of events) eventContent(event, locale);
     for (const article of articles)
-      articleContent(article.content[locale], locale);
-    for (const slug of [homepage.poem, ...homepage.poems])
+      articleContent(article.content[locale], locale, () => 1);
+    for (const slug of [homepage.highlight, ...featured.poems])
       expect(
         poems.find((poem) => poem.slugEn === slug)?.versions[locale],
       ).toBeDefined();
-    for (const slug of [eventsPage.featured, ...eventsPage.additional])
-      reference("events", slug, locale);
+    for (const slug of featured.events) reference("events", slug, locale);
   }
   expect(reference("authors", "nachtzug", "ar").label).toBe("Nachtzug");
   expect(reference("poems", "keys", "de")).toEqual({
@@ -110,7 +109,7 @@ it("refers only to records that exist, by the pseudonym where there is one", () 
     locales.map((locale) => [
       events.map((event) => eventContent(event, locale)),
       articles.map((article) =>
-        articleContent(article.content[locale], locale),
+        articleContent(article.content[locale], locale, () => 1),
       ),
     ]),
     authorEntries.map(([, author]) => author.biography),

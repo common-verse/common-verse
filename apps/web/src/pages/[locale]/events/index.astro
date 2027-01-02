@@ -19,7 +19,7 @@ const [events, overview] = await Promise.all([getEvents(locale), loadOverview('e
 if (!overview) return invalidPreview()
 const { page, preview, introduction } = overview
 const now = new Date()
-const { features, upcoming, past } = eventProgramme(events, [page?.featuredEvent, ...(page?.additionalFeaturedEvents ?? [])], now)
+const { features, upcoming, past } = eventProgramme(events, page?.featured, now)
 const title = overview.heading ?? m.nav_events({}, { locale })
 const cmsUrl = import.meta.env.PUBLIC_CMS_URL ?? 'http://localhost:3001'
 ---
@@ -32,7 +32,7 @@ const cmsUrl = import.meta.env.PUBLIC_CMS_URL ?? 'http://localhost:3001'
       {upcoming.map((event) => <li><EventRow {event} {locale} {now} /></li>)}
     </ul>
   </section>}
-  {features.length === 0 && <section class="events-empty">
+  {features.length + upcoming.length === 0 && <section class="events-empty">
     <Heading level={2}>{m.events_upcoming({}, { locale })}</Heading>
     <Text>{m.events_no_upcoming({}, { locale })}</Text>
     <Link href={localizedPath(locale, 'contact')}>{m.home_contact({}, { locale })}</Link>

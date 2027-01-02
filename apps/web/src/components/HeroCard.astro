@@ -1,0 +1,50 @@
+---
+import { getLocaleMetadata, localizedPath, recordPath, type Locale } from '@poetry/i18n'
+import { Fact, Facts } from '$lib/components/ui/facts'
+import { Heading } from '$lib/components/ui/heading'
+import { Link } from '$lib/components/ui/link'
+import EventFacts from '$lib/components/sections/EventFacts.svelte'
+import { formatEventDate } from '$lib/event-date'
+import { languageName } from '../lib/poems'
+import type { Shown } from '../lib/featured'
+import EditorialImage from './EditorialImage.astro'
+import * as m from '../paraglide/messages.js'
+/** The large card of one entry in the homepage hero. */
+interface Props { shown: Shown; index: number; locale: Locale }
+const { shown, index, locale } = Astro.props
+const o = { locale }
+const eager = index === 0
+const poem = shown.collection === 'poems' ? shown.entries[index] : undefined
+const author = shown.collection === 'authors' ? shown.entries[index] : undefined
+const event = shown.collection === 'events' ? shown.entries[index] : undefined
+const article = shown.collection === 'articles' ? shown.entries[index] : undefined
+---
+{poem && <article class="featured-poem hover-grow" aria-label={m.home_featured_poem({}, o)}>
+  <div lang={poem.language} dir={getLocaleMetadata(poem.language).direction}>
+    <Heading level={2}><Link variant="heading" href={poem.href}>{poem.title}</Link></Heading>
+    <blockquote>{poem.lines.join('\n')}</blockquote>
+  </div>
+  {(poem.author || poem.language !== locale) && <Facts row>
+    {poem.author && <Fact kind="person"><bdi lang={poem.author.lang}>{poem.author.name}</bdi></Fact>}
+    {poem.language !== locale && <Fact kind="original">{languageName(poem.language, locale)}<span class="sr-only">&nbsp;{m.poem_not_available({}, o)}</span></Fact>}
+  </Facts>}
+</article>}
+{author && <article class="featured-card featured-person hover-grow">
+  <!-- Decorative: the name follows. -->
+  <img src={author.picture} alt="" width="400" height="400" loading={eager ? 'eager' : 'lazy'} decoding="async" />
+  <Heading level={2}><Link variant="heading" href={author.href}><bdi lang={author.lang}>{author.name}</bdi></Link></Heading>
+  <Facts row>
+    <Fact kind="place"><bdi>{author.place}</bdi></Fact>
+    {author.languages && <Fact kind="languages">{author.languages}</Fact>}
+  </Facts>
+</article>}
+{event && <article class="featured-card hover-grow">
+  <EditorialImage image={event.image} {locale} {eager} />
+  <Heading level={2}><Link variant="heading" href={localizedPath(locale, recordPath('events', event, locale))}>{event.title}</Link></Heading>
+  <EventFacts {event} {locale} row />
+</article>}
+{article && <article class="featured-card hover-grow">
+  <EditorialImage image={article.image} {locale} {eager} />
+  <Heading level={2}><Link variant="heading" href={localizedPath(locale, `articles/${article.slug}`)}>{article.title}</Link></Heading>
+  {article.publishedAt && <Facts row><Fact kind="date"><time datetime={article.publishedAt}>{formatEventDate(article.publishedAt, locale)}</time></Fact></Facts>}
+</article>}

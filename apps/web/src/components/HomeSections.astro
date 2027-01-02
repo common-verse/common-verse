@@ -3,46 +3,38 @@ import { ChevronRight } from 'lucide-svelte'
 import { Button } from '$lib/components/ui/button'
 import { Heading } from '$lib/components/ui/heading'
 import { Link } from '$lib/components/ui/link'
-import { Section, AuthorCard, PoemCard, EventItem } from '$lib/components/sections'
+import { Section } from '$lib/components/sections'
 import { localizedPath, type Locale } from '@poetry/i18n'
-import type { Author, HomepageSection, Poem, Event } from '@poetry/types'
-import type { AuthorCardData } from '../lib/cms'
-import type { PoemTeaser } from '../lib/poems'
-import { featuresPastEvent, mediaObject, safeHref, upcomingEvents, sectionItems, featuredItem } from '../lib/homepage'
+import type { HomepageSection } from '@poetry/types'
+import type { Shown } from '../lib/featured'
+import { mediaObject, safeHref } from '../lib/homepage'
 import EditorialImage from './EditorialImage.astro'
-import FeaturedContent from './FeaturedContent.astro'
-import Carousel from './Carousel.astro'
+import Featured from './Featured.astro'
+import Highlight from './Highlight.astro'
 import * as m from '../paraglide/messages.js'
 interface Props {
-  sections: HomepageSection[]
-  recentAuthors: Author[]
-  recentPoems: Poem[]
-  events: Event[]
-  /** Resolved cards by record ID; records without one are not shown. */
-  teasers: Map<number, PoemTeaser>
-  cards: Map<number, AuthorCardData>
+  /** The sections of the page in order; a featured list or highlight comes with what it shows. */
+  sections: { section: HomepageSection; shown?: Shown | null }[]
   locale: Locale
-  preview?: boolean
 }
-const { sections, recentAuthors, recentPoems, events, teasers, cards, locale, preview = false } = Astro.props
+const { sections, locale } = Astro.props
 const o = { locale }
-// Neighbours differ in colour, also where the end of the row meets its beginning.
-const avatarTone = (index: number, count: number) => `avatar-tone-${index && index === count - 1 && count % 3 === 1 ? 2 : (index % 3) + 1}`
+const all = {
+  poems: m.poems_all({}, o),
+  authors: m.authors_all({}, o),
+  events: m.home_all_events({}, o),
+  articles: m.articles_all({}, o),
+}
 ---
-{sections.filter((section) => section.blockType === 'introduction' || (section.enabled !== false && !featuresPastEvent(section))).map((section, index) => {
-  const id = section.blockType === 'events' ? (sections.findIndex((entry) => entry.blockType === 'events' && entry.enabled !== false) === sections.indexOf(section) ? 'upcoming' : `upcoming-${index}`) : `home-${section.blockType}-${index}`
+{sections.map(({ section, shown }, index) => {
+  const featured = section.blockType === 'featured' ? shown : null
+  const highlight = section.blockType === 'highlight' ? shown : null
+  const kind = featured?.collection ?? section.blockType
+  const id = `home-${kind}-${index}`
   const headingId = `${id}-heading`
-  const selectedAuthors = sectionItems(recentAuthors, section.authors, section.selectionMode, preview).flatMap((author) => cards.get(author.id) ?? [])
-  const selectedPoems = sectionItems(recentPoems, section.poems, section.selectionMode, preview).flatMap((poem) => teasers.get(poem.id) ?? [])
-  const upcoming = upcomingEvents(events, section.pinnedEvents, section.selectionMode, new Date(), preview)
   // The section shows the picture of the next event that has one.
-  const eventImage = section.blockType === 'events' ? upcoming.find((event) => mediaObject(event.image))?.image : null
+  const eventImage = featured?.collection === 'events' ? featured.entries.find((event) => mediaObject(event.image))?.image : null
   const links = (section.links ?? []).filter((link) => link.title && safeHref(link.url, locale))
-  // The way to the overview, only next to a section that shows some entries.
-  const more = section.blockType === 'authors' && selectedAuthors.length ? { path: 'authors', label: m.authors_all({}, o) }
-    : section.blockType === 'poems' && selectedPoems.length ? { path: 'poems', label: m.poems_all({}, o) }
-    : section.blockType === 'events' && upcoming.length ? { path: 'events', label: m.home_all_events({}, o) }
-    : null
   return <>
     {(section.blockType === 'introduction' || section.blockType === 'newsletter') ? <section id={id} class:list={['home-section', `section-${section.blockType}`]} aria-labelledby={section.heading ? headingId : undefined}>
       {!section.heading && <p class="content-unavailable" role="status">{m.home_translation_missing({}, o)}</p>}
@@ -53,13 +45,11 @@ const avatarTone = (index: number, count: number) => `avatar-tone-${index && ind
         {section.blockType === 'introduction' && <EditorialImage image={section.image} {locale} />}
         {section.blockType === 'newsletter' && section.linkLabel && safeHref(section.linkUrl, locale) && <Button size="cta" href={safeHref(section.linkUrl, locale)}>{section.linkLabel}</Button>}
       </div>}
-    </section> : <Section {id} kind={section.blockType} heading={section.heading} description={section.description} missingMessage={m.home_translation_missing({}, o)}>
-      <Fragment slot="headerAction">{more && <Link variant="standalone" class="heading-action" href={localizedPath(locale, more.path)}>{more.label}<ChevronRight class="flip-rtl" aria-hidden="true" /></Link>}</Fragment>
-      {section.blockType === 'featured' && (featuredItem(section, preview) ? <FeaturedContent {section} {teasers} {cards} {locale} {preview} /> : <p class="empty-message">{m.home_translation_missing({}, o)}</p>)}
-      {section.blockType === 'authors' && (selectedAuthors.length > 3 ? <Carousel names={selectedAuthors} previous={m.authors_previous({}, o)} next={m.authors_next({}, o)} labelledby={headingId}>{selectedAuthors.map((card, index) => <li class={avatarTone(index, selectedAuthors.length)}><AuthorCard {...card} {locale} level={3} /></li>)}</Carousel> : selectedAuthors.length ? <ul class="author-cards">{selectedAuthors.map((card) => <li><AuthorCard {...card} {locale} level={3} /></li>)}</ul> : <p class="empty-message">{m.home_no_authors({}, o)}</p>)}
-      {section.blockType === 'poems' && (selectedPoems.length > 3 ? <Carousel names={selectedPoems.map(({ title, language }) => ({ name: title, lang: language }))} previous={m.poems_previous({}, o)} next={m.poems_next({}, o)} labelledby={headingId}>{selectedPoems.map((poem) => <li><PoemCard {poem} {locale} level={3} /></li>)}</Carousel> : selectedPoems.length ? <ul class="poem-cards">{selectedPoems.map((poem) => <li><PoemCard {poem} {locale} level={3} /></li>)}</ul> : <p class="empty-message">{m.home_no_poems({}, o)}</p>)}
+    </section> : <Section {id} {kind} heading={section.heading} description={section.description} missingMessage={m.home_translation_missing({}, o)}>
+      <Fragment slot="headerAction">{featured && <Link variant="standalone" class="heading-action" href={localizedPath(locale, featured.collection)}>{all[featured.collection]}<ChevronRight class="flip-rtl" aria-hidden="true" /></Link>}</Fragment>
       <Fragment slot="media">{eventImage && <EditorialImage image={eventImage} {locale} />}</Fragment>
-      {section.blockType === 'events' && (upcoming.length ? <ul class="event-list">{upcoming.map((event) => <li><EventItem {event} {locale} /></li>)}</ul> : <p class="empty-message">{m.home_no_events({}, o)}</p>)}
+      {featured && <Featured shown={featured} {locale} labelledby={headingId} />}
+      {highlight && <Highlight shown={highlight} {locale} />}
       {section.blockType === 'participation' && <ul class="participation-grid">{links.map((link) => <li class="hover-grow"><Heading level={3}><Link variant="heading" href={safeHref(link.url, locale)!}>{link.title}</Link></Heading>{link.description && <p>{link.description}</p>}</li>)}</ul>}
     </Section>}
   </>

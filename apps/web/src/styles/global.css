@@ -537,19 +537,20 @@ html:has(.page-banners > :not([hidden])) {
 .rich-text {
   white-space: normal;
 }
-.rich-text :is(p, h2, h3, ul, ol) {
+/* The cards of lists and highlights in a text keep their own look. */
+.rich-text :is(p, h2, h3, ul, ol):where(:not(.rich-text-entries *)) {
   margin-block: var(--space-md);
 }
-.rich-text :is(ul, ol) {
+.rich-text :is(ul, ol):where(:not(.rich-text-entries *)) {
   padding-inline-start: var(--space-lg);
 }
-.rich-text ul {
+.rich-text ul:where(:not(.rich-text-entries *)) {
   list-style: disc;
 }
-.rich-text ol {
+.rich-text ol:where(:not(.rich-text-entries *)) {
   list-style: decimal;
 }
-.rich-text a {
+.rich-text a:where(:not(.rich-text-entries *)) {
   text-decoration: underline;
 }
 .rich-text .rich-text-image {
@@ -573,6 +574,16 @@ html:has(.page-banners > :not([hidden])) {
   padding-inline-start: var(--space-md);
   border-inline-start: 3px solid var(--color-soft);
   font-style: italic;
+}
+.rich-text-entries {
+  margin-block: var(--space-lg);
+  font-family: var(--font-sans);
+  font-size: var(--font-size-base);
+  line-height: var(--leading-text);
+}
+/* As many columns as the text has room for. */
+.rich-text-entries :is(.poem-cards, .author-cards, .article-cards) {
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 14rem), 1fr));
 }
 .rich-text hr {
   margin-block: var(--space-lg);
@@ -630,7 +641,7 @@ main.homepage {
 .home-feature-intro,
 .featured-poem,
 .featured-poem > div,
-.featured-event {
+.featured-card {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
   align-content: start;
@@ -650,7 +661,7 @@ main.homepage {
 }
 /* The featured poem, event or announcement stands out on a quiet grey. */
 .featured-poem,
-.featured-event {
+.featured-card {
   --secondary: var(--card);
   background: var(--featured);
   color: var(--foreground);
@@ -668,13 +679,22 @@ main.homepage {
   font-family: var(--font-serif);
   white-space: pre-wrap;
 }
-.featured-event {
+.featured-card {
   padding: var(--space-panel);
   border-radius: var(--radius-card);
 }
-.featured-event h2 {
+.featured-card h2 {
   font-size: var(--font-size-xl);
   line-height: var(--leading-heading);
+}
+.featured-person img {
+  display: block;
+  inline-size: 100%;
+  block-size: auto;
+  aspect-ratio: 1;
+  object-fit: cover;
+  background: var(--avatar-background);
+  border-radius: var(--radius-card);
 }
 .home-section {
   margin-block-start: var(--space-section);
@@ -823,19 +843,19 @@ main.homepage {
   }
 }
 /* On phones a tinted box runs from edge to edge and its content shares one
-   edge with the text around it. The colour is painted outside the box, so nothing scrolls.
+   edge with the text around it; a carousel keeps its cards. The colour is painted outside the box, so nothing scrolls.
    `[class]` lets this win over the styles of the single pages. */
 @media (max-width: 47.99rem) {
   main
     :is(
       .featured-poem,
-      .featured-event,
+      .featured-card,
       .section-introduction,
       .section-newsletter,
       .poem-author,
       .author-no-poems,
       .empty-state
-    )[class] {
+    )[class]:not(.carousel *) {
     --box: var(--featured);
     padding-inline: 0;
     border-radius: 0;
@@ -1038,7 +1058,7 @@ main.homepage {
   }
 }
 
-.featured-event,
+.featured-card,
 .section-introduction,
 .participation-grid > li {
   box-shadow: var(--shadow-card);
@@ -1046,16 +1066,22 @@ main.homepage {
 .section-newsletter {
   box-shadow: var(--shadow-raised);
 }
-.featured-layout {
+.highlight {
   display: grid;
   align-items: start;
   gap: var(--space-md);
 }
+.highlight h3 {
+  margin-block-start: 0;
+}
+.highlight .facts + .section-prose {
+  margin-block-start: var(--space-sm);
+}
 @media (min-width: 48rem) {
-  .featured-layout:has(> figure) {
+  .highlight:has(> figure) {
     grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
   }
-  .featured-author {
+  .highlight-author {
     grid-template-columns: minmax(0, 16rem) minmax(0, 1fr);
   }
 }
@@ -1241,6 +1267,28 @@ html[data-cart-transition] .book-card {
 @media (min-width: 62rem) {
   .poem-cards {
     grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+/* Pictures, titles, texts and dates of one row stand on the same lines. */
+.article-cards {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 0 var(--space-sm);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.article-cards > li {
+  display: grid;
+  grid-row: span 4;
+  grid-template-rows: subgrid;
+  row-gap: 0;
+  min-inline-size: 0;
+  padding-block-end: var(--space-sm);
+}
+@media (min-width: 40rem) {
+  .article-cards {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 }
 .pagination ul {

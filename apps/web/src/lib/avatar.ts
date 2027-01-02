@@ -84,3 +84,7 @@ export const avatarSvg = (look: AvatarLook, id: number, masked = false) =>
     glassesProbability: masked || id % 4 === 0 ? 100 : 0,
     ...(masked ? { glassesVariant: "mask" } : {}),
   }).toString();
+
+/** Neighbours in a carousel differ in colour, also where the end of the row meets its beginning. */
+export const avatarTone = (index: number, count: number) =>
+  `avatar-tone-${index && index === count - 1 && count % 3 === 1 ? 2 : (index % 3) + 1}`;

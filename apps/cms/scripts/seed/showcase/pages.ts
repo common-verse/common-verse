@@ -2,10 +2,14 @@ import type { AuthorKey } from "./authors";
 import type { PictureName } from "./pictures";
 import { text, type Texts } from "./text";
 
-/** What the overview pages and the homepage show first; poems and events by English slug. */
+/** Poems and events by English slug. */
 export const homepage = {
-  poem: "kitchen-table",
+  highlight: "kitchen-table",
   introduction: "table-after" satisfies PictureName as PictureName,
+};
+
+/** The featured lists; nothing is chosen for articles. */
+export const featured = {
   authors: [
     "berivan-aydar",
     "karim-nassar",
@@ -14,6 +18,12 @@ export const homepage = {
   ] satisfies AuthorKey[] as AuthorKey[],
   // In all six languages.
   poems: ["pomegranate", "autocorrect", "wheat", "fog-landungsbruecken"],
+  events: [
+    "winter-reading-at-the-kitchen-table",
+    "writing-at-the-long-table",
+    "saz-cello-and-poems",
+    "newroz-walk",
+  ],
 };
 
 /** Heading, introduction and picture of the overviews other than the events page. */
@@ -102,11 +112,4 @@ export const eventsPage = {
     "Читання, письменницькі майстерні та відкриті сцени. Відкрийте нові голоси й історії різними мовами.",
     "Xwendin, atolyeyên nivîsînê û sekeyên vekirî. Deng û çîrokên nû bi gelek zimanan nas bikin.",
   ),
-  featured: "winter-reading-at-the-kitchen-table",
-  additional: [
-    "writing-at-the-long-table",
-    "saz-cello-and-poems",
-    "newroz-walk",
-    "open-stage-in-the-courtyard",
-  ],
 };

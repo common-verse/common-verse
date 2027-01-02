@@ -105,3 +105,27 @@ input[autocomplete="one-time-code"]:has(+ [role="group"]) {
   border: 0;
   outline: none;
 }
+
+/* A full featured list looks read-only and takes no text; its entries still move and go, one by one or all at once. */
+.featured-list:has(.rs__multi-value:nth-child(4)) {
+  .rs__control {
+    background: var(--theme-elevation-100);
+    border-color: var(--theme-elevation-150);
+    box-shadow: none;
+    pointer-events: none;
+  }
+
+  .rs__multi-value,
+  .clear-indicator {
+    pointer-events: auto;
+  }
+
+  .dropdown-indicator {
+    opacity: 0.3;
+  }
+
+  .rs__input-container,
+  .rs__menu {
+    display: none;
+  }
+}

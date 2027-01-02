@@ -87,7 +87,7 @@ describe("automatic homepage queries", () => {
     const poems = new URL(fetch.mock.calls[0][0]);
     expect(poems.searchParams.get("sort")).toBe("-createdAt");
     expect(poems.searchParams.get("where[_status][equals]")).toBe("published");
-    expect(poems.searchParams.get("limit")).toBe("4");
+    expect(poems.searchParams.get("limit")).toBe("8");
     expect(poems.searchParams.get("fallback-locale")).toBe("none");
     await getUpcomingEvents("ar");
     const events = new URL(fetch.mock.calls[1][0]);

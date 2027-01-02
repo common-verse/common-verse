@@ -9,13 +9,12 @@ export const ShopSettings: GlobalConfig = {
   admin: { group: label("shop") },
   access: { read: () => true, update: authenticated },
   fields: [
-    euroField("shippingRate", "shipping_rate", "shipping_rate_help"),
+    euroField("shippingRate", "shipping_rate"),
     {
       name: "priceNote",
       label: label("price_note"),
       type: "text",
       localized: true,
-      admin: { description: label("price_note_help") },
     },
   ],
 };

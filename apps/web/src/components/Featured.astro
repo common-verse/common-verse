@@ -1,0 +1,24 @@
+---
+import type { Locale } from '@poetry/i18n'
+import { ArticleCard, AuthorCard, EventItem, PoemCard } from '$lib/components/sections'
+import { avatarTone } from '../lib/avatar'
+import { cmsUrl } from '../lib/cms'
+import type { Shown } from '../lib/featured'
+import * as m from '../paraglide/messages.js'
+import Carousel from './Carousel.astro'
+/** A featured list. Four cards make a row to move through, or a grid where `inText` leaves less room. */
+interface Props { shown: Shown; locale: Locale; labelledby?: string; inText?: boolean }
+const { shown, locale, labelledby, inText = false } = Astro.props
+const o = { locale }
+const row = !inText && shown.entries.length > 3
+---
+{shown.collection === 'poems' && (row
+  ? <Carousel names={shown.entries.map(({ title, language }) => ({ name: title, lang: language }))} previous={m.poems_previous({}, o)} next={m.poems_next({}, o)} {labelledby}>{shown.entries.map((poem) => <li><PoemCard {poem} {locale} level={3} /></li>)}</Carousel>
+  : <ul class="poem-cards">{shown.entries.map((poem) => <li><PoemCard {poem} {locale} level={3} /></li>)}</ul>)}
+{shown.collection === 'authors' && (row
+  ? <Carousel names={shown.entries} previous={m.authors_previous({}, o)} next={m.authors_next({}, o)} {labelledby}>{shown.entries.map((card, index) => <li class={avatarTone(index, shown.entries.length)}><AuthorCard {...card} {locale} level={3} /></li>)}</Carousel>
+  : <ul class="author-cards">{shown.entries.map((card) => <li><AuthorCard {...card} {locale} level={3} /></li>)}</ul>)}
+{shown.collection === 'events' && <ul class="event-list">{shown.entries.map((event) => <li><EventItem {event} {locale} /></li>)}</ul>}
+{shown.collection === 'articles' && (row
+  ? <Carousel names={shown.entries.map(({ title }) => ({ name: title, lang: locale }))} previous={m.articles_previous({}, o)} next={m.articles_next({}, o)} {labelledby}>{shown.entries.map((article) => <li><ArticleCard {article} {locale} {cmsUrl} level={3} /></li>)}</Carousel>
+  : <ul class="article-cards">{shown.entries.map((article) => <li><ArticleCard {article} {locale} {cmsUrl} level={3} /></li>)}</ul>)}

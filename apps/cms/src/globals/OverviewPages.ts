@@ -3,6 +3,7 @@ import { isLocale, localizedPath } from "@poetry/i18n";
 import type { OverviewRoute } from "@poetry/types";
 import type { Field, GlobalConfig } from "payload";
 import { authenticated } from "../collections/access";
+import { featuredList } from "./featured";
 import { publishedContent } from "./Homepage";
 
 export function overviewPreviewUrl(
@@ -61,7 +62,8 @@ const overviewPage = (route: OverviewRoute, fields: Field[]): GlobalConfig => ({
         slug: `${route}-page`,
         locale,
         fallbackLocale: false,
-        depth: 1,
+        // The entries of the featured list with their pictures, authors and cities.
+        depth: 2,
         draft: preview,
         overrideAccess: true,
       });
@@ -86,7 +88,6 @@ const overviewPage = (route: OverviewRoute, fields: Field[]): GlobalConfig => ({
     {
       name: "introduction",
       maxLength: 180,
-      admin: { description: label("overview_introduction_limit") },
       label: label("introduction"),
       type: "textarea",
       localized: true,
@@ -100,32 +101,14 @@ const image: Field = {
   label: label("image"),
   type: "upload",
   relationTo: "media",
-  admin: { description: label("overview_image_help") },
 };
 
-export const EventsPage = overviewPage("events", [
-  {
-    name: "featuredEvent",
-    label: label("featured_event"),
-    type: "relationship",
-    relationTo: "events",
-    admin: { description: label("events_feature_help") },
-  },
-  {
-    name: "additionalFeaturedEvents",
-    label: label("additional_featured_events"),
-    type: "relationship",
-    relationTo: "events",
-    hasMany: true,
-    maxRows: 4,
-    admin: { description: label("additional_featured_events_help") },
-  },
-]);
+export const EventsPage = overviewPage("events", [featuredList("events")]);
 
 export const OverviewPages: GlobalConfig[] = [
-  overviewPage("poems", [image]),
-  overviewPage("authors", [image]),
+  overviewPage("poems", [image, featuredList("poems")]),
+  overviewPage("authors", [image, featuredList("authors")]),
   EventsPage,
-  overviewPage("articles", [image]),
+  overviewPage("articles", [image, featuredList("articles")]),
   overviewPage("shop", [image]),
 ];

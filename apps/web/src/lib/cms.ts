@@ -12,6 +12,7 @@ import {
 } from "./poems";
 import { avatarPath } from "./avatar";
 import { mediaObject } from "./homepage";
+import { firstParagraph } from "./rich-text";
 import {
   locales,
   localizedPath,
@@ -27,12 +28,13 @@ import type {
   PayloadListResponse,
   Article,
   Event,
-  EventsPage,
   LocaleSlugs,
   Author,
   Poem,
   OrderLookup,
   Product,
+  FeaturedCollection,
+  FeaturedPage,
   OverviewPage,
   OverviewRoute,
   ShopSettings,
@@ -394,7 +396,7 @@ export async function poemTeasers(
 
 export type AuthorCardData = Awaited<ReturnType<typeof authorCards>>[number];
 
-/** Author cards with display name, place, languages and portrait or drawn figure. */
+/** Author cards with display name, place, languages, portrait or drawn figure, and biography. */
 export async function authorCards(authors: Author[], locale: Locale) {
   const names = await authorNames(authors, locale);
   return authors.map((author) => {
@@ -408,6 +410,7 @@ export async function authorCards(authors: Author[], locale: Locale) {
         ? languageNames(author.languages, locale)
         : undefined,
       picture: portrait ? new URL(portrait, cmsUrl).href : avatarPath(author),
+      biography: firstParagraph(author.biography),
     };
   });
 }
@@ -418,7 +421,7 @@ export async function getUpcomingEvents(locale: Locale): Promise<Event[]> {
   url.searchParams.set("fallback-locale", "none");
   url.searchParams.set("depth", "2");
   url.searchParams.set("sort", "startDate");
-  url.searchParams.set("limit", "4");
+  url.searchParams.set("limit", "8");
   url.searchParams.set("where[title][exists]", "true");
   url.searchParams.set("where[title][not_equals]", "");
   const now = berlinDayStart();
@@ -467,7 +470,9 @@ export async function getOverviewPage<Route extends OverviewRoute>(
   route: Route,
   locale: Locale,
   previewSecret?: string,
-): Promise<(Route extends "events" ? EventsPage : OverviewPage) | null> {
+): Promise<
+  (Route extends FeaturedCollection ? FeaturedPage<Route> : OverviewPage) | null
+> {
   const url = new URL(
     `/api/globals/${route}-page/${previewSecret ? "preview" : "public"}`,
     cmsUrl,
@@ -506,7 +511,7 @@ export async function getRecentPoems(locale: Locale): Promise<Poem[]> {
   url.searchParams.set("depth", "1");
   url.searchParams.set("where[_status][equals]", "published");
   url.searchParams.set("sort", "-createdAt");
-  url.searchParams.set("limit", "4");
+  url.searchParams.set("limit", "8");
   const response = await fetch(url);
   if (!response.ok)
     throw new Error(`Recent poems request failed with ${response.status}`);
@@ -540,7 +545,8 @@ export async function getFixedPage(
   return locale === "en" ? null : getFixedPage(page, "en", previewSecret);
 }
 
-function completeArticle(article: Article | null): article is Article {
+/** Has a title and a text in this language. */
+export function completeArticle(article: Article | null): article is Article {
   return Boolean(
     article?.title?.trim() &&
       article.content &&

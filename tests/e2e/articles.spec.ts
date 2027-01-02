@@ -1,3 +1,4 @@
+import AxeBuilder from "@axe-core/playwright";
 import { expect, test } from "@playwright/test";
 
 for (const locale of ["de", "en", "ar"] as const) {
@@ -18,9 +19,10 @@ for (const locale of ["de", "en", "ar"] as const) {
     await expect(page.getByRole("heading", { level: 1 })).toHaveText(
       `Article ${locale}`,
     );
-    await expect(page.locator(".rich-text")).toHaveText(
+    await expect(page.locator(".rich-text > p")).toHaveText([
       `Article content ${locale}`,
-    );
+      `Article ending ${locale}`,
+    ]);
     await expect(page.locator('link[rel="canonical"]')).toHaveAttribute(
       "href",
       new RegExp(`${base}/project-news$`),
@@ -139,3 +141,35 @@ test("main-page aliases redirect once to canonical locale URLs", async ({
     /\/ar\/contact$/,
   );
 });
+
+for (const locale of ["en", "ar"]) {
+  test(`${locale} text shows featured lists and highlights between its paragraphs`, async ({
+    page,
+  }) => {
+    for (const width of [1280, 320]) {
+      await page.setViewportSize({ width, height: 900 });
+      await page.goto(`/${locale}/articles/project-news`);
+      const text = page.locator(".rich-text");
+      expect(
+        await text
+          .locator(":scope > *")
+          .evaluateAll((parts) => parts.map((part) => part.localName)),
+      ).toEqual(["p", "div", "div", "p"]);
+      await expect(text.locator(".author-card")).toHaveCount(3);
+      await expect(
+        text.locator(`.poem-card a[href="/${locale}/poems/test-poem"]`),
+      ).toBeVisible();
+      // Past events are left out.
+      await expect(page.getByText("Past event in the text")).toHaveCount(0);
+      expect(
+        await page.evaluate(
+          () => document.documentElement.scrollWidth <= window.innerWidth,
+        ),
+      ).toBe(true);
+    }
+    const { violations } = await new AxeBuilder({ page })
+      .withTags(["wcag2a", "wcag2aa", "wcag21aa"])
+      .analyze();
+    expect(violations).toEqual([]);
+  });
+}

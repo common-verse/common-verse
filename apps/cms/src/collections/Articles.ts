@@ -89,7 +89,6 @@ export const Articles: CollectionConfig = {
           label: label("meta_description"),
           type: "textarea",
           localized: true,
-          admin: { description: label("meta_description_help") },
         },
         {
           name: "noIndex",

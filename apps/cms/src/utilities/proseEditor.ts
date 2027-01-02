@@ -16,7 +16,9 @@ import {
   IndentFeature,
   HorizontalRuleFeature,
   UploadFeature,
+  BlocksFeature,
 } from "@payloadcms/richtext-lexical";
+import { contentBlocks } from "../globals/featured";
 
 const proseFeatures = [
   ParagraphFeature(),
@@ -28,6 +30,7 @@ const proseFeatures = [
   LinkFeature({ enabledCollections: [] }),
   FixedToolbarFeature(),
   InlineToolbarFeature(),
+  BlocksFeature({ blocks: contentBlocks() }),
 ];
 
 export const proseEditor = lexicalEditor({ features: proseFeatures });

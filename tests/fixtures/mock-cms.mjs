@@ -53,7 +53,7 @@ function event(locale, preview) {
 }
 
 function extraFeaturedEvents(locale) {
-  return Array.from({ length: 4 }, (_, index) => ({
+  return Array.from({ length: 3 }, (_, index) => ({
     ...event(locale, false),
     id: 30 + index,
     ...bothSlugs(`featured-${index + 1}`),
@@ -62,13 +62,57 @@ function extraFeaturedEvents(locale) {
   }));
 }
 
+const block = (fields) => ({ type: "block", version: 2, format: "", fields });
+
+function article(locale, preview) {
+  const content = plainTextToRichText(`Article content ${locale}`);
+  const pastEvent = {
+    ...event(locale, false),
+    title: "Past event in the text",
+    startDate: new Date(Date.now() - 7 * 86_400_000).toISOString(),
+  };
+  content.root.children.push(
+    block({ blockType: "featured", collection: "authors" }),
+    block({
+      blockType: "highlight",
+      item: { relationTo: "poems", value: homepagePoem(201, locale) },
+    }),
+    block({
+      blockType: "highlight",
+      item: { relationTo: "events", value: pastEvent },
+    }),
+    ...plainTextToRichText(`Article ending ${locale}`).root.children,
+  );
+  return {
+    id: 1,
+    slug: "project-news",
+    title: `Article ${locale}${preview ? " — draft" : ""}`,
+    description: `Article summary ${locale}`,
+    content,
+    publishedAt: "2026-10-10T12:00:00Z",
+    _status: preview ? "draft" : "published",
+  };
+}
+
+/** Chosen entries: authors, in Ukrainian poems instead. The newest fill the rest. */
+const featuredList = (overview, locale) =>
+  overview === "authors" && locale !== "uk"
+    ? [homepageAuthor(12, locale), homepageAuthor(13, locale)]
+    : overview === "poems" && locale === "uk"
+      ? // The draft stands in for one the public endpoint would not strip.
+        [202, 204, 203].map((id) => homepagePoem(id, locale))
+      : [];
+
 function homepage(locale, preview) {
   const content = structuredClone(
     homepageContent[locale] ?? homepageContent.de,
   );
   const feature =
     locale === "de"
-      ? { kind: "event", event: event(locale, false) }
+      ? {
+          kind: "highlight",
+          item: { relationTo: "events", value: event(locale, false) },
+        }
       : locale === "fa"
         ? {
             kind: "announcement",
@@ -79,18 +123,17 @@ function homepage(locale, preview) {
               linkUrl: "/events",
             },
           }
-        : { kind: "poem", poem: homepagePoem(201, locale) };
+        : locale === "uk"
+          ? { kind: "featured", collection: "poems" }
+          : {
+              kind: "highlight",
+              item: { relationTo: "poems", value: homepagePoem(201, locale) },
+            };
   Object.assign(feature, content.feature, { kind: feature.kind });
-  const sections = content.sections.map((section) => ({
-    ...section,
-    ...(section.blockType === "authors"
-      ? { authors: [homepageAuthor(12, locale), homepageAuthor(13, locale)] }
-      : {}),
-  }));
+  const { sections } = content;
   sections.push(
     {
-      blockType: "featured",
-      enabled: true,
+      blockType: "highlight",
       heading: "Featured poet",
       description: "A voice from our project",
       item: {
@@ -104,14 +147,12 @@ function homepage(locale, preview) {
       },
     },
     {
-      blockType: "featured",
-      enabled: true,
+      blockType: "highlight",
       heading: "Featured programme",
       item: { relationTo: "events", value: event(locale, false) },
     },
     {
-      blockType: "featured",
-      enabled: true,
+      blockType: "highlight",
       heading: "Featured past event",
       item: {
         relationTo: "events",
@@ -122,38 +163,21 @@ function homepage(locale, preview) {
       },
     },
     {
-      blockType: "featured",
-      enabled: true,
+      blockType: "highlight",
       heading: "Featured poetry",
       item: { relationTo: "poems", value: homepagePoem(201, locale) },
     },
     {
-      blockType: "poems",
-      enabled: true,
-      heading: "Selected poems",
-      selectionMode: "manual",
-      // The draft stands in for one the public endpoint would not strip.
-      poems: [202, 204, 203].map((id) => homepagePoem(id, locale)),
+      blockType: "highlight",
+      heading: "Featured article",
+      item: { relationTo: "articles", value: article(locale, false) },
     },
     {
-      blockType: "poems",
-      enabled: true,
-      heading: "Empty selection",
-      selectionMode: "manual",
-      poems: [],
-    },
-    {
-      blockType: "authors",
-      enabled: true,
-      heading: "Newest authors",
-      selectionMode: "auto",
+      blockType: "featured",
+      heading: "Featured articles",
+      collection: "articles",
     },
   );
-  sections.push({
-    blockType: "newsletter",
-    enabled: false,
-    heading: "Hidden section",
-  });
   if (["ar", "ku"].includes(locale)) {
     feature.heading = null;
     feature.description = null;
@@ -860,6 +884,7 @@ const server = http.createServer((request, response) => {
           locale !== "uk" && ["poems", "authors"].includes(overview)
             ? media
             : null,
+        featured: featuredList(overview, locale),
         _status: isPreview ? "draft" : "published",
       }),
     );
@@ -900,13 +925,15 @@ const server = http.createServer((request, response) => {
           locale === "fa"
             ? null
             : `Editorial introduction ${locale}${isPreview ? " — draft" : ""}`,
-        additionalFeaturedEvents: extraFeaturedEvents(locale),
-        featuredEvent: {
-          ...event(locale, false),
-          id: 20,
-          ...bothSlugs("reading"),
-          title: locale === "fa" ? null : `Reading ${locale}`,
-        },
+        featured: [
+          {
+            ...event(locale, false),
+            id: 20,
+            ...bothSlugs("reading"),
+            title: locale === "fa" ? null : `Reading ${locale}`,
+          },
+          ...extraFeaturedEvents(locale),
+        ],
         _status: isPreview ? "draft" : "published",
       }),
     );
@@ -941,17 +968,7 @@ const server = http.createServer((request, response) => {
       return response.end(JSON.stringify({ docs: [], totalDocs: 0 }));
     return response.end(
       JSON.stringify({
-        docs: [
-          {
-            id: 1,
-            slug: "project-news",
-            title: `Article ${locale}${isPreview ? " — draft" : ""}`,
-            description: `Article summary ${locale}`,
-            content: plainTextToRichText(`Article content ${locale}`),
-            publishedAt: "2026-10-10T12:00:00Z",
-            _status: isPreview ? "draft" : "published",
-          },
-        ],
+        docs: [article(locale, isPreview)],
         totalDocs: 1,
       }),
     );
