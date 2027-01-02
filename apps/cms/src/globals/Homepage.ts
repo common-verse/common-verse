@@ -47,7 +47,8 @@ const hasPseudonym = ({ pseudonym }: Record<string, unknown>) =>
 
 /**
  * The anonymous endpoints of the pages read without access control, so what editors keep
- * private must go here: drafts, and the name behind a pseudonym.
+ * private must go here: drafts, the name behind a pseudonym, and the list of an author's
+ * poems, which also counts drafts.
  */
 export function publishedContent(value: unknown): unknown {
   if (Array.isArray(value))
@@ -57,7 +58,9 @@ export function publishedContent(value: unknown): unknown {
   if (record._status === "draft") return null;
   return Object.fromEntries(
     Object.entries(record)
-      .filter(([key]) => key !== "name" || !hasPseudonym(record))
+      .filter(
+        ([key]) => key !== "poems" && (key !== "name" || !hasPseudonym(record)),
+      )
       .map(([key, entry]) => [key, publishedContent(entry)]),
   );
 }
@@ -272,6 +275,7 @@ export const Homepage: GlobalConfig = {
         {
           ...highlightField,
           admin: {
+            ...highlightField.admin,
             condition: (_, data) => data.kind === "highlight",
           },
         } as RelationshipField,

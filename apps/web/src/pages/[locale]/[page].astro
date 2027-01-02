@@ -24,7 +24,7 @@ const translations = preview ? [] : await Promise.all(locales.map(async (languag
   return { language, document: await getFixedPage(page, language) }
 }))
 const alternateLocales = translations.filter(({ document }) => document !== null).map(({ language }) => language)
-const description = document.description || (document.content ? convertLexicalToPlaintext({ data: document.content }).slice(0, 160) : undefined)
+const description = document.description || convertLexicalToPlaintext({ data: document.content! }).slice(0, 160) || undefined
 const content = await loadRichText(document.content, document.contentLocale, secret)
 ---
 

@@ -5,12 +5,11 @@ interface Entry {
   _status?: string;
 }
 
-/** The record that an editor chose; none where the CMS hands out only an ID or, publicly, a draft. */
+/** The record that an editor chose; none where the CMS hands out only an ID or a draft. */
 export const chosenEntry = <T extends Entry>(
   entry: T | number | string | null | undefined,
-  preview = false,
 ): T | null =>
-  typeof entry === "object" && entry && (preview || entry._status !== "draft")
+  typeof entry === "object" && entry && entry._status !== "draft"
     ? entry
     : null;
 
@@ -22,11 +21,10 @@ export function fillList<T extends Entry>(
   chosen: (T | number | string)[] | null | undefined,
   newest: T[],
   visible: (entry: T) => boolean,
-  preview = false,
 ): T[] {
   const entries = new Map<Entry["id"], T>();
   for (const item of [...(chosen ?? []), ...newest]) {
-    const entry = chosenEntry(item, preview);
+    const entry = chosenEntry(item);
     if (entry && !entries.has(entry.id) && visible(entry))
       entries.set(entry.id, entry);
   }

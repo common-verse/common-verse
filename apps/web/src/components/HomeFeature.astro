@@ -31,7 +31,7 @@ const o = { locale }
     <Link variant="standalone" href={localizedPath(locale, 'poems')}>{m.home_explore({}, o)}<ChevronRight class="flip-rtl" aria-hidden="true" /></Link>
   </div>
   {shown && count === 1 && <HeroCard {shown} index={0} {locale} />}
-  {shown && count > 1 && <div class="home-feature-list"><Carousel single {names} label={m.events_featured({}, o)}>
+  {shown && count > 1 && <div class="home-feature-list"><Carousel single {names} labelledby="home-heading">
     {names.map((_, index) => <li class={shown.collection === 'authors' ? avatarTone(index, count) : undefined}><HeroCard {shown} {index} {locale} /></li>)}
   </Carousel></div>}
   {announcement && <article class:list={['featured-card', { 'hover-grow': announcementHref }]}>

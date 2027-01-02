@@ -55,6 +55,14 @@ export function richTextHTML(
   });
 }
 
+/** Whether a text shows anything: words, a featured list or a highlight. */
+export const hasContent = (content?: RichText | null) =>
+  Boolean(
+    content &&
+      (content.root.children.some(({ type }) => type === "block") ||
+        convertLexicalToPlaintext({ data: content }).trim()),
+  );
+
 /** Plain text of the first paragraph that has any, for teasers and metadata. */
 export function firstParagraph(content?: RichText): string {
   for (const node of content?.root.children ?? []) {

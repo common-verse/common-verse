@@ -27,7 +27,7 @@ if (!article) return movedOrNotFound('articles', slug, locale, preview)
 const translated = preview ? [] : await Promise.all(locales.map(async (language) => ({ language, article: language === locale ? article : await getArticle(slug, language) })))
 const alternateLocales = translated.filter(({ article }) => article !== null).map(({ language }) => language)
 const title = article.seo?.title || `${article.title} · ${m.site_title({}, { locale })}`
-const description = article.seo?.description || article.description || convertLexicalToPlaintext({ data: article.content! }).slice(0, 160)
+const description = article.seo?.description || article.description || convertLexicalToPlaintext({ data: article.content! }).slice(0, 160) || undefined
 const media = article.image && typeof article.image === 'object' ? article.image : null
 const cmsUrl = import.meta.env.PUBLIC_CMS_URL ?? 'http://localhost:3001'
 const image = media?.url ? new URL(media.url, cmsUrl).href : null

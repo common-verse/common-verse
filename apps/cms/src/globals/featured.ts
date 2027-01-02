@@ -6,6 +6,8 @@ import {
 } from "@poetry/types";
 import type { Block, Field, RelationshipField, SelectField } from "payload";
 
+const notice = "./components/EntryNotice#EntryNotice";
+
 /** The one list of a kind: maintained on its overview page, shown wherever it is chosen. */
 export const featuredList = (collection: FeaturedCollection): Field => ({
   name: "featured",
@@ -21,6 +23,7 @@ export const featuredList = (collection: FeaturedCollection): Field => ({
   },
   admin: {
     className: "featured-list",
+    components: { Description: notice },
     allowCreate: false,
     allowEdit: false,
     // Payload translates a record here too, but its type allows only a string.
@@ -50,6 +53,7 @@ export const highlightField: RelationshipField = {
   label: label("item_to_feature"),
   relationTo: [...featuredCollections],
   required: true,
+  admin: { components: { Description: notice } },
 };
 
 /** Both blocks; `fields` come after the choice of content. */

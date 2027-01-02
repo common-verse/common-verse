@@ -161,5 +161,6 @@
   "most_recent": "Most recent",
   "next_dates": "Next dates",
   "featured_hint": "Up to 4 selected entries appear first, followed by the most recent.",
-  "featured_events_hint": "Up to 4 selected events appear first, followed by the next dates."
+  "featured_events_hint": "Up to 4 selected events appear first, followed by the next dates.",
+  "unpublished_hint": "Unpublished, not shown:"
 }

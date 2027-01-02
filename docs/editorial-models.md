@@ -75,7 +75,9 @@ The overview pages of poems, authors, events and articles each hold one featured
 - The newest poems, the newest authors with a published poem, the nearest upcoming
   events, or the newest articles fill the list up to four. An empty field therefore reads
   **Most recent**, for events **Next dates**.
-- A chosen entry that visitors cannot see is left out. No entry appears twice.
+- A chosen entry that visitors cannot see is left out, in previews too. No entry appears twice.
+- One line below the field shows its error, else a warning that names unpublished entries,
+  else the hint. Highlights warn in the same way.
 
 A **featured** block names only the kind and shows its list. A **highlight** block holds
 one poem, author, event or article. Both exist as homepage sections and as blocks in every
@@ -83,9 +85,10 @@ rich text; the homepage hero shows either. The Events page shows its own list be
 heading, and those events are not repeated in the programme below.
 
 Everywhere, drafts, events whose day is over (Europe/Berlin), and events or articles
-without a text in the current language are left out. A poem without a translation shows its
+without content in the current language are left out; a featured list or highlight alone
+counts as content. A poem without a translation shows its
 original with a note, an author without a translated name shows the German one. The public
-endpoints also remove the real name of an author with a pseudonym.
+endpoints also remove the real name of an author with a pseudonym and the list of an author’s poems.
 
 ## Overview pages
 

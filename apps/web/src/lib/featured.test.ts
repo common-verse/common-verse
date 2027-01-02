@@ -55,11 +55,8 @@ afterEach(() => vi.clearAllMocks());
 it("puts chosen entries first and fills up without repeating one", () => {
   const newest = [1, 2, 3, 4, 5].map((id) => event(id, id));
   const draft = event(9, 1, { _status: "draft" });
-  const fill = (
-    chosen: Parameters<typeof fillList<Event>>[0],
-    preview = false,
-  ) =>
-    fillList(chosen, newest, (entry) => Boolean(entry.title), preview).map(
+  const fill = (chosen: Parameters<typeof fillList<Event>>[0]) =>
+    fillList(chosen, newest, (entry) => Boolean(entry.title)).map(
       ({ id }) => id,
     );
   expect(fill(null)).toEqual([1, 2, 3, 4]);
@@ -69,7 +66,6 @@ it("puts chosen entries first and fills up without repeating one", () => {
     [3, 1, 2, 4],
   );
   expect(fill([draft])).toEqual([1, 2, 3, 4]);
-  expect(fill([draft], true)).toEqual([9, 1, 2, 3]);
 });
 
 it("replaces a chosen event once it is over", async () => {
@@ -100,6 +96,33 @@ it("lists the newest authors with poems and the newest articles with a text", as
   expect(ids(await load({ kind: "featured", collection: "articles" }))).toEqual(
     [1, 2, 3, 4],
   );
+});
+
+it("previews the published version of an edited entry and nothing for an unpublished one", async () => {
+  const fetched = vi
+    .spyOn(globalThis, "fetch")
+    .mockImplementation(async (url) =>
+      Response.json({
+        docs:
+          new URL(String(url)).searchParams.get("where[id][equals]") === "3"
+            ? [event(3, 1, { title: "Published", _status: "published" })]
+            : [],
+      }),
+    );
+  const load = (id: number) =>
+    contentLoader(
+      "en",
+      "secret",
+    )({
+      kind: "highlight",
+      item: {
+        relationTo: "events",
+        value: event(id, 1, { _status: "draft" }),
+      } as never,
+    });
+  expect((await load(3))?.entries).toMatchObject([{ title: "Published" }]);
+  expect(ids(await load(4))).toEqual([]);
+  fetched.mockRestore();
 });
 
 it("loads a list once, however many places show it", async () => {

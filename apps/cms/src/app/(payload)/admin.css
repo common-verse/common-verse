@@ -124,7 +124,16 @@ input[autocomplete="one-time-code"]:has(+ [role="group"]) {
     opacity: 0.3;
   }
 
-  .rs__input-container,
+  /* Invisible, not removed: the keyboard focus stays here after the last choice. */
+  .rs__input-container {
+    position: absolute;
+    opacity: 0;
+  }
+
+  .rs__control--is-focused {
+    border-color: var(--theme-elevation-500);
+  }
+
   .rs__menu {
     display: none;
   }

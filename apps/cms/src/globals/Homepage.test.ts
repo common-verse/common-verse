@@ -27,12 +27,12 @@ describe("homepage publishing and preview", () => {
       events: [{ _status: "published", title: "Public" }],
     });
   });
-  it("keeps the name behind a pseudonym private, also deep inside a page", () => {
+  it("keeps the name behind a pseudonym and the IDs of drafts private, also deep inside a page", () => {
     const poem = (author: object) => ({ item: { value: { author } } });
     expect(
       publishedContent([
         poem({ name: "Private", pseudonym: "Night Train" }),
-        poem({ name: "Public", pseudonym: " " }),
+        poem({ name: "Public", pseudonym: " ", poems: { docs: [6, 4] } }),
         { name: "Berlin" },
       ]),
     ).toEqual([

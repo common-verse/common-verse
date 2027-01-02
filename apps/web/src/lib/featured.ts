@@ -19,6 +19,7 @@ import {
   getUpcomingEvents,
   poemTeasers,
   poemVersions,
+  publishedVersion,
   type AuthorCardData,
 } from "./cms";
 import { isUpcoming } from "./event-programme";
@@ -106,18 +107,19 @@ async function loadFeatured<Collection extends FeaturedCollection>(
     page?.featured as FeaturedPage<Collection>["featured"],
     newest,
     visible[collection],
-    Boolean(secret),
   );
   return show[collection](records, locale, secret);
 }
 
-function loadHighlight<Collection extends FeaturedCollection>(
+async function loadHighlight<Collection extends FeaturedCollection>(
   collection: Collection,
   value: FeaturedEntry[Collection] | number | string | null,
   locale: Locale,
   secret?: string,
 ) {
-  const record = chosenEntry(value, Boolean(secret));
+  const record = secret
+    ? await publishedVersion(collection, value, locale)
+    : chosenEntry(value);
   const records = record && visible[collection](record) ? [record] : [];
   return show[collection](records, locale, secret);
 }

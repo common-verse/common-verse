@@ -1,6 +1,6 @@
 import { expect, it } from "vitest";
 import { plainTextToRichText } from "../../../../apps/cms/src/utilities/plainTextToRichText";
-import { firstParagraph, richTextHTML } from "./rich-text";
+import { firstParagraph, hasContent, richTextHTML } from "./rich-text";
 import type { Event } from "@poetry/types";
 
 function content(value: unknown): Event["content"] {
@@ -56,4 +56,15 @@ it("takes the first paragraph with text and skips headings", () => {
   text.root.children[0]!.type = "heading";
   expect(firstParagraph(text)).toBe("One\nstill one");
   expect(firstParagraph(null)).toBe("");
+});
+
+it("counts words, a featured list or a highlight as content, but not an empty text", () => {
+  const text = plainTextToRichText(" ");
+  expect(hasContent(null)).toBe(false);
+  expect(hasContent(text)).toBe(false);
+  expect(hasContent(plainTextToRichText("Text"))).toBe(true);
+  const block = { type: "block", version: 2, fields: {} };
+  expect(
+    hasContent({ root: { ...text.root, children: [block] } } as never),
+  ).toBe(true);
 });

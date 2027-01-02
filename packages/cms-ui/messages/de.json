@@ -161,5 +161,6 @@
   "most_recent": "Most recent",
   "next_dates": "Nächste Termine",
   "featured_hint": "Bis zu 4 ausgewählte Einträge stehen vorne, danach folgen die neuesten.",
-  "featured_events_hint": "Bis zu 4 ausgewählte Veranstaltungen stehen vorne, danach folgen die nächsten Termine."
+  "featured_events_hint": "Bis zu 4 ausgewählte Veranstaltungen stehen vorne, danach folgen die nächsten Termine.",
+  "unpublished_hint": "Unveröffentlicht, wird nicht angezeigt:"
 }

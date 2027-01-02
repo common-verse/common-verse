@@ -12,7 +12,7 @@ import {
 } from "./poems";
 import { avatarPath } from "./avatar";
 import { mediaObject } from "./homepage";
-import { firstParagraph } from "./rich-text";
+import { firstParagraph, hasContent } from "./rich-text";
 import {
   locales,
   localizedPath,
@@ -21,7 +21,6 @@ import {
   type Locale,
   type FixedPageKey,
 } from "@poetry/i18n";
-import { convertLexicalToPlaintext } from "@payloadcms/richtext-lexical/plaintext";
 import type {
   FixedPage,
   Homepage,
@@ -34,6 +33,7 @@ import type {
   OrderLookup,
   Product,
   FeaturedCollection,
+  FeaturedEntry,
   FeaturedPage,
   OverviewPage,
   OverviewRoute,
@@ -466,6 +466,21 @@ export async function getHomepage(
   return response.json();
 }
 
+/**
+ * A chosen entry as visitors see it. Previews receive the newest draft of every entry; here
+ * it gives way to the published version, or to nothing when there is none.
+ */
+export const publishedVersion = async <Kind extends FeaturedCollection>(
+  collection: Kind,
+  entry: FeaturedEntry[Kind] | number | string | null,
+  locale: Locale,
+): Promise<FeaturedEntry[Kind] | null> => {
+  if (!entry || typeof entry !== "object") return null;
+  return entry._status === "draft"
+    ? fetchDocument(collection, String(entry.id), locale, undefined, "id", true)
+    : entry;
+};
+
 export async function getOverviewPage<Route extends OverviewRoute>(
   route: Route,
   locale: Locale,
@@ -485,7 +500,14 @@ export async function getOverviewPage<Route extends OverviewRoute>(
   if (response.status === 404) return null;
   if (!response.ok)
     throw new Error(`Overview page request failed with ${response.status}`);
-  return response.json();
+  const page = await response.json();
+  if (previewSecret && page?.featured)
+    page.featured = await Promise.all(
+      page.featured.map((entry: FeaturedEntry[FeaturedCollection]) =>
+        publishedVersion(route as FeaturedCollection, entry, locale),
+      ),
+    );
+  return page;
 }
 
 export async function getEventLocales(
@@ -536,22 +558,14 @@ export async function getFixedPage(
     throw new Error(`Page request failed with ${response.status}`);
   const document: FixedPage | null =
     response.status === 404 ? null : await response.json();
-  if (
-    document?.title?.trim() &&
-    document.content &&
-    convertLexicalToPlaintext({ data: document.content }).trim()
-  )
+  if (document?.title?.trim() && hasContent(document.content))
     return { ...document, contentLocale: locale };
   return locale === "en" ? null : getFixedPage(page, "en", previewSecret);
 }
 
-/** Has a title and a text in this language. */
+/** Has a title and content in this language. */
 export function completeArticle(article: Article | null): article is Article {
-  return Boolean(
-    article?.title?.trim() &&
-      article.content &&
-      convertLexicalToPlaintext({ data: article.content }).trim(),
-  );
+  return Boolean(article?.title?.trim() && hasContent(article.content));
 }
 
 export const getArticles = async (locale: Locale) =>

@@ -1,0 +1,10 @@
+.error {
+  color: var(--theme-error-600);
+}
+.warning {
+  color: var(--theme-warning-600);
+}
+/* The line below the field already says what is wrong. */
+:global(.field-type):has(.error) :global(.field-error) {
+  display: none;
+}

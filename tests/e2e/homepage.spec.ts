@@ -142,11 +142,11 @@ test("homepage preview requires runtime authorization, respects order and stays 
     "home-highlight-9",
     "home-articles-10",
   ]);
-  // A draft selection shows only in the preview.
+  // The preview leaves out an unpublished entry, as the public page does.
   await page.goto("/uk?previewSecret=test-preview");
   await expect(
     page.locator("#home-poems-2 .poem-card").getByRole("heading"),
-  ).toHaveText(["قواعد الوصول", "مسودة", "Elbe, Februar"]);
+  ).toHaveText(["قواعد الوصول", "Elbe, Februar", "صبح مشترک"]);
   await page.goto("/en");
   await expect(page.getByText("Draft homepage")).toHaveCount(0);
 });
@@ -270,6 +270,9 @@ test("chosen entries come first, without drafts, and the newest fill the list", 
   // The hero shows the same list, one entry at a time.
   const hero = page.locator(".home-feature");
   await expect(hero.locator(".dots button")).toHaveCount(4);
+  await expect(hero.getByRole("group")).toHaveAccessibleName(
+    await hero.getByRole("heading", { level: 1 }).innerText(),
+  );
   const inView = hero.locator(".track > li:not([aria-hidden]) h2");
   await expect(inView).toHaveText("قواعد الوصول");
   await hero.locator(".dots button").nth(1).focus();
