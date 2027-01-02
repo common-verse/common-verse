@@ -70,9 +70,9 @@ A server without a dev database is seeded the same way on its first deploy.
 
 The seed runs in a one-off CMS container that shares the database container's
 network, so the database is `localhost` there, as the shop seed
-requires. The accounts come from `DEV_ADMIN_*` and `DEV_EDITOR_*`
-in the dev `.env`; `deploy/dev/seed-accounts.ts` is dev-only, the
-regular seeds never create credentials.
+requires. The accounts come from `SEED_ADMIN_*` and `SEED_EDITOR_*`
+in the dev `.env` ([test accounts](demo-data.md#test-accounts)). Every CMS start
+creates them if they are missing.
 
 ## Dev emails
 
@@ -83,12 +83,13 @@ Cloudflare Access login as the site. They are lost when the container is replace
 ## Dev access
 
 Cloudflare Access (Zero Trust team `weimer`, application `common-verse`) protects
-the whole site and `cms-common-verse.weimer.pro/admin`. The CMS API and media stay
-public, because the website and browsers load them; the CMS admin keeps its own
-Payload login. Policy `Common Verse team` allows every `@thepoetryproject.de`
-and `@weimer.pro` address. Login is a one-time code by email or GitHub (OAuth app `common-verse Access`,
-which only confirms the address); it lasts one month
-(Cloudflare's maximum) and covers both hostnames. To admit someone else, add their
+the whole site and, on `cms-common-verse.weimer.pro`, `/admin`, `/api/users` and
+`/api/graphql`, which also accept logins. The rest of the CMS API and media stay public, because the website and
+browsers load them; the CMS admin keeps its own Payload login. Policy `Common Verse team` allows every `@thepoetryproject.de`
+and `@weimer.pro` address, and every member of the GitHub organisation `common-verse`.
+Login is a one-time code by email or GitHub (OAuth app `common-verse Access`); it lasts one month
+(Cloudflare's maximum) and covers both hostnames. Organisation membership only counts
+when signing in with GitHub, not with the email code. To admit someone else, add their
 address to the policy under Access controls, Policies. Both
 hostnames send `X-Robots-Tag: noindex`.
 

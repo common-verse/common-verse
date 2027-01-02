@@ -28,6 +28,7 @@ import { FixedPages } from "./globals/FixedPages";
 import { Homepage } from "./globals/Homepage";
 import { OverviewPages } from "./globals/OverviewPages";
 import { ShopSettings } from "./globals/ShopSettings";
+import { closeEditLocks, secondFactor } from "./secondFactor";
 import { shop } from "./shop/plugin";
 
 const filename = fileURLToPath(import.meta.url);
@@ -131,6 +132,7 @@ export default buildConfig({
       },
     }),
     shop,
+    secondFactor,
   ],
   db: postgresAdapter({
     pool: { connectionString: process.env.DATABASE_URL },
@@ -154,4 +156,4 @@ export default buildConfig({
   serverURL: process.env.PAYLOAD_PUBLIC_SERVER_URL ?? "http://localhost:3001",
   sharp,
   typescript: { outputFile: path.resolve(dirname, "payload-types.ts") },
-});
+}).then(closeEditLocks);

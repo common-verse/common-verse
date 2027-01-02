@@ -38,6 +38,11 @@ services:
       SMTP_HOST: dev-mail
       SMTP_PORT: 1025
       EMAIL_FROM: shop@common-verse.weimer.pro
+      # Required: on a CMS without accounts, the first visitor becomes Administrator.
+      SEED_ADMIN_EMAIL: ${SEED_ADMIN_EMAIL:?}
+      SEED_ADMIN_PASSWORD: ${SEED_ADMIN_PASSWORD:?}
+      SEED_EDITOR_EMAIL: ${SEED_EDITOR_EMAIL:?}
+      SEED_EDITOR_PASSWORD: ${SEED_EDITOR_PASSWORD:?}
     volumes:
       - media:/app/apps/cms/media
     networks: [default, edge]
